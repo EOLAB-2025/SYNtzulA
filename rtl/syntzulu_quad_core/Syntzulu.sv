@@ -80,7 +80,11 @@ module Syntzulu
     input signed [15:0] data_in,
     input detect,
     input encoding_bypass,
-    
+    // registri di selezione dell'encoding e dei canali: presenti perche' service_ihp.v
+    // e' condiviso con il dual core, ma NON usati in questa variante (encoding originale)
+    input encoding_sel,
+    input [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels,
+
     output valid,
     output signed [WIDTH-1:0] v,
     output signed [WIDTH-1:0] f1,

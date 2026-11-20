@@ -136,6 +136,8 @@ module service_ihp #(
 	wire        i_sample_mem_wr_en;
 	wire [15:0] i_sample_mem_dat; 
 	wire encoding_bypass;
+	wire encoding_sel;
+	wire [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels;
 	// wire gate_spi, gate_snn, gate_enc, gate_serv, gate_general;
 	wire gate_spi, gate_enc;
 	wire timer_irq;
@@ -241,6 +243,8 @@ module service_ihp #(
 	.o_sample_mem_wr_en(i_sample_mem_wr_en),
 	.o_sample_mem_dat(i_sample_mem_dat),
 	.o_encoding_bypass(encoding_bypass),
+	.o_encoding_sel(encoding_sel),
+	.o_encoding_channels(encoding_channels),
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
 	.timer_irq(timer_irq), .gate_general(gate_general), .uart_rx(i_uart_rx),
 	
@@ -325,7 +329,7 @@ module service_ihp #(
 // 																					 //
 ///////////////////////////////////////////////////////////////////////////////////////
 
-    Syntzulu 
+    Syntzulu #(.INPUT_SPIKE_1(INPUT_SPIKE_1))
      
     mosquito
     (
@@ -337,6 +341,8 @@ module service_ihp #(
 	.detect     (1'b1),
 
 	.encoding_bypass(1'b0),
+	.encoding_sel(encoding_sel),
+	.encoding_channels(encoding_channels),
 
 	.valid  (acc_snn_valid),
 

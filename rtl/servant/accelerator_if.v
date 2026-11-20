@@ -78,6 +78,13 @@ module accelerator_if #(
 	// encoding bypass
 	output reg o_encoding_bypass,
 
+	// encoding select: 0 = delta modulation (valore di reset), 1 = spike detection
+	output reg o_encoding_sel,
+
+	// numero di canali attivi dell'encoding. Valore di reset: CHANNELS, il massimo
+	// della delta modulation (la spike detection arriva al doppio).
+	output reg [clogb2(MAX_SYNAPSES-1)-1:0] o_encoding_channels,
+
 	// gate clocks
 	output reg gate_spi, gate_snn, gate_enc, gate_serv, 
 	output wire gate_general, 
@@ -242,6 +249,9 @@ module accelerator_if #(
 			o_uart_data      <= 0;
 			snn_valid_rst    <= 0;
 			finish_boot      <= 0;
+			o_encoding_sel   <= 0;
+			o_encoding_channels <= CHANNELS;
+			snn_input_channels  <= `INPUT_SPIKE_1;
 		end
 		
 		gate_serv_armed = 0; // auto reset after 1 c.c.
@@ -353,7 +363,17 @@ module accelerator_if #(
 				case (i_wb_adr[19:16])
 					4'h0: begin
 						if (i_wb_cyc & i_wb_we) 			// encoding bypass
-							o_encoding_bypass <= i_wb_dat[0];			
+							o_encoding_bypass <= i_wb_dat[0];
+					end
+					4'h1: begin
+						o_wb_rdt <= {31'h0, o_encoding_sel};
+						if (i_wb_cyc & i_wb_we) 			// encoding select
+							o_encoding_sel <= i_wb_dat[0];
+					end
+					4'h2: begin
+						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES-1)){1'b0}}, o_encoding_channels};
+						if (i_wb_cyc & i_wb_we) 			// encoding channels
+							o_encoding_channels <= i_wb_dat[clogb2(MAX_SYNAPSES-1)-1:0];
 					end
 				endcase
 			end
@@ -363,17 +383,17 @@ module accelerator_if #(
 			///////////////////////////////////////////////////////////////////////
 			///////////////////////////////////////////////////////////////////////
 			
-			///////////////////////////////////////////////////////////////////////
-			`ifdef CONFIGURABILITY
-			///////////////////////////////////////////////////////////////////////
-
 			//////// SNN SETTINGS ///////
+			// snn_input_channels (4'h0) e' sempre presente, con valore di reset INPUT_SPIKE_1.
+			// Gli altri registri restano sotto CONFIGURABILITY.
 			8'h07: begin			
 				case (i_wb_adr[19:16])
 					4'h0: begin
+						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES-1)){1'b0}}, snn_input_channels};
 						if (i_wb_cyc & i_wb_we) 			// snn_input_channels
 							snn_input_channels <= i_wb_dat[clogb2(MAX_SYNAPSES-1)-1:0];			
 					end
+					`ifdef CONFIGURABILITY
 					4'h1: begin
 						if (i_wb_cyc & i_wb_we) 			// #neuron L1
 							neuron_1 <= i_wb_dat[clogb2(MAX_NEURONS-1)-1:0];			
@@ -395,10 +415,9 @@ module accelerator_if #(
 						if (i_wb_cyc & i_wb_we) 			// #layer
 							layers <= i_wb_dat[2:0];			
 					end			
+					`endif
 				endcase
 			end
-
-			`endif
 			
 			///////////////////////////////////////////////////////////////////////
 			///////////////////////////////////////////////////////////////////////

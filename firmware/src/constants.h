@@ -12,3 +12,6 @@
 #define WEIGHT_3_ADDR WEIGHT_2_ADDR+WEIGHT_DEPTH
 #define WEIGHT_4_ADDR WEIGHT_3_ADDR+WEIGHT_DEPTH
 #define SAMPLE_ADDR   WEIGHT_4_ADDR+WEIGHT_DEPTH
+
+// 0 = delta modulation, 1 = spike detection (vedi peripherals.h)
+#define ENCODING_TYPE 0

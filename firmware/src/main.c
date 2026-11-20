@@ -50,6 +50,11 @@ int main(void) {
 	// enable clocks	
 	DEV_WRITE(CLOCK_GATING, 0);     
 
+	// encoding e rete: encoding usato, canali dell'encoding, ingressi del primo layer della SNN
+	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
+	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
+	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
+
 	// Global interrupt disable
     clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
     write_csr(mie, 0);

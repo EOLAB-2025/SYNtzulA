@@ -22,6 +22,10 @@
 #define SPIKE_MEM_2         (0x40400000)
 #define SAMPLE_MEM          (0x40500000)
 #define ENCODING_BYPASS     (0x40600000)
+#define ENCODING_SELECT     (0x40610000)   // 0 = delta modulation, 1 = spike detection
+#define ENCODING_CHANNELS   (0x40620000)   // canali attivi dell'encoding
+#define ENCODING_DM         (0)
+#define ENCODING_SD         (1)
 #define SNN_INPUT_CHANNELS  (0x40700000)
 #define NEURON_1_ADDR   	(0x40710000)
 #define NEURON_2_ADDR   	(0x40720000)

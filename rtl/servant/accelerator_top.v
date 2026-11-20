@@ -60,6 +60,8 @@ module accelerator_top #(
 	output wire [15:0] o_sample_mem_dat,
 
 	output wire o_encoding_bypass,
+	output wire o_encoding_sel,
+	output wire [clogb2(MAX_SYNAPSES-1)-1:0] o_encoding_channels,
 
 	// gate clocks
 	output wire gate_spi, gate_snn, gate_enc, gate_serv, 
@@ -238,6 +240,8 @@ module accelerator_top #(
 	.o_sample_mem_dat(o_sample_mem_dat),
 
 	.o_encoding_bypass(o_encoding_bypass),
+	.o_encoding_sel(o_encoding_sel),
+	.o_encoding_channels(o_encoding_channels),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
 	.timer_irq(timer_irq), .gate_general(gate_general),

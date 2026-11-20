@@ -39,13 +39,28 @@ module input_buffer
 	input external_access_wren,
 	input signed [15:0] external_data_in,
 
-	input enb_debug
+	input enb_debug,
+
+	// handshake con l'encoding:
+	//   ready = il buffer e' pieno e ha ancora campioni da consegnare
+	//   next  = richiesta di un campione; il campione esce nel ciclo
+	//           successivo, con valid alto per un ciclo
+	// Con next fisso a 1 il comportamento e' quello originale (burst).
+	output ready,
+	input next,
+
+	// ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+	input [clogb2(CHANNELS-1)-1:0] last_channel
     );
 
 	localparam SIMD = (DW==8)?1:0;
 	localparam CHANNELS_INT = SIMD?CHANNELS/2:CHANNELS;
 
 	reg [clogb2(CHANNELS_INT-1)-1:0] pointer;
+
+	// ultima parola del buffer in uso (con DW = 8 ogni parola contiene due canali)
+	wire [clogb2(CHANNELS_INT-1)-1:0] last_word;
+	assign last_word = last_channel >> SIMD;
 	reg read_flag;
 	
 	reg slow_stream_out;
@@ -54,7 +69,7 @@ module input_buffer
         always @(posedge clk) begin
             if (rst)
                 slow_stream_out <= 0;
-            else if (read_flag)
+            else if (read_flag && next)
                 slow_stream_out <= ~slow_stream_out;
         end
     end else begin
@@ -98,12 +113,12 @@ module input_buffer
 		if(rst)
 			pointer <= 0;
 		else if(wr_en)
-				if(pointer < CHANNELS_INT)
+				if(pointer != last_word)
 					pointer <= pointer + 1'b1;
 				else
 					pointer <= 0;
-			 else if(read_flag && slow_stream_out)// if !wr_en
-					if(pointer < CHANNELS_INT)
+			 else if(read_flag && slow_stream_out && next)// if !wr_en
+					if(pointer != last_word)
 						pointer <= pointer + 1'b1;
 					else
 						pointer <= 0;
@@ -111,16 +126,18 @@ module input_buffer
 	always @(posedge clk)
 		if(rst)
 			read_flag <= 1'b0;
-		else if(wr_en && pointer == CHANNELS_INT-1)
+		else if(wr_en && pointer == last_word)
 				read_flag <= 1'b1;
-				else if(read_flag && slow_stream_out && pointer == CHANNELS_INT-1)
+				else if(read_flag && slow_stream_out && pointer == last_word && next)
 						read_flag <= 1'b0;
-					
+
 	always @(posedge clk)
-		if(rst) 
+		if(rst)
 			valid <= 0;
 		else
-			valid <= read_flag;
+			valid <= read_flag && next;
+
+	assign ready = read_flag;
 
 	generate
 		if(SIMD)

@@ -30,6 +30,8 @@ module servant_tb;
   reg [7:0] byte;
   integer code;
   integer byte_n=0;
+  integer fw_bytes;
+  reg [15:0] fw_words;
 
 //    ______ _____ _____  __  ____          __     _____  ______   _    _ _____  _      ____          _____  
 //   |  ____|_   _|  __ \|  \/  \ \        / /\   |  __ \|  ____| | |  | |  __ \| |    / __ \   /\   |  __ \ 
@@ -41,13 +43,28 @@ module servant_tb;
 //                                                                                                           
 	initial begin
 		i_Rx_Serial = 1; // UART idle high
-		
-		//invio dimensione del codice 
-		@(posedge ready_next); 
-		send_uart_byte(1);
 
-		@(posedge ready_next); 
-		send_uart_byte(111);		
+		// dimensione del codice in parole da 32 bit, ricavata da exe_ROM.txt
+		// (un byte per riga), cosi' segue il firmware quando viene ricompilato
+		fw_bytes = 0;
+		fd = $fopen("firmware/exe_ROM.txt", "r");
+		if (fd == 0) begin
+			$display("Errore: impossibile aprire 'exe_ROM.txt'");
+		end
+		while (!$feof(fd)) begin
+			code = $fscanf(fd, "%h\n", byte);
+			if (code == 1) fw_bytes = fw_bytes + 1;
+		end
+		$fclose(fd);
+		fw_words = fw_bytes / 4;
+		$display("firmware: %0d byte, %0d parole", fw_bytes, fw_words);
+
+		//invio dimensione del codice: byte alto, poi byte basso
+		@(posedge ready_next);
+		send_uart_byte(fw_words[15:8]);
+
+		@(posedge ready_next);
+		send_uart_byte(fw_words[7:0]);
 
 		// Apri il file
 		fd = $fopen("firmware/exe_ROM.txt", "r");

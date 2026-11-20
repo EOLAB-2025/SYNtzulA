@@ -80,6 +80,8 @@ module Syntzulu
 	input signed [15:0] data_in,
 	input detect,
 	input encoding_bypass,
+	input encoding_sel,                                           // 0 = delta modulation, 1 = spike detection
+	input [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels,         // canali attivi dell'encoding
 
 	output valid,
 	output signed [WIDTH-1:0] v,
@@ -167,9 +169,11 @@ module Syntzulu
  wire valid_bin;
  wire active_group_out_bin;
 
+// massimo hardware dell'encoding = massimo di ingressi della SNN (INPUT_SPIKE_1):
+// spike detection fino a INPUT_SPIKE_1 canali, delta modulation fino a INPUT_SPIKE_1/2
 encoding_slot #(
 	.BYPASS(ENCODING_BYPASS),    
-	.CHANNELS(CHANNELS),
+	.CHANNELS(INPUT_SPIKE_1),
 	.ORDER(ORDER),
 	.WINDOW(WINDOW),
 	.REF_PERIOD(REF_PERIOD),
@@ -196,7 +200,10 @@ encoding_slot_i
 	encoding_bypass,
 	enb_debug,
 	
-	input_buffer_valid
+	input_buffer_valid,
+
+	encoding_sel,
+	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0]
     );
     
     
