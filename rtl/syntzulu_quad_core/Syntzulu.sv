@@ -80,10 +80,8 @@ module Syntzulu
     input signed [15:0] data_in,
     input detect,
     input encoding_bypass,
-    // registri di selezione dell'encoding e dei canali: presenti perche' service_ihp.v
-    // e' condiviso con il dual core, ma NON usati in questa variante (encoding originale)
-    input encoding_sel,
-    input [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels,
+    input encoding_sel,                                           // 0 = delta modulation, 1 = spike detection
+    input [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels,         // canali attivi dell'encoding
 
     output valid,
     output signed [WIDTH-1:0] v,
@@ -168,13 +166,19 @@ module Syntzulu
  wire valid_bin;
  wire active_group_out_bin;
 
+// massimo hardware dell'encoding = massimo di ingressi della SNN (INPUT_SPIKE_1):
+// spike detection fino a INPUT_SPIKE_1 canali, delta modulation fino a INPUT_SPIKE_1/2
 encoding_slot #(
 	.BYPASS(ENCODING_BYPASS),    
-	.CHANNELS(CHANNELS),
+	.CHANNELS(INPUT_SPIKE_1),
     .ORDER(ORDER),
     .WINDOW(WINDOW),
     .REF_PERIOD(REF_PERIOD),
     .DW(DW)
+`ifdef IEEG
+	// solo simulazione: soglie iniziali della spike detection (il default e' il file dei delta sEMG)
+	, .MEM2_INIT_FILE("./sim/mem/ieeg/thr.txt")
+`endif
 )
 encoding_slot_i
 (
@@ -198,7 +202,10 @@ encoding_slot_i
 	
 	enb_debug,
 	
-	input_buffer_valid
+	input_buffer_valid,
+
+	encoding_sel,
+	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0]
     );   
 
 //////////////////////////////////////////////

@@ -178,6 +178,10 @@ encoding_slot #(
 	.WINDOW(WINDOW),
 	.REF_PERIOD(REF_PERIOD),
 	.DW(DW)
+`ifdef IEEG
+	// solo simulazione: soglie iniziali della spike detection (il default e' il file dei delta sEMG)
+	, .MEM2_INIT_FILE("./sim/mem/ieeg/thr.txt")
+`endif
 )
 encoding_slot_i
 (

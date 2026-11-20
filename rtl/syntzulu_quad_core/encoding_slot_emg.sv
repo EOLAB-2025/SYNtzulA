@@ -31,7 +31,28 @@ module encoding_slot_emg
     
     output [3:0] spike_bin,
     output valid_bin,
-    output active_group_out_bin
+    output active_group_out_bin,
+
+    // handshake con l'input buffer
+    input  ready,
+    output next,
+
+    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    input [clogb2(CHANNELS-1)-1:0] last_channel,
+
+    // Memoria 1 (single port, esterna): campione precedente
+    output [clogb2(CHANNELS-1)-1:0] mem1_addra,
+    output [clogb2(CHANNELS-1)-1:0] mem1_addrb,
+    output [DW-1:0] mem1_dina,
+    output mem1_wea,
+    output mem1_ena,
+    output mem1_enb,
+    input  [DW-1:0] mem1_doutb,
+
+    // Memoria 2 (single port, esterna): delta, sola lettura
+    output [clogb2(CHANNELS-1)-1:0] mem2_addrb,
+    output mem2_enb,
+    input  [DW-1:0] mem2_doutb
     );
 
  localparam SPIKE  = 4;
@@ -46,27 +67,40 @@ module encoding_slot_emg
 //                                                                              //
 //////////////////////////////////////////////////////////////////////////////////
 
-/*
-module delta_modulator #(
-    parameter WIDTH = 16
-    )
-(
-  input wire clk,           // Clock input
-  input wire rst,           // Reset input
-  input wire en,
-  input wire signed [WIDTH-1:0] samples, // Analog input samples (8-bit resolution)
-  input wire [WIDTH-1:0] delta, 
-  output reg pos_spike, neg_spike,     // Delta modulation output
-  output reg valid
-);
-*/
 
 wire [1:0] dm_spike;
 wire pos_spike, neg_spike;
 wire dm_valid;
 
-delta_modulator_multichannel #(.CHANNELS(CHANNELS),.WIDTH(DW)) 
-	delta_modulator_1 (.clk(clk),.rst(rst),.en(en),.samples(data_in),.pos_spike(pos_spike),.neg_spike(neg_spike),.valid(dm_valid));
+delta_modulator_multichannel_ihp #(
+		.CHANNELS(CHANNELS),
+		.WIDTH(DW)
+	)
+	delta_modulator_1 (
+		.clk(clk),
+		.rst(rst),
+		.en(en),
+		.samples(data_in),
+		.pos_spike(pos_spike),
+		.neg_spike(neg_spike),
+		.valid(dm_valid),
+
+		.ready(ready),
+		.next(next),
+		.last_channel(last_channel),
+
+		.mem1_addra(mem1_addra),
+		.mem1_addrb(mem1_addrb),
+		.mem1_dina(mem1_dina),
+		.mem1_wea(mem1_wea),
+		.mem1_ena(mem1_ena),
+		.mem1_enb(mem1_enb),
+		.mem1_doutb(mem1_doutb),
+
+		.mem2_addrb(mem2_addrb),
+		.mem2_enb(mem2_enb),
+		.mem2_doutb(mem2_doutb)
+	);
 
 // 2-to-4 bits
 wire ag1,ag2;

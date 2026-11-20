@@ -23,11 +23,13 @@
 module encoding_slot
 #(
     parameter BYPASS = 0,
-    parameter CHANNELS = 128,
+    parameter CHANNELS = 128,        // numero MASSIMO di canali: spike detection fino a CHANNELS,
+                                     // delta modulation fino a CHANNELS/2 (ogni canale produce 2 spike)
     parameter ORDER = 2,
     parameter WINDOW = 8192,
     parameter REF_PERIOD = 16,
-    parameter DW = 15
+    parameter DW = 15,
+    parameter MEM2_INIT_FILE = "./sim/mem/emg/delta.txt"   // solo simulazione: contenuto iniziale della Memoria 2
 )
 (
     input clk, rst,
@@ -47,14 +49,34 @@ module encoding_slot
 	input wire i_sample_mem_wr_en,
 	input wire [15:0] i_sample_mem_dat,
 
-	input wire bypass,
-	
+	input wire bypass,	
 	input wire enb_debug,
-	output wire input_buffer_valid
+
+	output wire input_buffer_valid,
+
+	// selezione dell'encoding: 0 = delta modulation, 1 = spike detection.
+	// Va cambiata solo a encoding fermo (nessun campione in elaborazione).
+	input wire enc_sel,
+
+	// numero di canali attivi, multiplo di 4: da 4 a CHANNELS in spike detection,
+	// da 4 a CHANNELS/2 in delta modulation.
+	// Va cambiato solo a encoding fermo.
+	input wire [clogb2(CHANNELS)-1:0] n_channels
     );
 
+localparam ADDR_W = clogb2(CHANNELS-1);
+localparam DM_CHANNELS = CHANNELS/2;                                      // massimo hardware della delta modulation
+localparam DM_ADDR_W   = clogb2(DM_CHANNELS-1);
+localparam MEM1_W = 2*DW;                                                 // caso peggiore: filtro dello SD
+localparam MEM2_W = 2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // caso peggiore: {REF_PERIOD, NEX_THR, THR}
+
+// ultimo canale attivo, distribuito a input buffer ed encoding
+wire [ADDR_W-1:0] last_channel;
+assign last_channel = n_channels - 1'b1;
+
 wire signed [DW-1:0] data_out_buffer;
-//wire input_buffer_valid;
+wire input_buffer_ready;
+wire input_buffer_next;
 
 input_buffer
 	#(
@@ -76,16 +98,57 @@ input_buffer_i
 	.external_data_out(o_sample_mem_dat),
 	.external_access_wren(i_sample_mem_wr_en),
 	.external_data_in(i_sample_mem_dat),
-	
-	.enb_debug(enb_debug)
+
+	.enb_debug(enb_debug),
+
+	.ready(input_buffer_ready),
+	.next(input_buffer_next),
+
+	.last_channel(last_channel)
 	);
 
 wire [3:0] spike_bin_int;
 wire valid_bin_int;
 wire active_group_out_bin_int;
 
+///////////////////////////////////////////////////////////////////////
+// Selezione dell'encoding.
+// Solo l'encoding selezionato vede ready ed en: l'altro resta fermo e
+// non puo' accedere alle memorie. In bypass i campioni escono a burst
+// come nell'originale e nessuno dei due encoding lavora.
+///////////////////////////////////////////////////////////////////////
 
-`ifdef IEEG
+wire bypass_on;
+assign bypass_on = BYPASS ? 1'b0 : bypass;
+
+wire dm_sel, sd_sel;
+assign dm_sel = !enc_sel && !bypass_on;
+assign sd_sel =  enc_sel && !bypass_on;
+
+wire dm_next, sd_next;
+assign input_buffer_next = bypass_on ? 1'b1 : (enc_sel ? sd_next : dm_next);
+
+wire [3:0] spike_bin_dm, spike_bin_sd;
+wire valid_bin_dm, valid_bin_sd;
+wire active_group_out_bin_dm, active_group_out_bin_sd;
+
+assign spike_bin_int            = enc_sel ? spike_bin_sd            : spike_bin_dm;
+assign valid_bin_int            = enc_sel ? valid_bin_sd            : valid_bin_dm;
+assign active_group_out_bin_int = enc_sel ? active_group_out_bin_sd : active_group_out_bin_dm;
+
+// porte di memoria dei due encoding
+wire [DM_ADDR_W-1:0] dm_mem1_addra, dm_mem1_addrb, dm_mem2_addrb;
+wire [DW-1:0]     dm_mem1_dina;
+wire dm_mem1_wea, dm_mem1_ena, dm_mem1_enb, dm_mem2_enb;
+
+wire [ADDR_W-1:0] sd_mem1_addra, sd_mem1_addrb, sd_mem2_addra, sd_mem2_addrb;
+wire [MEM1_W-1:0] sd_mem1_dina;
+wire [MEM2_W-1:0] sd_mem2_dina;
+wire sd_mem1_wea, sd_mem1_ena, sd_mem1_enb, sd_mem2_wea, sd_mem2_ena, sd_mem2_enb;
+
+// uscite delle due memorie condivise
+wire [MEM1_W-1:0] mem1_doutb;
+wire [MEM2_W-1:0] mem2_doutb;
 
 	////////////////////////////////////////////////// 
 	//   _____                     _ _              //
@@ -112,35 +175,145 @@ wire active_group_out_bin_int;
 	encoding_slot_ieeg_i
 	(
 		clk, rst,
-		input_buffer_valid,
+		input_buffer_valid && sd_sel,
 		data_out_buffer,
 		detect,
 
-		spike_bin_int,
-		valid_bin_int,
-		active_group_out_bin_int
-		);   
+		spike_bin_sd,
+		valid_bin_sd,
+		active_group_out_bin_sd,
 
-`endif
+		input_buffer_ready && sd_sel,
+		sd_next,
 
-`ifdef EMG
+		last_channel,
+
+		sd_mem1_addra,
+		sd_mem1_addrb,
+		sd_mem1_dina,
+		sd_mem1_wea,
+		sd_mem1_ena,
+		sd_mem1_enb,
+		mem1_doutb,
+
+		sd_mem2_addra,
+		sd_mem2_addrb,
+		sd_mem2_dina,
+		sd_mem2_wea,
+		sd_mem2_ena,
+		sd_mem2_enb,
+		mem2_doutb
+		);
 
 	 encoding_slot_emg #(
-		.CHANNELS(CHANNELS),
+		.CHANNELS(DM_CHANNELS),
 		.DW(DW)
 	)
 	encoding_slot_emg_i
 	(
 		clk, rst,
-		input_buffer_valid,
+		input_buffer_valid && dm_sel,
 		data_out_buffer,
 
-		spike_bin_int,
-		valid_bin_int,
-		active_group_out_bin_int
-		);  
+		spike_bin_dm,
+		valid_bin_dm,
+		active_group_out_bin_dm,
 
-`endif
+		input_buffer_ready && dm_sel,
+		dm_next,
+
+		last_channel[DM_ADDR_W-1:0],
+
+		dm_mem1_addra,
+		dm_mem1_addrb,
+		dm_mem1_dina,
+		dm_mem1_wea,
+		dm_mem1_ena,
+		dm_mem1_enb,
+		mem1_doutb[DW-1:0],
+
+		dm_mem2_addrb,
+		dm_mem2_enb,
+		mem2_doutb[DW-1:0]
+		);
+
+///////////////////////////////////////////////////////////////////////
+// Memorie IHP single port, condivise tra i due encoding
+//
+//            delta modulation        spike detection
+//   mem1     campione precedente     valori del filtro
+//   mem2     delta (sola lettura)    {REF_PERIOD, NEX_THR, THR}
+//
+// Una parola per canale. L'instradamento segue enc_sel: l'encoding non
+// selezionato non arriva alle memorie.
+///////////////////////////////////////////////////////////////////////
+
+// adattamento alle larghezze fisse delle macro (indirizzo 8 bit, dato 64/48 bit)
+wire [7:0]  mem1_addra_8, mem1_addrb_8, mem2_addra_8, mem2_addrb_8;
+wire [63:0] mem1_dina_64, mem1_doutb_64;
+wire [47:0] mem2_dina_48, mem2_doutb_48;
+wire mem1_wea, mem1_ena, mem1_enb;
+wire mem2_wea, mem2_ena, mem2_enb;
+
+assign mem1_addra_8 = enc_sel ? sd_mem1_addra : dm_mem1_addra;
+assign mem1_addrb_8 = enc_sel ? sd_mem1_addrb : dm_mem1_addrb;
+assign mem1_dina_64 = enc_sel ? sd_mem1_dina  : dm_mem1_dina;
+assign mem1_wea     = enc_sel ? sd_mem1_wea   : dm_mem1_wea;
+assign mem1_ena     = enc_sel ? sd_mem1_ena   : dm_mem1_ena;
+assign mem1_enb     = enc_sel ? sd_mem1_enb   : dm_mem1_enb;
+assign mem1_doutb   = mem1_doutb_64[MEM1_W-1:0];
+
+assign mem2_addra_8 = enc_sel ? sd_mem2_addra : {ADDR_W{1'b0}};
+assign mem2_addrb_8 = enc_sel ? sd_mem2_addrb : dm_mem2_addrb;
+assign mem2_dina_48 = enc_sel ? sd_mem2_dina  : {MEM2_W{1'b0}};
+assign mem2_wea     = enc_sel ? sd_mem2_wea   : 1'b0;
+assign mem2_ena     = enc_sel ? sd_mem2_ena   : 1'b0;
+assign mem2_enb     = enc_sel ? sd_mem2_enb   : dm_mem2_enb;
+assign mem2_doutb   = mem2_doutb_48[MEM2_W-1:0];
+
+ihp_single_port_256x64
+#(
+  .RAM_WIDTH(64),
+  .RAM_DEPTH(CHANNELS),
+  .RAM_PERFORMANCE("LOW_LATENCY"),
+  .INIT_FILE("")
+  )
+mem1
+ (
+  .addra(mem1_addra_8),
+  .addrb(mem1_addrb_8),
+  .dina(mem1_dina_64),
+  .clk(clk),
+  .wea(mem1_wea),
+  .ena(mem1_ena),
+  .enb(mem1_enb),
+  .rst(rst),
+  .regceb(1'b1),
+
+  .doutb(mem1_doutb_64)
+);
+
+ihp_single_port_256x48
+#(
+  .RAM_WIDTH(48),
+  .RAM_DEPTH(CHANNELS),
+  .RAM_PERFORMANCE("LOW_LATENCY"),
+  .INIT_FILE(MEM2_INIT_FILE)
+  )
+mem2
+ (
+  .addra(mem2_addra_8),
+  .addrb(mem2_addrb_8),
+  .dina(mem2_dina_48),
+  .clk(clk),
+  .wea(mem2_wea),
+  .ena(mem2_ena),
+  .enb(mem2_enb),
+  .rst(rst),
+  .regceb(1'b1),
+
+  .doutb(mem2_doutb_48)
+);
 
 ///////////////////////////////////////////
 //    ______   ______   _    ____ ____   //

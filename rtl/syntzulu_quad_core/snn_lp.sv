@@ -447,7 +447,9 @@ wire [clogb2(MAX_SYNAPSES/4-1)-1:0] SYNAPSES;
 					  (spike_written_counter==2)?neuron_2/4-1:
 										 neuron_3/4-1; //layer_counter==3
 `else
-	assign SYNAPSES = (spike_written_counter==0)?INPUT_SPIKE_1/4-1:
+	// numero di ingressi del primo layer dal registro snn_input_channels
+	// (valore di reset INPUT_SPIKE_1, che resta il massimo hardware)
+	assign SYNAPSES = (spike_written_counter==0)?snn_input_channels/4-1:
 					  (spike_written_counter==1)?INPUT_SPIKE_2/4-1:
 					  (spike_written_counter==2)?INPUT_SPIKE_3/4-1:
 										 INPUT_SPIKE_4/4-1; //layer_counter==3

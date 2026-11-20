@@ -329,7 +329,15 @@ module service_ihp #(
 // 																					 //
 ///////////////////////////////////////////////////////////////////////////////////////
 
-    Syntzulu #(.INPUT_SPIKE_1(INPUT_SPIKE_1))
+    // parametri della rete dal file di configurazione dell'applicazione (rtl/config/<app>/config.txt)
+    Syntzulu #(
+	.INPUT_SPIKE_1(INPUT_SPIKE_1),
+	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4),
+	.current_decay_1(current_decay_1), .voltage_decay_1(voltage_decay_1), .threshold_1(threshold_1),
+	.current_decay_2(current_decay_2), .voltage_decay_2(voltage_decay_2), .threshold_2(threshold_2),
+	.current_decay_3(current_decay_3), .voltage_decay_3(voltage_decay_3), .threshold_3(threshold_3),
+	.current_decay_4(current_decay_4), .voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4)
+    )
      
     mosquito
     (
