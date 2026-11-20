@@ -29,8 +29,12 @@ setup_orfs:
 SIM_TB  := sim/tb/Ihp_chip_tb.v sim/tb/servant_sim.v sim/tb/uart_decoder.v \
            sim/tb/vlog_tb_utils.v sim/tb/flash_spi_sim.sv
 
-# RTL sources shared by the RTL simulation
-SIM_RTL := rtl/servant/* rtl/serv/* rtl/memorie_ihp/* rtl/behavioural_ihp/* std_cells/*
+# RTL sources shared by the RTL simulation (memories, behavioural models, std cells).
+# File order matters: the testbench and the servant/serv files set
+# `default_nettype none`, and the last serv file restores `default_nettype wire`.
+# The SNN core files rely on implicit nets, so they must be compiled AFTER
+# rtl/servant/* and rtl/serv/*, and these libraries after the core.
+SIM_LIB := rtl/memorie_ihp/* rtl/behavioural_ihp/* std_cells/*
 
 # Sources for the post-synthesis simulation (netlist + behavioural models)
 PS_RTL  := rtl/behavioural_ihp/* rtl/servant/service_ihp_top.v \
@@ -61,13 +65,13 @@ INIT_INJECT = sed -i '/delta_modulator_1\.delta_mem\.single_port/ s|RM_IHPSG13_1
 simulate_dual_core:
 	cp ./sim/mem/emg/flash_dual_core.txt ./sim/mem/emg/flash.txt
 	iverilog -D SIM -D DUAL_CORE -o rtl_sim \
-	    rtl/define.v $(SIM_TB) rtl/syntzulu_dual_core/* $(SIM_RTL)
+	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_dual_core/* $(SIM_LIB)
 	vvp rtl_sim
 
 simulate_quad_core:
 	cp ./sim/mem/emg/flash_quad_core.txt ./sim/mem/emg/flash.txt
 	iverilog -D SIM -D QUAD_CORE -o rtl_sim \
-	    rtl/define.v $(SIM_TB) rtl/syntzulu_quad_core/* $(SIM_RTL)
+	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_quad_core/* $(SIM_LIB)
 	vvp rtl_sim
 
 # ---- Import synthesized netlist from OpenROAD and inject the INIT_FILE ----
