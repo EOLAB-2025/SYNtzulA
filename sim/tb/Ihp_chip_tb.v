@@ -87,7 +87,16 @@ module servant_tb;
 
 	end
  
+        // tempo di un bit verso il chip (cicli per bit del ricevitore * periodo del clock in ns)
+        // e baud del decoder dei byte trasmessi dal chip: devono corrispondere ai valori
+        // di accelerator_top.v, che cambiano con FAST_UART
+`ifdef FAST_UART
+        parameter BIT_TIME = 11 * 45;
+        parameter TX_BAUD  = 2020202;      // 22.2 MHz / 11 cicli per bit
+`else
         parameter BIT_TIME = 87 * 45;
+        parameter TX_BAUD  = 115200;
+`endif
  
 	// UART 8N1 - start(0), 8 data bit (LSB first), stop(1)
 	task send_uart_byte(input [7:0] data);
@@ -111,7 +120,7 @@ module servant_tb;
 	endtask
 
 
-   uart_decoder #(115200) uart_decoder (wb_clk, q, ready_next);
+   uart_decoder #(TX_BAUD) uart_decoder (wb_clk, q, ready_next);
    
    
    

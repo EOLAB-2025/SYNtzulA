@@ -36,8 +36,8 @@ module accelerator_if #(
 	output wire [31:0] o_snn_adr_w4,
 	output wire [ 4:0] o_snn_we,
 	output wire [15:0] o_snn_dat,
-	output reg  [clogb2(MAX_SYNAPSES-1)-1:0] snn_input_channels, 
-	output reg  [clogb2(MAX_NEURONS-1)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
+	output reg  [clogb2(MAX_SYNAPSES)-1:0] snn_input_channels, 
+	output reg  [clogb2(MAX_NEURONS)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
 	/*neuron_5, neuron_6, neuron_7, neuron_8,*/
 	output reg  [2:0] layers,
 
@@ -81,9 +81,13 @@ module accelerator_if #(
 	// encoding select: 0 = delta modulation (valore di reset), 1 = spike detection
 	output reg o_encoding_sel,
 
+	// decay e soglia dei neuroni, uno per layer
+	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
+	output reg [15:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
+
 	// numero di canali attivi dell'encoding. Valore di reset: CHANNELS, il massimo
 	// della delta modulation (la spike detection arriva al doppio).
-	output reg [clogb2(MAX_SYNAPSES-1)-1:0] o_encoding_channels,
+	output reg [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
 	output reg gate_spi, gate_snn, gate_enc, gate_serv, 
@@ -252,6 +256,21 @@ module accelerator_if #(
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
 			snn_input_channels  <= `INPUT_SPIKE_1;
+			o_voltage_decay_1 <= `VOLTAGE_DECAY_1;
+			o_threshold_1     <= `THRESHOLD_1;
+			o_voltage_decay_2 <= `VOLTAGE_DECAY_2;
+			o_threshold_2     <= `THRESHOLD_2;
+			o_voltage_decay_3 <= `VOLTAGE_DECAY_3;
+			o_threshold_3     <= `THRESHOLD_3;
+			o_voltage_decay_4 <= `VOLTAGE_DECAY_4;
+			o_threshold_4     <= `THRESHOLD_4;
+			`ifdef CONFIGURABILITY
+			neuron_1 <= `NEURON_1;
+			neuron_2 <= `NEURON_2;
+			neuron_3 <= `NEURON_3;
+			neuron_4 <= `NEURON_4;
+			layers   <= 3'd4;
+			`endif
 		end
 		
 		gate_serv_armed = 0; // auto reset after 1 c.c.
@@ -371,9 +390,9 @@ module accelerator_if #(
 							o_encoding_sel <= i_wb_dat[0];
 					end
 					4'h2: begin
-						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES-1)){1'b0}}, o_encoding_channels};
+						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES)){1'b0}}, o_encoding_channels};
 						if (i_wb_cyc & i_wb_we) 			// encoding channels
-							o_encoding_channels <= i_wb_dat[clogb2(MAX_SYNAPSES-1)-1:0];
+							o_encoding_channels <= i_wb_dat[clogb2(MAX_SYNAPSES)-1:0];
 					end
 				endcase
 			end
@@ -384,35 +403,40 @@ module accelerator_if #(
 			///////////////////////////////////////////////////////////////////////
 			
 			//////// SNN SETTINGS ///////
-			// snn_input_channels (4'h0) e' sempre presente, con valore di reset INPUT_SPIKE_1.
-			// Gli altri registri restano sotto CONFIGURABILITY.
+			// Topologia della rete. Valori di reset: la rete del file di configurazione.
+			// Massimi: MAX_SYNAPSES ingressi, MAX_NEURONS neuroni per layer, 4 layer.
 			8'h07: begin			
 				case (i_wb_adr[19:16])
-					4'h0: begin
-						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES-1)){1'b0}}, snn_input_channels};
-						if (i_wb_cyc & i_wb_we) 			// snn_input_channels
-							snn_input_channels <= i_wb_dat[clogb2(MAX_SYNAPSES-1)-1:0];			
+					4'h0: begin									// ingressi della rete
+						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES)){1'b0}}, snn_input_channels};
+						if (i_wb_cyc & i_wb_we)
+							snn_input_channels <= i_wb_dat[clogb2(MAX_SYNAPSES)-1:0];			
 					end
 					`ifdef CONFIGURABILITY
-					4'h1: begin
-						if (i_wb_cyc & i_wb_we) 			// #neuron L1
-							neuron_1 <= i_wb_dat[clogb2(MAX_NEURONS-1)-1:0];			
+					4'h1: begin									// neuroni del layer 1
+						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_1};
+						if (i_wb_cyc & i_wb_we)
+							neuron_1 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h2: begin
-						if (i_wb_cyc & i_wb_we) 			// #neuron L2
-							neuron_2 <= i_wb_dat[clogb2(MAX_NEURONS-1)-1:0];			
+					4'h2: begin									// neuroni del layer 2
+						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_2};
+						if (i_wb_cyc & i_wb_we)
+							neuron_2 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h3: begin
-						if (i_wb_cyc & i_wb_we) 			// #neuron L3
-							neuron_3 <= i_wb_dat[clogb2(MAX_NEURONS-1)-1:0];			
+					4'h3: begin									// neuroni del layer 3
+						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_3};
+						if (i_wb_cyc & i_wb_we)
+							neuron_3 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h4: begin
-						if (i_wb_cyc & i_wb_we) 			// #neuron L4
-							neuron_4 <= i_wb_dat[clogb2(MAX_NEURONS-1)-1:0];			
+					4'h4: begin									// neuroni del layer 4
+						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_4};
+						if (i_wb_cyc & i_wb_we)
+							neuron_4 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
 
-					4'h9: begin
-						if (i_wb_cyc & i_wb_we) 			// #layer
+					4'h9: begin									// numero di layer
+						o_wb_rdt <= {29'h0, layers};
+						if (i_wb_cyc & i_wb_we)
 							layers <= i_wb_dat[2:0];			
 					end			
 					`endif
@@ -439,6 +463,55 @@ module accelerator_if #(
 			end			
 			`endif
 			
+			//////// NEURON SETTINGS ///////
+			// Decay e soglia di ogni layer. Valori di reset: il file di configurazione.
+			//   decay  : moltiplicatore a 14 bit, V = (V * decay) >> 12 + ingresso   (4096 = nessun decadimento)
+			//   soglia : 16 bit; il layer di uscita va impostato a 32767 per non generare spike
+			8'h09: begin
+				case (i_wb_adr[19:16])
+					4'h0: begin									// decay del layer 1
+						o_wb_rdt <= {18'h0, o_voltage_decay_1};
+						if (i_wb_cyc & i_wb_we)
+							o_voltage_decay_1 <= i_wb_dat[13:0];
+					end
+					4'h1: begin									// decay del layer 2
+						o_wb_rdt <= {18'h0, o_voltage_decay_2};
+						if (i_wb_cyc & i_wb_we)
+							o_voltage_decay_2 <= i_wb_dat[13:0];
+					end
+					4'h2: begin									// decay del layer 3
+						o_wb_rdt <= {18'h0, o_voltage_decay_3};
+						if (i_wb_cyc & i_wb_we)
+							o_voltage_decay_3 <= i_wb_dat[13:0];
+					end
+					4'h3: begin									// decay del layer 4
+						o_wb_rdt <= {18'h0, o_voltage_decay_4};
+						if (i_wb_cyc & i_wb_we)
+							o_voltage_decay_4 <= i_wb_dat[13:0];
+					end
+					4'h4: begin									// soglia del layer 1
+						o_wb_rdt <= {16'h0, o_threshold_1};
+						if (i_wb_cyc & i_wb_we)
+							o_threshold_1 <= i_wb_dat[15:0];
+					end
+					4'h5: begin									// soglia del layer 2
+						o_wb_rdt <= {16'h0, o_threshold_2};
+						if (i_wb_cyc & i_wb_we)
+							o_threshold_2 <= i_wb_dat[15:0];
+					end
+					4'h6: begin									// soglia del layer 3
+						o_wb_rdt <= {16'h0, o_threshold_3};
+						if (i_wb_cyc & i_wb_we)
+							o_threshold_3 <= i_wb_dat[15:0];
+					end
+					4'h7: begin									// soglia del layer 4
+						o_wb_rdt <= {16'h0, o_threshold_4};
+						if (i_wb_cyc & i_wb_we)
+							o_threshold_4 <= i_wb_dat[15:0];
+					end
+				endcase
+			end
+
 			//////// UART RX ///////
 			8'h10: begin
 			    case (i_wb_adr[19:16])

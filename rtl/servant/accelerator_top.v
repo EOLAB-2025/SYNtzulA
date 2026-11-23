@@ -38,8 +38,8 @@ module accelerator_top #(
 	output wire [31:0] o_snn_adr_w4,
 	output wire [ 4:0] o_snn_we,
 	output wire [15:0] o_snn_dat,
-	output wire [clogb2(MAX_SYNAPSES-1)-1:0] snn_input_channels, 
-	output wire [clogb2(MAX_NEURONS-1)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
+	output wire [clogb2(MAX_SYNAPSES)-1:0] snn_input_channels, 
+	output wire [clogb2(MAX_NEURONS)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
 	output wire [2:0] layers,
 
 	// uart
@@ -61,7 +61,9 @@ module accelerator_top #(
 
 	output wire o_encoding_bypass,
 	output wire o_encoding_sel,
-	output wire [clogb2(MAX_SYNAPSES-1)-1:0] o_encoding_channels,
+	output wire [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
+	output wire [15:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
+	output wire [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
 	output wire gate_spi, gate_snn, gate_enc, gate_serv, 
@@ -241,6 +243,8 @@ module accelerator_top #(
 
 	.o_encoding_bypass(o_encoding_bypass),
 	.o_encoding_sel(o_encoding_sel),
+	.o_voltage_decay_1(o_voltage_decay_1), .o_voltage_decay_2(o_voltage_decay_2), .o_voltage_decay_3(o_voltage_decay_3), .o_voltage_decay_4(o_voltage_decay_4),
+	.o_threshold_1(o_threshold_1), .o_threshold_2(o_threshold_2), .o_threshold_3(o_threshold_3), .o_threshold_4(o_threshold_4),
 	.o_encoding_channels(o_encoding_channels),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
@@ -340,6 +344,17 @@ module accelerator_top #(
 `endif
 
 //////// UART ///////	
+	// Velocita' della UART. Valori del chip: trasmissione a 115200 baud, ricezione a 87 cicli per bit.
+	// Con FAST_UART (solo simulazione, passato dal Makefile) entrambe vanno a 11 cicli per bit,
+	// cioe' circa 2 Mbaud con il clock a 22 MHz: il caricamento del firmware e l'invio dei
+	// risultati durano molto meno. Il testbench usa lo stesso define per i suoi tempi.
+`ifdef FAST_UART
+	localparam UART_TX_BAUD = 2020202;      // 22222222 / 11: esattamente 11 cicli per bit
+	localparam UART_RX_CLKS_PER_BIT = 11;
+`else
+	localparam UART_TX_BAUD = 115200;
+	localparam UART_RX_CLKS_PER_BIT = 87;
+`endif
 	
 	wire uart_tx_go, uart_tx_go_hp;
 	wire [7:0] uart_byte, uart_byte_hp;
@@ -399,7 +414,7 @@ wire uart_if_ready_debug, o_txd_debug;
 
 `else
 
-	SerialTransmitter #(.pClockFrequency(22222222), .pBaudRate(115200))
+	SerialTransmitter #(.pClockFrequency(22222222), .pBaudRate(UART_TX_BAUD))
 	uart_transmitter(
 		.iClock (wb_clk),
 		.iData  (uart_byte),
@@ -412,7 +427,7 @@ wire uart_if_ready_debug, o_txd_debug;
 `endif
 
 
-	SerialReceiver uart_receiver 
+	SerialReceiver #(.CLKS_PER_BIT(UART_RX_CLKS_PER_BIT)) uart_receiver 
 	(
 	   .i_Clock(wb_clk),
 	   .i_Rst(wb_rst),

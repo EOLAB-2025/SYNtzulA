@@ -118,8 +118,8 @@ module service_ihp #(
 	wire [31:0] acc_snn_adr_w4;
 	wire [ 4:0] acc_snn_we;
 	wire [15:0] acc_snn_dat;
-	wire [clogb2(MAX_SYNAPSES-1)-1:0] snn_input_channels; 
-	wire [clogb2(MAX_NEURONS-1)-1:0] neuron_1, neuron_2, neuron_3, neuron_4;
+	wire [clogb2(MAX_SYNAPSES)-1:0] snn_input_channels; 
+	wire [clogb2(MAX_NEURONS)-1:0] neuron_1, neuron_2, neuron_3, neuron_4;
 	wire [2:0] layers;
 	wire [ 7:0] uart_byte;
 	wire [ 3:0] sel;
@@ -137,7 +137,9 @@ module service_ihp #(
 	wire [15:0] i_sample_mem_dat; 
 	wire encoding_bypass;
 	wire encoding_sel;
-	wire [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels;
+	wire [13:0] reg_voltage_decay_1, reg_voltage_decay_2, reg_voltage_decay_3, reg_voltage_decay_4;
+	wire [WIDTH-1:0] reg_threshold_1, reg_threshold_2, reg_threshold_3, reg_threshold_4;
+	wire [clogb2(MAX_SYNAPSES)-1:0] encoding_channels;
 	// wire gate_spi, gate_snn, gate_enc, gate_serv, gate_general;
 	wire gate_spi, gate_enc;
 	wire timer_irq;
@@ -244,6 +246,8 @@ module service_ihp #(
 	.o_sample_mem_dat(i_sample_mem_dat),
 	.o_encoding_bypass(encoding_bypass),
 	.o_encoding_sel(encoding_sel),
+	.o_voltage_decay_1(reg_voltage_decay_1), .o_voltage_decay_2(reg_voltage_decay_2), .o_voltage_decay_3(reg_voltage_decay_3), .o_voltage_decay_4(reg_voltage_decay_4),
+	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
 	.o_encoding_channels(encoding_channels),
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
 	.timer_irq(timer_irq), .gate_general(gate_general), .uart_rx(i_uart_rx),
@@ -329,14 +333,13 @@ module service_ihp #(
 // 																					 //
 ///////////////////////////////////////////////////////////////////////////////////////
 
-    // parametri della rete dal file di configurazione dell'applicazione (rtl/config/<app>/config.txt)
+    // dimensioni della rete dal file di configurazione dell'applicazione (rtl/config/<app>/config.txt);
+    // decay e soglie arrivano dai registri (valore di reset: lo stesso file di configurazione)
     Syntzulu #(
 	.INPUT_SPIKE_1(INPUT_SPIKE_1),
 	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4),
-	.current_decay_1(current_decay_1), .voltage_decay_1(voltage_decay_1), .threshold_1(threshold_1),
-	.current_decay_2(current_decay_2), .voltage_decay_2(voltage_decay_2), .threshold_2(threshold_2),
-	.current_decay_3(current_decay_3), .voltage_decay_3(voltage_decay_3), .threshold_3(threshold_3),
-	.current_decay_4(current_decay_4), .voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4)
+	.current_decay_1(current_decay_1), .current_decay_2(current_decay_2),
+	.current_decay_3(current_decay_3), .current_decay_4(current_decay_4)
     )
      
     mosquito
@@ -350,6 +353,8 @@ module service_ihp #(
 
 	.encoding_bypass(1'b0),
 	.encoding_sel(encoding_sel),
+	.voltage_decay_1(reg_voltage_decay_1), .voltage_decay_2(reg_voltage_decay_2), .voltage_decay_3(reg_voltage_decay_3), .voltage_decay_4(reg_voltage_decay_4),
+	.threshold_1(reg_threshold_1), .threshold_2(reg_threshold_2), .threshold_3(reg_threshold_3), .threshold_4(reg_threshold_4),
 	.encoding_channels(encoding_channels),
 
 	.valid  (acc_snn_valid),

@@ -31,17 +31,13 @@ module layer_lp
 	parameter [13:0] current_decay_2 = 4096 - 4096,
 	parameter [13:0] current_decay_3 = 4096 - 4096,
 	parameter [13:0] current_decay_4 = 4096 - 4096,
-	parameter [13:0] voltage_decay_1 = 4096 - 415,
-	parameter [13:0] voltage_decay_2 = 4096 - 415,
-	parameter [13:0] voltage_decay_3 = 4096 - 415,
-	parameter [13:0] voltage_decay_4 = 4096 - 415,
-	parameter [WIDTH-1:0]  threshold_1 = 6,
-	parameter [WIDTH-1:0]  threshold_2 = 6,
-	parameter [WIDTH-1:0]  threshold_3 = 6,
-	parameter [WIDTH-1:0]  threshold_4 = 6,
 	parameter WEIGHT_DEPTH = 8192
     )
     (
+	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
+	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
+
 	input clk, rst,
 	input en,
 	input [3:0] spike_in,

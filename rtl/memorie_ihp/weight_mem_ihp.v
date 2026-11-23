@@ -171,7 +171,14 @@ module weights_mem_ihp_dc_v2 #(
 	
 	wire [63:0] A_DOUT_0, A_DOUT_1, doutb_tmp;
 	
-	assign doutb_tmp = A_MEN ? A_DOUT_1 : A_DOUT_0;
+	// Il dato in uscita dalle macro appartiene all'indirizzo del ciclo precedente: la macro da
+	// cui prenderlo va scelta con la selezione di quel ciclo, non con l'indirizzo corrente.
+	// Altrimenti, quando due letture consecutive stanno a cavallo del confine tra le due macro
+	// (parola 2047 e parola 2048), la prima esce dalla macro sbagliata.
+	reg rd_sel;
+	always @(posedge clk) rd_sel <= A_MEN;
+
+	assign doutb_tmp = rd_sel ? A_DOUT_1 : A_DOUT_0;
 	
 	always @(posedge clk) begin
 		if(rst)
@@ -670,7 +677,12 @@ module weights_mem_ihp_qc_v4 #(
 	);
 	
 	
-	assign A_DOUT = A_REN_0 ? {A_DOUT_0, A_DOUT_2} : {A_DOUT_1, A_DOUT_3};
+	// stessa correzione del wrapper dual core: la coppia di macro da cui prendere il dato e'
+	// quella letta nel ciclo precedente (confine alla parola 1024)
+	reg rd_sel;
+	always @(posedge clk) rd_sel <= A_REN_0;
+
+	assign A_DOUT = rd_sel ? {A_DOUT_0, A_DOUT_2} : {A_DOUT_1, A_DOUT_3};
 
 
 always@(posedge clk) begin

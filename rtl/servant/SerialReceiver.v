@@ -1,7 +1,9 @@
 `timescale 1ns / 1ps
 
 
-module SerialReceiver(
+module SerialReceiver #(
+   parameter CLKS_PER_BIT = 87          // cicli di clock per bit ricevuto
+)(
    input        i_Clock,
    input        i_Rx_Serial,
    output reg   o_Rx_DV_reg,
@@ -12,7 +14,7 @@ module SerialReceiver(
 
 	wire o_Rx_DV;
 	
-	receiver uart_RX(i_Clock, i_Rst, i_Rx_Serial, o_Rx_DV, o_Rx_Byte);
+	receiver #(.CLKS_PER_BIT(CLKS_PER_BIT)) uart_RX(i_Clock, i_Rst, i_Rx_Serial, o_Rx_DV, o_Rx_Byte);
 		
 	always@(posedge i_Clock) begin
 		if(i_Rst || consumed)

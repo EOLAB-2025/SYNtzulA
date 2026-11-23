@@ -34,37 +34,33 @@ module snn_lp
 	parameter NEURON_1 = 64,   
 	parameter WEIGHTS_FILE_1 = "weights_1.txt",
 	parameter [13:0] current_decay_1 = 4096 - 4096,
-	parameter [13:0] voltage_decay_1 = 4054,
-	parameter [WIDTH-1:0]  threshold_1 = 19,
 
 	// weight mem 2
 	parameter INPUT_SPIKE_2 = NEURON_1,
 	parameter NEURON_2 = 128,
 	parameter WEIGHTS_FILE_2 = "weights_2.txt",
 	parameter [13:0] current_decay_2 = 4096 - 4096,
-	parameter [13:0] voltage_decay_2 = 4054,
-	parameter [WIDTH-1:0]  threshold_2 = 17,
 
 	// weight mem 3
 	parameter INPUT_SPIKE_3 = NEURON_2, 
 	parameter NEURON_3 = 64,   
 	parameter WEIGHTS_FILE_3 = "weights_3.txt",
 	parameter [13:0] current_decay_3 = 4096 - 4096,
-	parameter [13:0] voltage_decay_3 = 4054,
-	parameter [WIDTH-1:0]  threshold_3 = 11,
 
 	// weight mem 4
 	parameter INPUT_SPIKE_4 = NEURON_3,
 	parameter NEURON_4 = 16,
 	parameter WEIGHTS_FILE_4 = "weights_4.txt",
 	parameter [13:0] current_decay_4 = 4096 - 4096,
-	parameter [13:0] voltage_decay_4 = 4055,
-	parameter [WIDTH-1:0]  threshold_4 = 32767,
 
 	parameter WEIGHT_DEPTH_12 = 8192,
 	parameter WEIGHT_DEPTH_34 = 8192
 )
     (
+	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
+	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
+
 	// input
 	input clk, clk_output_buffer, rst,
 	input en,
@@ -113,8 +109,8 @@ module snn_lp
 	input wire [3:0] i_spike_mem_dat,
 
 	// # layers and channels
-	input wire [clogb2(MAX_SYNAPSES-1)-1:0] snn_input_channels, 
-	input wire [clogb2(MAX_NEURONS-1)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
+	input wire [clogb2(MAX_SYNAPSES)-1:0] snn_input_channels, 
+	input wire [clogb2(MAX_NEURONS)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
 	input wire [2:0] layers,
 
 	// output buffer access
@@ -212,18 +208,12 @@ layer_lp
 	.current_decay_2(current_decay_2),
 	.current_decay_3(current_decay_3),
 	.current_decay_4(current_decay_4),
-	.voltage_decay_1(voltage_decay_1),
-	.voltage_decay_2(voltage_decay_2),
-	.voltage_decay_3(voltage_decay_3),
-	.voltage_decay_4(voltage_decay_4),
-	.threshold_1(threshold_1),
-	.threshold_2(threshold_2),
-	.threshold_3(threshold_3),
-	.threshold_4(threshold_4),    
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
     )
 layer_lp_l1_i
     (
+	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
+	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
 	.clk(clk), .rst(rst),
 	.en(layer_enable_dd),
 	.spike_in(spike_mem_out),
@@ -264,18 +254,12 @@ layer_lp
 	.current_decay_2(current_decay_2),
 	.current_decay_3(current_decay_3),
 	.current_decay_4(current_decay_4),
-	.voltage_decay_1(voltage_decay_1),
-	.voltage_decay_2(voltage_decay_2),
-	.voltage_decay_3(voltage_decay_3),
-	.voltage_decay_4(voltage_decay_4),
-	.threshold_1(threshold_1),
-	.threshold_2(threshold_2),
-	.threshold_3(threshold_3),
-	.threshold_4(threshold_4),    
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
     )
 layer_lp_l2_i
     (
+	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
+	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
 	.clk(clk), .rst(rst),
 	.en(layer_enable_dd),
 	.spike_in(spike_mem_out),
@@ -314,6 +298,18 @@ assign spike_out = spike12;
 
 // counters definition
 reg [LAYERS_LOG2-1:0] layer_counter;
+
+// Numero di layer attivi (da 1 a LAYERS): dal registro 'layers', oppure fisso a LAYERS
+// se la topologia a runtime e' disattivata.
+wire [2:0] n_layers;
+`ifdef CONFIGURABILITY
+	assign n_layers = layers;
+`else
+	assign n_layers = LAYERS;
+`endif
+wire last_layer;
+assign last_layer = (layer_counter == n_layers - 1'b1);
+
 reg [clogb2(MAX_NEURONS/2-1)-1:0] neuron_cnt; 
 reg [clogb2(MAX_SYNAPSES/4-1)-1:0] spike_wr_addr;
 
@@ -340,7 +336,7 @@ wire [clogb2(MAX_SYNAPSES/4-1)-1:0] SYNAPSES;
 // 	1. spikes are received from the encoding slots (en is high)
 //  2. spikes are produced from the SNN subprocessors layer_lp (v1|v2 is high)
 wire spike_cnt_en;
-assign spike_cnt_en = (en | v1 & layer_counter != LAYERS-1);
+assign spike_cnt_en = (en | v1 & !last_layer);
 always @(posedge clk)
     if(rst)
         spike_wr_addr <= 0;
@@ -363,7 +359,10 @@ always @(posedge clk)
     if (rst)
 		spike_written_counter <= 0;
 	else if(spike_written)
-			spike_written_counter <= spike_written_counter +1'b1;
+			if(spike_written_counter == n_layers - 1'b1)
+				spike_written_counter <= 0;
+			else
+				spike_written_counter <= spike_written_counter +1'b1;
 
 /////// NEURON COUNTER /////////////////////////////////////////////////
 
@@ -400,7 +399,9 @@ always @(posedge clk)
     if (rst)
         layer_counter <= 0;
     else if (layer_integrated)
-			if(layer_counter < LAYERS)
+			if(last_layer)
+        		layer_counter = 0;
+			else
         		layer_counter = layer_counter+1'b1;
 
 assign inference_done = (layer_counter == LAYERS) && layer_integrated;
@@ -655,18 +656,29 @@ assign spike_mem_out = empty?4'b0:layer_counter[0]?spike_mem_out_2:spike_mem_out
 // weight_rd_addr concat neuron_cnt and spike_rd_addr 
 wire [WEIGHT_ADDRESS_SIZE-1:0] weight_rd_addr;
 
-assign weight_rd_addr = (layer_counter == 0)?{layer_counter, {P1{1'b0}},
-											  neuron_cnt[clogb2(NEURON_1/2-1)-1:0], 
-											  spike_rd_addr[SYN_G1_L2-1:0]}:
-						(layer_counter == 1)?{layer_counter, {P2{1'b0}},
-											  neuron_cnt[clogb2(NEURON_2/2-1)-1:0], 
-											  spike_rd_addr[SYN_G2_L2-1:0]}:
-						(layer_counter == 2)?{layer_counter, {P3{1'b0}},
-											  neuron_cnt[clogb2(NEURON_3/2-1)-1:0], 
-											  spike_rd_addr[SYN_G3_L2-1:0]}:
-	      									 {layer_counter, {P4{1'b0}},
-											  neuron_cnt[clogb2(NEURON_4/2-1)-1:0], 
-											  spike_rd_addr[SYN_G4_L2-1:0]};
+// Indirizzamento compatto: ogni layer inizia dove finisce il precedente e lo spazio
+// dipende dalla topologia impostata nei registri, non dai massimi.
+//   parola = base del layer + coppia di neuroni * (ingressi del layer / 4) + gruppo di 4 ingressi
+// Una parola contiene i pesi di un gruppo di 4 ingressi per i 2 neuroni elaborati insieme.
+// La rete e' valida se la somma, sui layer, di (ingressi/4) * (neuroni/2) non supera
+// la profondita' della memoria dei pesi (4096 parole).
+wire [31:0] layer_base_address_1,  layer_base_address_2,  layer_base_address_3,  layer_base_address_4;
+wire [31:0] neuron_base_address_1, neuron_base_address_2, neuron_base_address_3, neuron_base_address_4;
+
+assign layer_base_address_1 = 32'd0;
+assign layer_base_address_2 = layer_base_address_1 + (snn_input_channels/4) * (neuron_1/2);
+assign layer_base_address_3 = layer_base_address_2 + (neuron_1/4)           * (neuron_2/2);
+assign layer_base_address_4 = layer_base_address_3 + (neuron_2/4)           * (neuron_3/2);
+
+assign neuron_base_address_1 = neuron_cnt * (snn_input_channels/4);
+assign neuron_base_address_2 = neuron_cnt * (neuron_1/4);
+assign neuron_base_address_3 = neuron_cnt * (neuron_2/4);
+assign neuron_base_address_4 = neuron_cnt * (neuron_3/4);
+
+assign weight_rd_addr = (layer_counter == 0) ? layer_base_address_1 + neuron_base_address_1 + spike_rd_addr :
+                        (layer_counter == 1) ? layer_base_address_2 + neuron_base_address_2 + spike_rd_addr :
+                        (layer_counter == 2) ? layer_base_address_3 + neuron_base_address_3 + spike_rd_addr :
+                                               layer_base_address_4 + neuron_base_address_4 + spike_rd_addr;
 ///////////////////////////////////////////
 //   ___  _   _ _____ ____  _   _ _____  //
 //  / _ \| | | |_   _|  _ \| | | |_   _| //
@@ -683,12 +695,12 @@ assign weight_rd_addr = (layer_counter == 0)?{layer_counter, {P1{1'b0}},
 
 wire output_buffer_wr_en;
 wire [31:0] output_buffer_din;
-assign output_buffer_wr_en = integrated_neuron && layer_counter == 3;
+assign output_buffer_wr_en = integrated_neuron && last_layer;
 assign output_buffer_din = {voltage_2,voltage_1};
 
 ihp_single_port_256x48 #(
   .RAM_WIDTH(2*WIDTH),            
-  .RAM_DEPTH(NEURON_4/2),             
+  .RAM_DEPTH(MAX_NEURONS/2),             
   .RAM_PERFORMANCE("LOW_LATENCY"), 
   .INIT_FILE("")          
 )
@@ -708,8 +720,8 @@ ihp_single_port_256x48 #(
     );
 
 `ifdef CONFIGURABILITY	
-	assign valid = integrated_neuron_r && integrated_neurons_cnt_d == NEURON && layer_counter == layers-1;	
-	assign valid_spike = valid12 && layer_counter == layers-1;
+	assign valid = integrated_neuron_r && integrated_neurons_cnt_d == NEURON && last_layer;	
+	assign valid_spike = valid12 && last_layer;
 `else 
 	assign valid = integrated_neuron_r && integrated_neurons_cnt_d == NEURON && layer_counter == LAYERS-1;	
 	assign valid_spike = valid12 && layer_counter == LAYERS-1;

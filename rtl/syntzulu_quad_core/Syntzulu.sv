@@ -44,44 +44,40 @@ module Syntzulu
 	parameter NEURON_1 = 64,   
 	parameter WEIGHTS_FILE_1 = "weights_1.txt",
 	parameter [13:0] current_decay_1 = 4096 - 4096,
-	parameter [13:0] voltage_decay_1 = 4054,
-	parameter [WIDTH-1:0]  threshold_1 = 19,
 
 	// weight mem 2
 	parameter INPUT_SPIKE_2 = NEURON_1,
 	parameter NEURON_2 = 128,
 	parameter WEIGHTS_FILE_2 = "weights_2.txt",
 	parameter [13:0] current_decay_2 = 4096 - 4096,
-	parameter [13:0] voltage_decay_2 = 4054,
-	parameter [WIDTH-1:0]  threshold_2 = 17,
 
 	// weight mem 3
 	parameter INPUT_SPIKE_3 = NEURON_2, 
 	parameter NEURON_3 = 64,   
 	parameter WEIGHTS_FILE_3 = "weights_3.txt",
 	parameter [13:0] current_decay_3 = 4096 - 4096,
-	parameter [13:0] voltage_decay_3 = 4054,
-	parameter [WIDTH-1:0]  threshold_3 = 11,
 
 	// weight mem 4
 	parameter INPUT_SPIKE_4 = NEURON_3,
 	parameter NEURON_4 = 16,
 	parameter WEIGHTS_FILE_4 = "weights_4.txt",
 	parameter [13:0] current_decay_4 = 4096 - 4096,
-	parameter [13:0] voltage_decay_4 = 4055,
-	parameter [WIDTH-1:0]  threshold_4 = 32767,
 
 	parameter WEIGHT_DEPTH_12 = 8192,
 	parameter WEIGHT_DEPTH_34 = 8192
 )
 (
+	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
+	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
+
     input clk,  rst,
     input en,
     input signed [15:0] data_in,
     input detect,
     input encoding_bypass,
     input encoding_sel,                                           // 0 = delta modulation, 1 = spike detection
-    input [clogb2(MAX_SYNAPSES-1)-1:0] encoding_channels,         // canali attivi dell'encoding
+    input [clogb2(MAX_SYNAPSES)-1:0] encoding_channels,         // canali attivi dell'encoding
 
     output valid,
     output signed [WIDTH-1:0] v,
@@ -134,8 +130,8 @@ module Syntzulu
 	input wire        i_sample_mem_wr_en,
 	input wire [15:0] i_sample_mem_dat,
 	// # layers and channels
-	input wire [clogb2(MAX_SYNAPSES-1)-1:0] snn_input_channels, 
-	input wire [clogb2(MAX_NEURONS-1)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
+	input wire [clogb2(MAX_SYNAPSES)-1:0] snn_input_channels, 
+	input wire [clogb2(MAX_NEURONS)-1:0] neuron_1, neuron_2, neuron_3, neuron_4, 
 	/*neuron_5, neuron_6, neuron_7, neuron_8,*/
 	input wire [2:0] layers,
 	// output buffer access
@@ -308,29 +304,21 @@ wire valid_spike;
 	.NEURON_1(NEURON_1),   
 	.WEIGHTS_FILE_1(WEIGHTS_FILE_1),
 	.current_decay_1(current_decay_1),
-	.voltage_decay_1(voltage_decay_1),
-	.threshold_1(threshold_1),
 
 	.INPUT_SPIKE_2(INPUT_SPIKE_2),
 	.NEURON_2(NEURON_2),
 	.WEIGHTS_FILE_2(WEIGHTS_FILE_2),
 	.current_decay_2(current_decay_2),
-	.voltage_decay_2(voltage_decay_2),
-	.threshold_2(threshold_2),
 
 	.INPUT_SPIKE_3(INPUT_SPIKE_3), 
 	.NEURON_3(NEURON_3),   
 	.WEIGHTS_FILE_3(WEIGHTS_FILE_3),
 	.current_decay_3(current_decay_3),
-	.voltage_decay_3(voltage_decay_3),
-	.threshold_3(threshold_3),
 
 	.INPUT_SPIKE_4(INPUT_SPIKE_4),
 	.NEURON_4(NEURON_4),
 	.WEIGHTS_FILE_4(WEIGHTS_FILE_4),
 	.current_decay_4(current_decay_4),
-	.voltage_decay_4(voltage_decay_4),
-	.threshold_4(threshold_4),
 
 	.WEIGHT_DEPTH_12(WEIGHT_DEPTH_12),
 	.WEIGHT_DEPTH_34(WEIGHT_DEPTH_34)
@@ -338,6 +326,8 @@ wire valid_spike;
 
 	snn_lp_i
 	(
+	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
+	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
 	.clk(clk_snn),
 	.clk_output_buffer(clk),
 	.rst(rst),

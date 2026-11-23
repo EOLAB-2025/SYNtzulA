@@ -11,7 +11,7 @@
 		 `define CONFIG_PATH "rtl/config/emg/config.txt"
 	`endif
 
-	//`define CONFIGURABILITY
+	`define CONFIGURABILITY       // topologia della rete dai registri (ingressi, neuroni per layer, numero di layer)
 	`define ACCESSIBILITY
 	//`define UART_HP
 	`define LOW_POWER
@@ -30,7 +30,7 @@
 		 `define CONFIG_PATH "rtl/config/emg/config.txt"
 	`endif
 
-	//`define CONFIGURABILITY
+	`define CONFIGURABILITY       // topologia della rete dai registri (ingressi, neuroni per layer, numero di layer)
 	`define ACCESSIBILITY
 	//`define UART_HP
 	`define LOW_POWER

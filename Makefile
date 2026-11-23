@@ -53,7 +53,7 @@ PL_NETLIST_DIR := ORFS_netlist/final_layout
 # memories are left untouched.
 INIT_INJECT = sed -i '/delta_modulator_1\.delta_mem\.single_port/ s|RM_IHPSG13_1P_256x48_c2_bm_bist |RM_IHPSG13_1P_256x48_c2_bm_bist \#(.INIT_FILE("sim/mem/emg/delta.txt")) |'
 
-.PHONY: simulate_dual_core simulate_quad_core simulate_dual_core_ieeg \
+.PHONY: simulate_dual_core simulate_quad_core simulate_dual_core_ieeg simulate_quad_core_ieeg \
         firmware_emg firmware_ieeg \
         simulate_service_ihp_dual_core_PostSintesi \
         simulate_service_ihp_quad_core_PostSintesi \
@@ -77,9 +77,17 @@ firmware_ieeg:
 	cd firmware && PATH=$(RISCV):$$PATH $(MAKE) --no-print-directory compile app=ieeg
 
 # ---- RTL ----
+# FAST_UART=1 (default): in simulation the UART runs at ~2 Mbaud instead of 115200, so
+# the firmware upload and the result transmission take much less simulated time.
+# The chip itself is unchanged. Use FAST_UART=0 to simulate with the real UART speed.
+FAST_UART ?= 1
+ifeq ($(FAST_UART),1)
+SIM_DEFS := -D FAST_UART
+endif
+
 simulate_dual_core: firmware_emg
 	cp ./sim/mem/emg/flash_dual_core.txt ./sim/mem/emg/flash.txt
-	iverilog -D SIM -D DUAL_CORE -o rtl_sim \
+	iverilog -D SIM -D DUAL_CORE $(SIM_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_dual_core/* $(SIM_LIB)
 	vvp rtl_sim
 
@@ -89,13 +97,20 @@ simulate_dual_core: firmware_emg
 simulate_dual_core_ieeg: firmware_ieeg
 	mkdir -p ./sim/results/ieeg
 	cp ./sim/mem/ieeg/flash_dual_core.txt ./sim/mem/ieeg/flash.txt
-	iverilog -D SIM -D DUAL_CORE -D IEEG -o rtl_sim \
+	iverilog -D SIM -D DUAL_CORE -D IEEG $(SIM_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_dual_core/* $(SIM_LIB)
 	vvp rtl_sim
 
 simulate_quad_core: firmware_emg
 	cp ./sim/mem/emg/flash_quad_core.txt ./sim/mem/emg/flash.txt
-	iverilog -D SIM -D QUAD_CORE -o rtl_sim \
+	iverilog -D SIM -D QUAD_CORE $(SIM_DEFS) -o rtl_sim \
+	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_quad_core/* $(SIM_LIB)
+	vvp rtl_sim
+
+simulate_quad_core_ieeg: firmware_ieeg
+	mkdir -p ./sim/results/ieeg
+	cp ./sim/mem/ieeg/flash_quad_core.txt ./sim/mem/ieeg/flash.txt
+	iverilog -D SIM -D QUAD_CORE -D IEEG $(SIM_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_quad_core/* $(SIM_LIB)
 	vvp rtl_sim
 

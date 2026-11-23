@@ -5,7 +5,18 @@
 #define NEURON_1 64
 #define NEURON_2 128
 #define NEURON_3 64
-#define NEURON_4 12
+#define NEURON_4 16      // 12 uscite reali, portate a 16 (multiplo di 4) con pesi a zero
+#define LAYERS 4
+
+// decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer
+#define VOLTAGE_DECAY_1 (4096-42)
+#define VOLTAGE_DECAY_2 (4096-42)
+#define VOLTAGE_DECAY_3 (4096-42)
+#define VOLTAGE_DECAY_4 (4096-41)
+#define THRESHOLD_1 19
+#define THRESHOLD_2 17
+#define THRESHOLD_3 11
+#define THRESHOLD_4 32767
 
 #define WEIGHT_1_ADDR 1048576
 #define WEIGHT_2_ADDR WEIGHT_1_ADDR+WEIGHT_DEPTH
