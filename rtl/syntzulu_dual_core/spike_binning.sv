@@ -36,7 +36,12 @@ module spike_binning
     output active_group_out,
 
     // ultimo gruppo attivo = (numero di canali / 4) - 1, configurabile a runtime
-    input [clogb2(CHANNELS/SPIKE-1)-1:0] last_group
+    input [clogb2(CHANNELS/SPIKE-1)-1:0] last_group,
+
+    // alto mentre si elabora l'ultimo campione della finestra di binning, cioe' quello
+    // alla fine del quale gli spike vengono consegnati alla rete. Serve ad accendere il
+    // clock della rete solo per quel campione (vedi gating_snn_fsm in Syntzulu.sv).
+    output last_step
     );
  
  localparam DEPTH = CHANNELS/SPIKE;
@@ -114,6 +119,8 @@ module spike_binning
             else
                 step_counter <= 0;
  
+ assign last_step = (step_counter == FREQUENCY_RATIO-1);
+
  reg stream_out;   
  always @(posedge clk)
     if(rst)

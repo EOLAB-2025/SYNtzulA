@@ -61,7 +61,15 @@ module encoding_slot
 	// numero di canali attivi, multiplo di 4: da 4 a CHANNELS in spike detection,
 	// da 4 a CHANNELS/2 in delta modulation.
 	// Va cambiato solo a encoding fermo.
-	input wire [clogb2(CHANNELS)-1:0] n_channels
+	input wire [clogb2(CHANNELS)-1:0] n_channels,
+
+	// consenso ad accendere il clock della rete quando l'input buffer comincia a
+	// consegnare un campione:
+	//   - delta modulation e bypass: sempre, ogni campione produce un'inferenza
+	//   - spike detection: solo sull'ultimo campione della finestra di binning, l'unico
+	//     dopo il quale gli spike vanno alla rete. Negli altri campioni lavora solo
+	//     l'encoding e la rete resta spenta.
+	output wire snn_wake
     );
 
 localparam ADDR_W = clogb2(CHANNELS-1);
@@ -130,6 +138,7 @@ assign input_buffer_next = bypass_on ? 1'b1 : (enc_sel ? sd_next : dm_next);
 
 wire [3:0] spike_bin_dm, spike_bin_sd;
 wire valid_bin_dm, valid_bin_sd;
+wire sd_last_step;
 wire active_group_out_bin_dm, active_group_out_bin_sd;
 
 assign spike_bin_int            = enc_sel ? spike_bin_sd            : spike_bin_dm;
@@ -202,8 +211,12 @@ wire [MEM2_W-1:0] mem2_doutb;
 		sd_mem2_wea,
 		sd_mem2_ena,
 		sd_mem2_enb,
-		mem2_doutb
+		mem2_doutb,
+
+		sd_last_step
 		);
+
+	assign snn_wake = sd_sel ? sd_last_step : 1'b1;
 
 	 encoding_slot_emg #(
 		.CHANNELS(DM_CHANNELS),

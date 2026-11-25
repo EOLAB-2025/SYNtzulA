@@ -163,6 +163,7 @@ module Syntzulu
     
  wire [SPIKE-1:0] spike_bin;
  wire valid_bin;
+ wire snn_wake;      // consenso ad accendere il clock della rete (vedi encoding_slot)
  wire active_group_out_bin;
 
 // massimo hardware dell'encoding = massimo di ingressi della SNN (INPUT_SPIKE_1):
@@ -203,12 +204,18 @@ encoding_slot_i
 	input_buffer_valid,
 
 	encoding_sel,
-	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0]
+	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0],
+
+	snn_wake
     );
     
     
     wire gate_snn, gate_enc;
-    fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid, valid_potential, gate_snn);    
+    // Il clock della rete si accende quando l'input buffer comincia a consegnare un campione
+    // che portera' a un'inferenza, e si spegne a uscite pronte. In spike detection snn_wake
+    // limita l'accensione all'ultimo campione della finestra di binning: nei campioni
+    // precedenti lavora solo l'encoding.
+    fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid && snn_wake, valid_potential, gate_snn);    
     OPENROAD_CLKGATE gating_snn     (clk, gate_snn, clk_snn);   
     
     assign clk_enc = clk;

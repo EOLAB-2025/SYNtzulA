@@ -61,7 +61,10 @@ module encoding_slot_ieeg
     output mem2_wea,
     output mem2_ena,
     output mem2_enb,
-    input  [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_doutb
+    input  [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_doutb,
+
+    // alto durante l'ultimo campione della finestra di binning (vedi spike_binning)
+    output last_step
     );
 
  localparam SPIKE  = 4;
@@ -155,7 +158,9 @@ spike_binning_i
     valid_bin,
     active_group_out_bin,
 
-    last_channel[clogb2(CHANNELS-1)-1:2]     // ultimo gruppo da 4 canali
+    last_channel[clogb2(CHANNELS-1)-1:2],    // ultimo gruppo da 4 canali
+
+    last_step
     );
 
 //  The following function calculates the address width based on specified RAM depth
