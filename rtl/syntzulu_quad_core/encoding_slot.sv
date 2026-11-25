@@ -27,8 +27,9 @@ module encoding_slot
                                      // delta modulation fino a CHANNELS/2 (ogni canale produce 2 spike)
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 16,
-    parameter DW = 15,
+    parameter REF_PERIOD = 10,
+    parameter SD_DW = 16,            // bit per campione in spike detection
+    parameter DM_DW = 8,             // bit per campione in delta modulation
     parameter MEM2_INIT_FILE = "./sim/mem/emg/delta.txt"   // solo simulazione: contenuto iniziale della Memoria 2
 )
 (
@@ -75,22 +76,21 @@ module encoding_slot
 localparam ADDR_W = clogb2(CHANNELS-1);
 localparam DM_CHANNELS = CHANNELS/2;                                      // massimo hardware della delta modulation
 localparam DM_ADDR_W   = clogb2(DM_CHANNELS-1);
-localparam MEM1_W = 2*DW;                                                 // caso peggiore: filtro dello SD
-localparam MEM2_W = 2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // caso peggiore: {REF_PERIOD, NEX_THR, THR}
+localparam MEM1_W = 2*SD_DW;                                              // caso peggiore: filtro dello SD
+localparam MEM2_W = 2*SD_DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // caso peggiore: {REF_PERIOD, NEX_THR, THR}
 
 // ultimo canale attivo, distribuito a input buffer ed encoding
 wire [ADDR_W-1:0] last_channel;
 assign last_channel = n_channels - 1'b1;
 
-wire signed [DW-1:0] data_out_buffer;
+wire signed [15:0] data_out_buffer;   // 16 bit; a 8 bit il campione e' esteso in segno
 wire input_buffer_ready;
 wire input_buffer_next;
 
 input_buffer
 	#(
 
-	.CHANNELS(CHANNELS),
-	.DW(DW)
+	.CHANNELS(CHANNELS)
 	)
 input_buffer_i
 	(
@@ -112,7 +112,10 @@ input_buffer_i
 	.ready(input_buffer_ready),
 	.next(input_buffer_next),
 
-	.last_channel(last_channel)
+	.last_channel(last_channel),
+
+	// campioni a 16 bit quando e' selezionata la spike detection, a 8 bit altrimenti
+	.wide(enc_sel)
 	);
 
 wire [3:0] spike_bin_int;
@@ -147,7 +150,7 @@ assign active_group_out_bin_int = enc_sel ? active_group_out_bin_sd : active_gro
 
 // porte di memoria dei due encoding
 wire [DM_ADDR_W-1:0] dm_mem1_addra, dm_mem1_addrb, dm_mem2_addrb;
-wire [DW-1:0]     dm_mem1_dina;
+wire [DM_DW-1:0]  dm_mem1_dina;
 wire dm_mem1_wea, dm_mem1_ena, dm_mem1_enb, dm_mem2_enb;
 
 wire [ADDR_W-1:0] sd_mem1_addra, sd_mem1_addrb, sd_mem2_addra, sd_mem2_addrb;
@@ -179,13 +182,13 @@ wire [MEM2_W-1:0] mem2_doutb;
 		.ORDER(ORDER),
 		.WINDOW(WINDOW),
 		.REF_PERIOD(REF_PERIOD),
-		.DW(DW)
+		.DW(SD_DW)
 	)
 	encoding_slot_ieeg_i
 	(
 		clk, rst,
 		input_buffer_valid && sd_sel,
-		data_out_buffer,
+		data_out_buffer[SD_DW-1:0],
 		detect,
 
 		spike_bin_sd,
@@ -220,13 +223,13 @@ wire [MEM2_W-1:0] mem2_doutb;
 
 	 encoding_slot_emg #(
 		.CHANNELS(DM_CHANNELS),
-		.DW(DW)
+		.DW(DM_DW)
 	)
 	encoding_slot_emg_i
 	(
 		clk, rst,
 		input_buffer_valid && dm_sel,
-		data_out_buffer,
+		data_out_buffer[DM_DW-1:0],
 
 		spike_bin_dm,
 		valid_bin_dm,
@@ -243,59 +246,65 @@ wire [MEM2_W-1:0] mem2_doutb;
 		dm_mem1_wea,
 		dm_mem1_ena,
 		dm_mem1_enb,
-		mem1_doutb[DW-1:0],
+		mem1_doutb[DM_DW-1:0],
 
 		dm_mem2_addrb,
 		dm_mem2_enb,
-		mem2_doutb[DW-1:0]
+		mem2_doutb[DM_DW-1:0]
 		);
 
 ///////////////////////////////////////////////////////////////////////
 // Memorie IHP single port, condivise tra i due encoding
 //
-//            delta modulation        spike detection
-//   mem1     campione precedente     valori del filtro
-//   mem2     delta (sola lettura)    {REF_PERIOD, NEX_THR, THR}
+//                      delta modulation        spike detection
+//   mem1  (macro 48)   campione precedente     valori del filtro           (2*SD_DW bit)
+//   mem2  (macro 64)   delta (sola lettura)    {REF_PERIOD, NEX_THR, THR}  (2*SD_DW + 17 bit)
+//
+// La parola piu' larga (mem2) sta nella macro da 64 bit e quella del filtro nella
+// macro da 48: con SD_DW = 16 servono 32 bit in mem1 (<= 48) e 49 bit in mem2 (<= 64).
+// La delta modulation usa solo i DM_DW bit bassi delle due parole.
+// Le istanze si chiamano come la macro (mem48, mem64): sono gli stessi due blocchi
+// fisici di prima, quindi il placement non cambia.
 //
 // Una parola per canale. L'instradamento segue enc_sel: l'encoding non
 // selezionato non arriva alle memorie.
 ///////////////////////////////////////////////////////////////////////
 
-// adattamento alle larghezze fisse delle macro (indirizzo 8 bit, dato 64/48 bit)
+// adattamento alle larghezze fisse delle macro (indirizzo 8 bit, dato 48/64 bit)
 wire [7:0]  mem1_addra_8, mem1_addrb_8, mem2_addra_8, mem2_addrb_8;
-wire [63:0] mem1_dina_64, mem1_doutb_64;
-wire [47:0] mem2_dina_48, mem2_doutb_48;
+wire [47:0] mem1_dina_48, mem1_doutb_48;
+wire [63:0] mem2_dina_64, mem2_doutb_64;
 wire mem1_wea, mem1_ena, mem1_enb;
 wire mem2_wea, mem2_ena, mem2_enb;
 
 assign mem1_addra_8 = enc_sel ? sd_mem1_addra : dm_mem1_addra;
 assign mem1_addrb_8 = enc_sel ? sd_mem1_addrb : dm_mem1_addrb;
-assign mem1_dina_64 = enc_sel ? sd_mem1_dina  : dm_mem1_dina;
+assign mem1_dina_48 = enc_sel ? sd_mem1_dina  : dm_mem1_dina;
 assign mem1_wea     = enc_sel ? sd_mem1_wea   : dm_mem1_wea;
 assign mem1_ena     = enc_sel ? sd_mem1_ena   : dm_mem1_ena;
 assign mem1_enb     = enc_sel ? sd_mem1_enb   : dm_mem1_enb;
-assign mem1_doutb   = mem1_doutb_64[MEM1_W-1:0];
+assign mem1_doutb   = mem1_doutb_48[MEM1_W-1:0];
 
 assign mem2_addra_8 = enc_sel ? sd_mem2_addra : {ADDR_W{1'b0}};
 assign mem2_addrb_8 = enc_sel ? sd_mem2_addrb : dm_mem2_addrb;
-assign mem2_dina_48 = enc_sel ? sd_mem2_dina  : {MEM2_W{1'b0}};
+assign mem2_dina_64 = enc_sel ? sd_mem2_dina  : {MEM2_W{1'b0}};
 assign mem2_wea     = enc_sel ? sd_mem2_wea   : 1'b0;
 assign mem2_ena     = enc_sel ? sd_mem2_ena   : 1'b0;
 assign mem2_enb     = enc_sel ? sd_mem2_enb   : dm_mem2_enb;
-assign mem2_doutb   = mem2_doutb_48[MEM2_W-1:0];
+assign mem2_doutb   = mem2_doutb_64[MEM2_W-1:0];
 
-ihp_single_port_256x64
+ihp_single_port_256x48
 #(
-  .RAM_WIDTH(64),
+  .RAM_WIDTH(48),
   .RAM_DEPTH(CHANNELS),
   .RAM_PERFORMANCE("LOW_LATENCY"),
   .INIT_FILE("")
   )
-mem1
+mem48
  (
   .addra(mem1_addra_8),
   .addrb(mem1_addrb_8),
-  .dina(mem1_dina_64),
+  .dina(mem1_dina_48),
   .clk(clk),
   .wea(mem1_wea),
   .ena(mem1_ena),
@@ -303,21 +312,21 @@ mem1
   .rst(rst),
   .regceb(1'b1),
 
-  .doutb(mem1_doutb_64)
+  .doutb(mem1_doutb_48)
 );
 
-ihp_single_port_256x48
+ihp_single_port_256x64
 #(
-  .RAM_WIDTH(48),
+  .RAM_WIDTH(64),
   .RAM_DEPTH(CHANNELS),
   .RAM_PERFORMANCE("LOW_LATENCY"),
   .INIT_FILE(MEM2_INIT_FILE)
   )
-mem2
+mem64
  (
   .addra(mem2_addra_8),
   .addrb(mem2_addrb_8),
-  .dina(mem2_dina_48),
+  .dina(mem2_dina_64),
   .clk(clk),
   .wea(mem2_wea),
   .ena(mem2_ena),
@@ -325,7 +334,7 @@ mem2
   .rst(rst),
   .regceb(1'b1),
 
-  .doutb(mem2_doutb_48)
+  .doutb(mem2_doutb_64)
 );
 
 ///////////////////////////////////////////

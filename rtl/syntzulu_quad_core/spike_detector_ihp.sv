@@ -24,7 +24,7 @@ module spike_detector_ihp #(
     parameter CHANNELS = 128,
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 1024,
+    parameter REF_PERIOD = 10,
     parameter DW = 15
 )
 

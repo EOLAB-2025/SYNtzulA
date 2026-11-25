@@ -21,7 +21,7 @@
 
 module detection_ihp # (
     parameter CHANNELS = 128,
-    parameter REF_PERIOD = 16,
+    parameter REF_PERIOD = 10,    // periodo refrattario in campioni: al massimo uno spike ogni REF_PERIOD campioni
     parameter DW = 15
 ) 
 (
@@ -124,7 +124,7 @@ assign spike = (ref_time == 0) && r_spike_internal;
 
 // feeding back the refractory period memory  
 wire [clogb2(REF_PERIOD-1)-1:0] ref_time_updated;
-assign ref_time_updated = ref_time == 9 ? 0: ref_time + 1'b1;
+assign ref_time_updated = ref_time == REF_PERIOD-1 ? 0: ref_time + 1'b1;
 assign mem_data_in = r_spike_internal || (ref_time != 0)? ref_time_updated : 0;
 
 always @(posedge clk)

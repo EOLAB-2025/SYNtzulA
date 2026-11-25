@@ -22,8 +22,7 @@
 module input_buffer
 #(
 
-    parameter CHANNELS = 128,
-    parameter DW = 15
+    parameter CHANNELS = 128      // numero massimo di canali (a 16 bit: una parola per canale)
 )
 (
 	input clk, rst,
@@ -31,7 +30,7 @@ module input_buffer
 	input signed [15:0] data_in,
 
 	output reg valid,
-	output signed [DW-1:0] data_out,
+	output signed [15:0] data_out,
 
 	input external_access_en,
 	input [clogb2(CHANNELS-1)-1:0] external_addr,
@@ -50,34 +49,34 @@ module input_buffer
 	input next,
 
 	// ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
-	input [clogb2(CHANNELS-1)-1:0] last_channel
+	input [clogb2(CHANNELS-1)-1:0] last_channel,
+
+	// larghezza dei campioni, scelta a runtime (va cambiata solo a buffer vuoto):
+	//   0 = 8 bit : ogni parola da 16 bit contiene due canali (delta modulation)
+	//   1 = 16 bit: ogni parola contiene un canale (spike detection)
+	input wide
     );
 
-	localparam SIMD = (DW==8)?1:0;
-	localparam CHANNELS_INT = SIMD?CHANNELS/2:CHANNELS;
+	localparam CHANNELS_INT = CHANNELS;   // parole del buffer: una per canale nel caso a 16 bit
 
 	reg [clogb2(CHANNELS_INT-1)-1:0] pointer;
 
-	// ultima parola del buffer in uso (con DW = 8 ogni parola contiene due canali)
+	// ultima parola del buffer in uso (a 8 bit ogni parola contiene due canali)
 	wire [clogb2(CHANNELS_INT-1)-1:0] last_word;
-	assign last_word = last_channel >> SIMD;
+	assign last_word = wide ? last_channel : (last_channel >> 1);
 	reg read_flag;
 	
-	reg slow_stream_out;
-	generate
-    if (SIMD) begin
-        always @(posedge clk) begin
-            if (rst)
-                slow_stream_out <= 0;
-            else if (read_flag && next)
-                slow_stream_out <= ~slow_stream_out;
-        end
-    end else begin
-        always @(*) begin
-            slow_stream_out = 1; // Combinational assignment
-        end
-    end
-	endgenerate
+	// a 8 bit seleziona quale dei due canali della parola esce; a 16 bit resta a 1,
+	// cosi' il puntatore avanza di una parola per ogni campione consegnato
+	reg byte_sel;
+	always @(posedge clk)
+		if (rst || wide)
+			byte_sel <= 0;
+		else if (read_flag && next)
+			byte_sel <= ~byte_sel;
+
+	wire slow_stream_out;
+	assign slow_stream_out = wide ? 1'b1 : byte_sel;
 
 	wire [15:0] data_in_mux;
 	assign data_in_mux = external_access_wren ? external_data_in : data_in;
@@ -139,12 +138,10 @@ module input_buffer
 
 	assign ready = read_flag;
 
-	generate
-		if(SIMD)
-			assign data_out = slow_stream_out?mem_out[15:8]:mem_out[7:0];
-		else
-			assign data_out = mem_out;
-	endgenerate
+	// a 8 bit il canale esce esteso in segno su 16 bit
+	wire [7:0] byte_out;
+	assign byte_out = slow_stream_out ? mem_out[15:8] : mem_out[7:0];
+	assign data_out = wide ? mem_out : {{8{byte_out[7]}}, byte_out};
 
 	assign external_data_out = mem_out;
 	

@@ -72,13 +72,14 @@ PS_NETLIST_DIR := ORFS_netlist/post_synthesis
 # post-layout netlist (6_final.v) goes here
 PL_NETLIST_DIR := ORFS_netlist/final_layout
 
-# INIT_FILE injection: the synthesized netlist instantiates the delta-modulator
-# memory without a preload file; simulation needs it initialized from delta.txt.
-# Match only the encoding Memory 2 instance (dotted path: it holds the deltas in
-# delta modulation) so the other 256x48 memories are left untouched.
+# INIT_FILE injection: the synthesized netlist instantiates the encoding memories
+# without a preload file; simulation needs the one holding the deltas (delta modulation)
+# or the thresholds (spike detection) initialized. That is the 64-bit macro (instance
+# mem64 of the encoding slot); match only that instance (dotted path) so the other
+# 256x64 memories are left untouched.
 # MEM2_INIT is the file loaded: the deltas for sEMG, the initial spike detection
 # thresholds for iEEG (it follows the selected application, see below).
-INIT_INJECT = sed -i '/encoding_slot_i\.mem2\.single_port/ s|RM_IHPSG13_1P_256x48_c2_bm_bist |RM_IHPSG13_1P_256x48_c2_bm_bist \#(.INIT_FILE("$(MEM2_INIT)")) |'
+INIT_INJECT = sed -i '/encoding_slot_i\.mem64\.single_port/ s|RM_IHPSG13_1P_256x64_c2_bm_bist |RM_IHPSG13_1P_256x64_c2_bm_bist \#(.INIT_FILE("$(MEM2_INIT)")) |'
 
 # ---- Application ----
 # The hardware is the same for every application. The application only selects the

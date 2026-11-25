@@ -1,5 +1,7 @@
 #define WEIGHT_DEPTH 8192
 #define CHANNELS 128
+// campioni a 16 bit in spike detection: 2 byte per canale nella flash, il piu' significativo per primo
+#define SAMPLE_BYTES (2*CHANNELS)
 #define SAMPLES_PER_STEP 10
 #define ENCODING_TYPE 1
 // un interrupt del timer per campione: i campioni arrivano a 1 kHz, quindi la rete fa

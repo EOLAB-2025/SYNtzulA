@@ -29,8 +29,7 @@ module Syntzulu
 	parameter ENCODING_BYPASS = 0,
 	parameter ORDER = 2,
 	parameter WINDOW = 8192,
-	parameter REF_PERIOD = 1024,
-	parameter DW = 8,
+	parameter REF_PERIOD = 10,       // periodo refrattario della spike detection, in campioni
 
 	// neuron arithmetic
 	parameter WIDTH = 16,
@@ -164,8 +163,7 @@ encoding_slot #(
 	.CHANNELS(INPUT_SPIKE_1),
 	.ORDER(ORDER),
 	.WINDOW(WINDOW),
-	.REF_PERIOD(REF_PERIOD),
-	.DW(DW)
+	.REF_PERIOD(REF_PERIOD)
 `ifdef IEEG
 	// solo simulazione: soglie iniziali della spike detection (il default e' il file dei delta sEMG)
 	, .MEM2_INIT_FILE("./sim/mem/ieeg/thr.txt")

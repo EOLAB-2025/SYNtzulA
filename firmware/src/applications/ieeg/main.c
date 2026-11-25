@@ -83,10 +83,11 @@ int main(void) {
     load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
     load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
 
-	// i campioni vanno all'encoding (destinazione 5), CHANNELS byte per campione:
+	// i campioni vanno all'encoding (destinazione 5), SAMPLE_BYTES byte per campione
+	// (16 bit per canale):
 	// impostato una volta sola, la routine di interrupt cambia solo l'indirizzo in flash
 	DEV_WRITE(SNN_ADDR, 5);
-	DEV_WRITE(SPI_READ_SIZE_ADDR, CHANNELS);
+	DEV_WRITE(SPI_READ_SIZE_ADDR, SAMPLE_BYTES);
 	sample_addr = SAMPLE_ADDR;
 	sample_cnt  = 0;
 
@@ -144,7 +145,7 @@ static void irq_entry(void)  {
 	// avvia il caricamento del campione
 	DEV_WRITE(SPI_ADDR, sample_addr);
 	DEV_WRITE(SPI_START_ADDR, 1);
-	sample_addr += CHANNELS;
+	sample_addr += SAMPLE_BYTES;
 	sample_cnt  += 1;
 
 	if (sample_cnt == SAMPLES_PER_STEP) {

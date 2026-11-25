@@ -25,7 +25,7 @@ module encoding_slot_ieeg
     parameter CHANNELS = 128,
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 16,
+    parameter REF_PERIOD = 10,
     parameter DW = 15
 )
 (
