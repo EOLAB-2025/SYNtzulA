@@ -33,6 +33,18 @@ module servant_tb;
   integer fw_bytes;
   reg [15:0] fw_words;
 
+  // avvio rapido (-D SKIP_BOOT): percorsi della RAM del processore e del registro di fine boot,
+  // nell'RTL e nella netlist (dove i nomi gerarchici sono identificatori con escape)
+  integer    boot_k;
+  reg [31:0] boot_word;
+`ifdef PS
+  `define TB_BOOT_RAM    servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.servant.ram.sevant_ram.ram .i_SRAM_1P_behavioral_bm_bist.memory
+  `define TB_FINISH_BOOT servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.finish_boot 
+`else
+  `define TB_BOOT_RAM    servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.servant.ram.sevant_ram.ram.i_SRAM_1P_behavioral_bm_bist.memory
+  `define TB_FINISH_BOOT servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.acc_top.aif.finish_boot
+`endif
+
 //    ______ _____ _____  __  ____          __     _____  ______   _    _ _____  _      ____          _____  
 //   |  ____|_   _|  __ \|  \/  \ \        / /\   |  __ \|  ____| | |  | |  __ \| |    / __ \   /\   |  __ \ 
 //   | |__    | | | |__) | \  / |\ \  /\  / /  \  | |__) | |__    | |  | | |__) | |   | |  | | /  \  | |  | |
@@ -59,6 +71,31 @@ module servant_tb;
 		fw_words = fw_bytes / 4;
 		$display("firmware: %0d byte, %0d parole", fw_bytes, fw_words);
 
+`ifdef SKIP_BOOT
+		// Avvio rapido (solo simulazione): il firmware viene scritto direttamente nella RAM
+		// del processore e il chip parte come se il caricamento via UART fosse gia' finito.
+		// Il bootloader in ROM non viene eseguito, quindi questa modalita' non lo verifica.
+		//   - parola k della RAM = 4 byte consecutivi di exe_ROM.txt, il primo nel byte piu'
+		//     significativo: e' l'ordine con cui il bootloader li assembla
+		//   - finish_boot forzato a 1: il processore legge la RAM invece della ROM di avvio
+		#1;   // dopo l'azzeramento iniziale del modello della memoria, prima della fine del reset
+		fd = $fopen("firmware/exe_ROM.txt", "r");
+		boot_k = 0;
+		while (!$feof(fd)) begin
+			code = $fscanf(fd, "%h\n", byte);
+			if (code == 1) begin
+				boot_word = {boot_word[23:0], byte};
+				byte_n = byte_n + 1;
+				if (byte_n % 4 == 0) begin
+					`TB_BOOT_RAM[boot_k] = {32'b0, boot_word};
+					boot_k = boot_k + 1;
+				end
+			end
+		end
+		$fclose(fd);
+		force `TB_FINISH_BOOT = 1'b1;
+		$display("SKIP_BOOT: %0d parole scritte direttamente in RAM, caricamento via UART saltato", boot_k);
+`else
 		//invio dimensione del codice: byte alto, poi byte basso
 		@(posedge ready_next);
 		send_uart_byte(fw_words[15:8]);
@@ -83,6 +120,7 @@ module servant_tb;
 				$display("invio %d\n", byte_n);
 			end
 		end
+`endif
 
 
 	end
@@ -162,7 +200,9 @@ integer f_out_snn_L3, f_t_L3;
 initial begin
  
 	`ifdef DUAL_CORE 
-		`ifdef PS
+		`ifdef PL
+			$dumpfile("tb_dual_core_PL.vcd");
+		`elsif PS
 			$dumpfile("tb_dual_core_PS.vcd");
 		`elsif FINAL
 			$dumpfile("tb_dual_core_final.vcd");
@@ -172,7 +212,9 @@ initial begin
 	`endif 
 
 	`ifdef QUAD_CORE 
-		`ifdef PS
+		`ifdef PL
+			$dumpfile("tb_quad_core_PL.vcd");
+		`elsif PS
 			$dumpfile("tb_quad_core_PS.vcd");
 		`elsif FINAL
 			$dumpfile("tb_quad_core_final.vcd");
@@ -182,6 +224,9 @@ initial begin
 	`endif 	
 
 	$dumpvars(0, servant_tb); 
+	// +power: il VCD serve solo per la stima di potenza, quindi si registra soltanto
+	// l'intervallo che contiene le finestre scelte (vedi "FINESTRE DI POTENZA" piu' sotto)
+	if ($test$plusargs("power")) $dumpoff;
 	
 
         f_out_target =  $fopen(TARGET_FILE,"r");
@@ -277,6 +322,141 @@ end
 
 `endif
 
+
+	// ==========================================================================
+	//  FINESTRE DI POTENZA : start_inference / end_inference / start_idle / end_idle
+	//
+	//  Istanti da dare a Genus (read_vcd -start_time/-end_time) per stimare la potenza
+	//  su due intervalli. Le sonde esistono con lo stesso nome nell'RTL, nella netlist di
+	//  sintesi e in quella finale (pin del chip, reti del livello top, pin di una macro):
+	//
+	//    INFERENCE  dal primo enable che arriva alla SNN, cioe' il primo gruppo di spike che
+	//               l'encoding le consegna (valid_bin, uscita registrata dell'encoding
+	//               collegata all'ingresso en della rete), a quando l'ultimo gruppo di
+	//               neuroni del layer di uscita e' stato scritto (N4-esimo impulso di
+	//               output_buffer_wr_en_debug).
+	//               E' il solo lavoro della rete: NON comprende la lettura del campione
+	//               dalla flash, l'encoding del campione (in iEEG: dei campioni del passo,
+	//               gli spike escono dopo l'ultimo) ne' l'invio del risultato sulla UART.
+	//    IDLE       clock fermo: gate_general = 0, cioe' il clock gating generale e' attivo
+	//               (il firmware sEMG lo attiva dopo ogni inferenza, il timer lo toglie).
+	//               Il firmware iEEG non usa il gating: li' l'idle non esiste.
+	//    ACTIVE     per riferimento, tutto il periodo a clock acceso tra due idle
+	//               (inferenza + invio sulla UART).
+	//
+	//  Si campiona su wb_clk del testbench, che non viene mai fermato.
+	//
+	//  +window=N  quale occorrenza riportare (default 2: la prima inferenza comprende il
+	//             caricamento dei pesi e non e' rappresentativa)
+	//  +power     registra nel VCD solo l'intervallo delle finestre scelte e chiude la
+	//             simulazione appena sono state misurate entrambe
+	// ==========================================================================
+	parameter POWER_WINDOW_FILE = {"sim/results/",`PATH,"/power_windows.txt"};
+
+	wire gate_general_probe = servant_sim_i.service_ihp_top.service_ihp_chip.gate_general;  // 1 = clock acceso
+	// primo enable alla SNN = valid_bin dell'encoding (un flip-flop: il nome resta nelle netlist)
+`ifdef PS
+	wire snn_en_probe = servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin ;
+`else
+	wire snn_en_probe = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.encoding_slot_i.valid_bin;
+`endif
+
+	integer window_sel = 2;
+	integer pw_dummy, f_win;
+	reg     power_mode = 1'b0;
+	initial begin
+		pw_dummy   = $value$plusargs("window=%d", window_sel);
+		power_mode = $test$plusargs("power");
+	end
+
+	integer idle_n = 0, infer_n = 0, infer_pulses = 0;
+	real start_idle = -1.0, end_idle = -1.0, start_inference = -1.0, end_inference = -1.0;
+	real start_active = -1.0, end_active = -1.0;
+	real t_idle_open, t_infer_open, t_active_open;
+	reg  idle_open = 1'b0, infer_open = 1'b0, active_open = 1'b0, pw_dumping = 1'b0;
+	reg  gate_q = 1'b1;
+
+	task pw_dump_on;
+		if (power_mode && !pw_dumping) begin
+			$dumpon;
+			pw_dumping = 1'b1;
+			$display("#[POWER     t=%0.3f ns  inizio registrazione VCD]", $realtime);
+		end
+	endtask
+
+	always @(posedge wb_clk) begin
+		gate_q <= gate_general_probe;
+
+		// ---- IDLE: clock fermo, delimitato dai fronti di gate_general ----
+		if (gate_q === 1'b1 && gate_general_probe === 1'b0) begin
+			t_idle_open = $realtime;
+			idle_open   = 1'b1;
+			if (idle_n + 1 == window_sel) pw_dump_on;
+			if (active_open) begin
+				active_open = 1'b0;
+				if (idle_n + 1 == window_sel) begin start_active = t_active_open; end_active = $realtime; end
+			end
+		end
+		if (gate_q === 1'b0 && gate_general_probe === 1'b1) begin
+			t_active_open = $realtime;
+			active_open   = 1'b1;
+			if (idle_open) begin
+				idle_open = 1'b0;
+				idle_n    = idle_n + 1;
+				$display("#[IDLE      #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", idle_n, t_idle_open, $realtime, $realtime - t_idle_open);
+				if (idle_n == window_sel) begin start_idle = t_idle_open; end_idle = $realtime; end
+			end
+		end
+
+		// ---- INFERENCE: primo enable alla SNN -> uscite scritte ----
+		if (!infer_open && snn_en_probe === 1'b1) begin
+			t_infer_open = $realtime;
+			infer_open   = 1'b1;
+			infer_pulses = 0;
+			if (infer_n + 1 == window_sel) pw_dump_on;
+		end
+		if (infer_open && valid_snn === 1'b1) begin
+			infer_pulses = infer_pulses + 1;
+			if (infer_pulses == N4) begin
+				infer_open = 1'b0;
+				infer_n    = infer_n + 1;
+				$display("#[INFERENCE #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", infer_n, t_infer_open, $realtime, $realtime - t_infer_open);
+				if (infer_n == window_sel) begin start_inference = t_infer_open; end_inference = $realtime; end
+			end
+		end
+
+		// ---- con +power: chiude quando le finestre scelte sono state misurate ----
+		// (se dopo l'inferenza scelta il clock non viene mai fermato, come in iEEG,
+		//  si chiude alla fine dell'inferenza successiva: l'idle non esiste)
+		if (power_mode && start_inference >= 0.0 && (start_idle >= 0.0 || (infer_n > window_sel && idle_n == 0 && !idle_open))) begin
+			report_power_windows;
+			$dumpoff;
+			$finish;
+		end
+	end
+
+	task report_power_windows;
+		begin
+			$display("");
+			$display("=== FINESTRE DI POTENZA (occorrenza #%0d) ===", window_sel);
+			if (start_inference < 0.0) $display("inference = n/d   (inferenze complete viste: %0d)", infer_n);
+			else $display("start_inference = %0.3f ns   end_inference = %0.3f ns   durata %0.3f ns", start_inference, end_inference, end_inference - start_inference);
+			if (start_idle < 0.0) $display("idle      = n/d   (finestre di idle viste: %0d: il firmware usa il clock gating?)", idle_n);
+			else $display("start_idle      = %0.3f ns   end_idle      = %0.3f ns   durata %0.3f ns", start_idle, end_idle, end_idle - start_idle);
+			if (start_active >= 0.0) $display("start_active    = %0.3f ns   end_active    = %0.3f ns   durata %0.3f ns", start_active, end_active, end_active - start_active);
+			f_win = $fopen(POWER_WINDOW_FILE, "w");
+			if (f_win) begin
+				$fwrite(f_win, "start_inference %0.3f\n", start_inference);
+				$fwrite(f_win, "end_inference   %0.3f\n", end_inference);
+				$fwrite(f_win, "start_idle      %0.3f\n", start_idle);
+				$fwrite(f_win, "end_idle        %0.3f\n", end_idle);
+				$fwrite(f_win, "start_active    %0.3f\n", start_active);
+				$fwrite(f_win, "end_active      %0.3f\n", end_active);
+				$fclose(f_win);
+				$display("scritte in %0s", POWER_WINDOW_FILE);
+			end
+		end
+	endtask
 
 	reg [31:0] wr_cnt;	
 	initial wr_cnt = 0; 
