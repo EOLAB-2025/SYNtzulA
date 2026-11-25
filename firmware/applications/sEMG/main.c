@@ -140,8 +140,8 @@ static void irq_entry(void)  {
 	while(DEV_READ(VALID_INFERENCE) == 0); 
 
 	// tx inference via uart
-	// i potenziali dell'ultimo layer (NEURON_4 neuroni)
-	send_potentials(NEURON_4);
+	// i potenziali delle uscite vere della rete (OUTPUTS), senza i neuroni di riempimento
+	send_potentials(OUTPUTS);
 	DEV_WRITE(VALID_INFERENCE_RST, 1);		
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
 
@@ -218,8 +218,8 @@ static void send_inference() {
 	// spegne il processore fino a inferenza pronta (vedi irq_entry)
 	DEV_WRITE(CLOCK_GATING, GATE_CPU);
 	while(DEV_READ(VALID_INFERENCE) == 0);
-	// i potenziali dell'ultimo layer (NEURON_4 neuroni)
-	send_potentials(NEURON_4);
+	// i potenziali delle uscite vere della rete (OUTPUTS), senza i neuroni di riempimento
+	send_potentials(OUTPUTS);
 	DEV_WRITE(VALID_INFERENCE_RST,1);		
 	DEV_WRITE(VALID_INFERENCE_RST,0);
 }

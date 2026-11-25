@@ -6,6 +6,8 @@
 #define NEURON_2 128
 #define NEURON_3 64
 #define NEURON_4 16      // 12 uscite reali, portate a 16 (multiplo di 4) con pesi a zero
+// uscite vere della rete: solo queste vanno sulla UART (i neuroni di riempimento valgono sempre 0)
+#define OUTPUTS 12
 #define LAYERS 4
 
 // decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer
