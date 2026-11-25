@@ -16,7 +16,7 @@ ai registri da cui dipende:
 Con --genus scrive uno script che, in una sessione Genus con netlist e VCD gia' caricati,
 riporta la potenza di ciascun gruppo.
 
-    python3 tools/weight_addr_cone.py ORFS_netlist/final_layout/QuadCore.v --genus tmp/power_weight_addr.tcl
+    python3 tools/weight_addr_cone.py ORFS_netlists/final_layout/QuadCore.v --genus tmp/power_weight_addr.tcl
 """
 
 import argparse

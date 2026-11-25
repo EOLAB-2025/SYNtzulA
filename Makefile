@@ -17,15 +17,15 @@ ORFS_DESIGN_DIR := $(OPENROAD_PATH)/flow/designs/$(PLATFORM)/$(DESIGN)
 # ORFS does not keep the configuration a run was made with, so setup_orfs saves each
 # config as config_<DESIGN_NICKNAME>_<FLOW_VARIANT>.mk in two places:
 #   - the results folder of the run: flow/results/<platform>/<DESIGN_NICKNAME>/<FLOW_VARIANT>/
-#   - orfs_setup/runs/ in this repo (survives a clean of the ORFS results)
+#   - ORFS_setup/runs/ in this repo (survives a clean of the ORFS results)
 # To compare the settings of two runs, diff the two files, for example:
-#   diff orfs_setup/runs/config_SYNtzulA_QuadCore_spike_detection.mk orfs_setup/runs/config_SYNtzulA_QuadCore_addr_acc.mk
+#   diff ORFS_setup/runs/config_SYNtzulA_QuadCore_spike_detection.mk ORFS_setup/runs/config_SYNtzulA_QuadCore_addr_acc.mk
 # A copy is overwritten when setup_orfs is run again with the same FLOW_VARIANT:
 # change FLOW_VARIANT whenever the settings change.
-RUNS_DIR := orfs_setup/runs
+RUNS_DIR := ORFS_setup/runs
 define SAVE_RUN_CONFIG
-	@v=$$(sed -n 's/^export FLOW_VARIANT *= *//p' orfs_setup/config_$(1)_core.mk | tr -d ' '); \
-	 n=$$(sed -n 's/^export DESIGN_NICKNAME *= *//p' orfs_setup/config_$(1)_core.mk | tr -d ' '); \
+	@v=$$(sed -n 's/^export FLOW_VARIANT *= *//p' ORFS_setup/config_$(1)_core.mk | tr -d ' '); \
+	 n=$$(sed -n 's/^export DESIGN_NICKNAME *= *//p' ORFS_setup/config_$(1)_core.mk | tr -d ' '); \
 	 d=$(OPENROAD_PATH)/flow/results/$(PLATFORM)/$$n/$$v; \
 	 mkdir -p $$d $(RUNS_DIR); \
 	 cp $(ORFS_DESIGN_DIR)/config_$(1)_core.mk $$d/config_$${n}_$${v}.mk; \
@@ -36,11 +36,11 @@ endef
 .PHONY: setup_orfs
 setup_orfs:
 	mkdir -p $(ORFS_DESIGN_DIR)
-	sed 's|SUB|$(RTL_ROOT)|g' orfs_setup/config_dual_core.mk > $(ORFS_DESIGN_DIR)/config_dual_core.mk
-	sed 's|SUB|$(RTL_ROOT)|g' orfs_setup/config_quad_core.mk > $(ORFS_DESIGN_DIR)/config_quad_core.mk
-	cp -r orfs_setup/dual_core $(ORFS_DESIGN_DIR)/
-	cp -r orfs_setup/quad_core $(ORFS_DESIGN_DIR)/
-	cp -r orfs_setup/common    $(ORFS_DESIGN_DIR)/
+	sed 's|SUB|$(RTL_ROOT)|g' ORFS_setup/config_dual_core.mk > $(ORFS_DESIGN_DIR)/config_dual_core.mk
+	sed 's|SUB|$(RTL_ROOT)|g' ORFS_setup/config_quad_core.mk > $(ORFS_DESIGN_DIR)/config_quad_core.mk
+	cp -r ORFS_setup/dual_core $(ORFS_DESIGN_DIR)/
+	cp -r ORFS_setup/quad_core $(ORFS_DESIGN_DIR)/
+	cp -r ORFS_setup/common    $(ORFS_DESIGN_DIR)/
 	$(call SAVE_RUN_CONFIG,dual)
 	$(call SAVE_RUN_CONFIG,quad)
 
@@ -56,21 +56,25 @@ SIM_TB  := sim/tb/Ihp_chip_tb.v sim/tb/servant_sim.v sim/tb/uart_decoder.v \
 # `default_nettype none`, and the last serv file restores `default_nettype wire`.
 # The SNN core files rely on implicit nets, so they must be compiled AFTER
 # rtl/servant/* and rtl/serv/*, and these libraries after the core.
-SIM_LIB := rtl/memorie_ihp/* rtl/behavioural_ihp/* std_cells/*
+SIM_LIB := rtl/memorie_ihp/* rtl/behavioural_ihp/* ORFS_netlists/std_cells/*
+
+# SNN and encoding sources shared by the dual and the quad core. The files that differ
+# (Syntzulu, snn_lp, layer_lp, neuron_lp) are in rtl/syntzulu_<dual|quad>_core.
+SIM_SNN := rtl/syntzulu_common/*
 
 # Sources for the post-synthesis simulation (netlist + behavioural models)
 PS_RTL  := rtl/behavioural_ihp/* rtl/servant/service_ihp_top.v \
-           rtl/servant/servant_clock_gen.v std_cells/*
+           rtl/servant/servant_clock_gen.v ORFS_netlists/std_cells/*
 
 # OpenROAD results and local netlist directories
 ORFS_RESULTS   := $(OPENROAD_PATH)/flow/results/$(PLATFORM)
 # FLOW_VARIANT of the ORFS run to take the netlists from (last element of the results path);
-# it must match FLOW_VARIANT in orfs_setup/config_*_core.mk
+# it must match FLOW_VARIANT in ORFS_setup/config_*_core.mk
 ORFS_VARIANT   ?= spike_detection
 # post-synthesis netlist (1_synth.v) goes here
-PS_NETLIST_DIR := ORFS_netlist/post_synthesis
+PS_NETLIST_DIR := ORFS_netlists/post_synthesis
 # post-layout netlist (6_final.v) goes here
-PL_NETLIST_DIR := ORFS_netlist/final_layout
+PL_NETLIST_DIR := ORFS_netlists/final_layout
 
 # INIT_FILE injection: the synthesized netlist instantiates the encoding memories
 # without a preload file; simulation needs the one holding the deltas (delta modulation)
@@ -83,7 +87,7 @@ INIT_INJECT = sed -i '/encoding_slot_i\.mem64\.single_port/ s|RM_IHPSG13_1P_256x
 
 # ---- Application ----
 # The hardware is the same for every application. The application only selects the
-# firmware (firmware/src/applications/<app>/), the flash with the weights and the test
+# firmware (firmware/applications/sEMG or IEEG), the flash with the weights and the test
 # files (sim/mem/<app>, sim/target/<app>, sim/results/<app>).
 # Every simulation target takes the application in one of these two ways (default: sEMG):
 #   make simulate_dual_core IEEG
@@ -126,11 +130,15 @@ endif
 
 # ---- Firmware ----
 # Each simulation target rebuilds the firmware of the selected application, so the image
-# loaded by the testbench (firmware/exe_ROM.txt) always matches what is being simulated.
+# loaded by the testbench (firmware/build/exe_ROM.txt) always matches what is being simulated.
 RISCV ?= /opt/riscv32/bin
 
+# cartella dell'applicazione in firmware/applications/
+FW_APP_emg  := sEMG
+FW_APP_ieeg := IEEG
+
 firmware:
-	cd firmware && PATH=$(RISCV):$$PATH $(MAKE) --no-print-directory compile app=$(SIM_APP)
+	cd firmware && PATH=$(RISCV):$$PATH $(MAKE) --no-print-directory compile app=$(FW_APP_$(SIM_APP))
 
 # flash with the weights of the selected application and core, and the results folder
 sim_files_dual sim_files_quad: sim_files_%:
@@ -156,12 +164,12 @@ endif
 
 simulate_dual_core: firmware sim_files_dual
 	iverilog -D SIM -D DUAL_CORE $(APP_DEFS) $(SIM_DEFS) $(BOOT_DEFS) -o rtl_sim \
-	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_dual_core/* $(SIM_LIB)
+	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* $(SIM_SNN) rtl/syntzulu_dual_core/* $(SIM_LIB)
 	vvp rtl_sim
 
 simulate_quad_core: firmware sim_files_quad
 	iverilog -D SIM -D QUAD_CORE $(APP_DEFS) $(SIM_DEFS) $(BOOT_DEFS) -o rtl_sim \
-	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* rtl/syntzulu_quad_core/* $(SIM_LIB)
+	    rtl/define.v $(SIM_TB) rtl/servant/* rtl/serv/* $(SIM_SNN) rtl/syntzulu_quad_core/* $(SIM_LIB)
 	vvp rtl_sim
 
 # Netlist simulations are slow, and dumping every signal of the netlist to a VCD file

@@ -14,7 +14,7 @@ module service_ihp #(
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
 
-	parameter memfile = "firmware/exe.hex"
+	parameter memfile = "firmware/build/exe.hex"
 )
 (
 	output wire [3:0] led,

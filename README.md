@@ -40,14 +40,14 @@ Different tools are used for the front-end (simulation) and the back-end (synthe
 
 ## Firmware
 
-The repository ships with a precompiled firmware, so the simulations below can be run out of the box. To rebuild it (e.g. after editing the C sources), select an application and compile it:
+The firmware folder contains the two applications (`firmware/applications/sEMG`, `firmware/applications/IEEG`), the shared code (`firmware/common`), the build scripts and the build results (`firmware/build`, not tracked). Each simulation target rebuilds the firmware of the selected application, so a RISC-V toolchain is required. To build it by hand:
 
 ```bash
 cd firmware
-make compile app=emg
+make compile app=sEMG      # or app=IEEG
 ```
 
-This copies the chosen application from `firmware/src/applications/<app>` into `src/` and produces `exe.hex` and `exe_ROM.txt`, which are loaded by the testbench.
+This produces `build/exe.hex` and `build/exe_ROM.txt`, which are loaded by the testbench.
 
 ## RTL simulation
 

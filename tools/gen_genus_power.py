@@ -41,7 +41,7 @@ ORFS_RESULTS = os.environ.get("ORFS_RESULTS", "/home/luca/OpenROAD-flow-scripts_
 CORE_DIR = {"dual": "SYNtzulA_DualCore", "quad": "SYNtzulA_QuadCore"}
 PLATFORM_LIB = os.environ.get("PLATFORM_LIB", "/home/luca/OpenROAD-flow-scripts_new/flow/platforms/ihp-sg13g2/lib")
 
-DESIGN_TOP = "service_ihp_chip"        # DESIGN_NAME in orfs_setup/config_*_core.mk
+DESIGN_TOP = "service_ihp_chip"        # DESIGN_NAME in ORFS_setup/config_*_core.mk
 
 # Scope del DUT dentro il VCD. Genus vuole il NOME DELL'ISTANZA, non il percorso
 # gerarchico completo: col percorso (servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip) non aggancia

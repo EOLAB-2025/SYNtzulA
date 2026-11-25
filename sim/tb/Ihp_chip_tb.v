@@ -2,7 +2,7 @@
 `default_nettype none
 module servant_tb;
 
-   parameter memfile = "firmware/exe.hex";
+   parameter memfile = "firmware/build/exe.hex";
    parameter memsize = 8192;
    parameter with_csr = 1;
 
@@ -59,7 +59,7 @@ module servant_tb;
 		// dimensione del codice in parole da 32 bit, ricavata da exe_ROM.txt
 		// (un byte per riga), cosi' segue il firmware quando viene ricompilato
 		fw_bytes = 0;
-		fd = $fopen("firmware/exe_ROM.txt", "r");
+		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		if (fd == 0) begin
 			$display("Errore: impossibile aprire 'exe_ROM.txt'");
 		end
@@ -79,7 +79,7 @@ module servant_tb;
 		//     significativo: e' l'ordine con cui il bootloader li assembla
 		//   - finish_boot forzato a 1: il processore legge la RAM invece della ROM di avvio
 		#1;   // dopo l'azzeramento iniziale del modello della memoria, prima della fine del reset
-		fd = $fopen("firmware/exe_ROM.txt", "r");
+		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		boot_k = 0;
 		while (!$feof(fd)) begin
 			code = $fscanf(fd, "%h\n", byte);
@@ -104,7 +104,7 @@ module servant_tb;
 		send_uart_byte(fw_words[7:0]);
 
 		// Apri il file
-		fd = $fopen("firmware/exe_ROM.txt", "r");
+		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		if (fd == 0) begin
 			$display("Errore: impossibile aprire 'exe_ROM.txt'");
 		end

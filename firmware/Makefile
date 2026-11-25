@@ -1,50 +1,45 @@
-TOOLCHAIN_PREFIX=riscv32-unknown-elf-
+# Firmware del processore serv.
+#
+#   applications/  le due applicazioni (sEMG, IEEG): main.c e constants.h
+#   common/        codice comune (avvio, timer, registri, linker script) e, in
+#                  common/bootloader/, il sorgente del bootloader in ROM (non compilato qui)
+#   scripts/       conversione del binario nei formati letti dal testbench
+#   build/         risultati della compilazione (non tracciati da git)
+#
+# Uso:  make compile app=sEMG      oppure      make compile app=IEEG
+# Produce build/exe.elf, build/exe.hex e build/exe_ROM.txt (un byte per riga: e'
+# l'immagine che il testbench carica nel chip).
+# Le simulazioni del Makefile principale lo chiamano da sole con l'applicazione scelta.
 
-# List of source files
-SRCS = src/main.c src/startup.c src/timer.c
+TOOLCHAIN_PREFIX = riscv32-unknown-elf-
+APPS  = sEMG IEEG
+BUILD = build
 
-# List of header files
-HDRS = src/riscv-csr.h src/riscv-interrupts.h src/timer.h src/peripherls.h
+APPDIR = applications/$(app)
 
-# Object files derived from source files
-OBJS = $(SRCS:.c=.o)
+CFLAGS = -march=rv32i_zicsr -mabi=ilp32 -O3 -Icommon -I$(APPDIR)
 
-# Default target: build the executable
-all: exe.hex
+.PHONY: all compile clean
 
-exe.hex: exe.bin
-	python3 makehex.py $< > $@
-	rm exe.bin
-	python3 formatta_exa_for_ROM.py
+all:
+	@echo "Uso: make compile app=<$(APPS)>"
 
-exe.bin: exe.elf
-	$(TOOLCHAIN_PREFIX)objcopy -O binary $< $@
-	rm src/*.o
-
-# Build the executable
-exe.elf: $(OBJS)
-	$(TOOLCHAIN_PREFIX)gcc -nostartfiles -march=rv32i_zicsr -mabi=ilp32 $(OBJS) -o exe.elf -T src/linker.lds
-
-# Compile source files to object files
-%.o: %.c
-	$(TOOLCHAIN_PREFIX)gcc -march=rv32i_zicsr -mabi=ilp32 -O3 -c $< -o $@
-
-# Generate assembly code from a source file
-%.s: %.c
-	$(TOOLCHAIN_PREFIX)gcc -march=rv32i -mabi=ilp32 -O3 -S $< -o $@
-
-# Targets for switching applications
+# Ricompila sempre: cambiando applicazione i file oggetto vecchi non sono validi.
 compile:
-	@if [ -z "$(app)" ]; then \
-		echo "Usage: make compile app=<application_name>"; \
+	@if [ -z "$(app)" ] || [ ! -f "$(APPDIR)/main.c" ]; then \
+		echo "Uso: make compile app=<applicazione>   (disponibili: $(APPS))"; \
 		exit 1; \
 	fi
-	cp src/applications/$(app)/* src/
-	$(MAKE) all
+	mkdir -p $(BUILD)
+	$(TOOLCHAIN_PREFIX)gcc $(CFLAGS) -c $(APPDIR)/main.c    -o $(BUILD)/main.o
+	$(TOOLCHAIN_PREFIX)gcc $(CFLAGS) -c common/startup.c   -o $(BUILD)/startup.o
+	$(TOOLCHAIN_PREFIX)gcc $(CFLAGS) -c common/timer.c     -o $(BUILD)/timer.o
+	$(TOOLCHAIN_PREFIX)gcc -nostartfiles -march=rv32i_zicsr -mabi=ilp32 \
+	    $(BUILD)/main.o $(BUILD)/startup.o $(BUILD)/timer.o -o $(BUILD)/exe.elf -T common/linker.lds
+	$(TOOLCHAIN_PREFIX)objcopy -O binary $(BUILD)/exe.elf $(BUILD)/exe.bin
+	python3 scripts/makehex.py $(BUILD)/exe.bin > $(BUILD)/exe.hex
+	python3 scripts/formatta_exa_for_ROM.py $(BUILD)/exe.hex $(BUILD)/exe_ROM.txt
+	rm -f $(BUILD)/*.o $(BUILD)/exe.bin
 
-# Clean up generated files
 clean:
-	rm -f $(OBJS) exe.elf exe.bin exe.hex
-
-.PHONY: all clean
-
+	rm -rf $(BUILD)

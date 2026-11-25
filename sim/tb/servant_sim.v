@@ -9,7 +9,7 @@ module servant_sim
    input wire i_rxd 
    );
 
-   parameter memfile = "firmware/exe.hex";
+   parameter memfile = "firmware/build/exe.hex";
    parameter memsize = 8192;
    parameter with_csr = 1;
    parameter compressed = 0;

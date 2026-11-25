@@ -1,6 +1,6 @@
 // Unico file di configurazione dell'hardware.
 // E' il primo file della lista sia in simulazione (Makefile) sia in sintesi
-// (VERILOG_FILES in orfs_setup), quindi le sue macro valgono per tutti i file che seguono.
+// (VERILOG_FILES in ORFS_setup), quindi le sue macro valgono per tutti i file che seguono.
 
 // ---------------------------------------------------------------------------------
 // Parametri della rete

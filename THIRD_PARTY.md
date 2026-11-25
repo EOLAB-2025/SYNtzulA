@@ -15,11 +15,10 @@ licence as the original file.
 | `serv_compdec` — RISC-V compressed-instruction decoder (lowRISC contributors; ETH Zurich and University of Bologna; adapted to SERV by @Abdulwadoodd) | https://github.com/olofk/serv/blob/main/rtl/serv_compdec.v | Apache-2.0 | `rtl/serv/serv_compdec.v` |
 | `vlog_tb_utils` — Verilog testbench utilities (Olof Kindgren) | https://github.com/fusesoc/vlog_tb_utils | ISC | `sim/tb/vlog_tb_utils.v` |
 | PicoSoC / PicoRV32 — SPI flash simulation model (Claire Xenia Wolf) | https://github.com/YosysHQ/picorv32 (directory `picosoc/`) | ISC | `sim/tb/flash_spi_sim.sv` |
-| Yosys iCE40 cell simulation models (Claire Xenia Wolf / YosysHQ) | https://github.com/YosysHQ/yosys (directory `techlibs/ice40/`) | ISC | `sim/tb/cells_sim.v`, `sim/tb/SB_PLL40_PAD.v`, `sim/tb/SB_PLL40_2F_PAD.v`, `rtl/syntzulu_dual_core/SB_SPRAM256KA.v` |
 | BasicUART — basic UART transmitter/receiver (Stanislav Jurny) | https://github.com/STjurny/BasicUART | MIT | `rtl/servant/SerialTransmitter.v`, `rtl/servant/SerialReceiver.v` |
-| IHP SG13G2 open PDK — standard-cell, I/O and SRAM behavioural models (IHP PDK Authors) | https://github.com/IHP-GmbH/IHP-Open-PDK | Apache-2.0 | `std_cells/sg13g2_stdcell.v`, `std_cells/sg13g2_io.v`, `rtl/behavioural_ihp/*.v` |
-| SiFive Freedom E SDK — RISC-V linker script (SiFive Inc.) | https://github.com/sifive/freedom-e-sdk | Apache-2.0 | `firmware/src/linker.lds`, `firmware/src/linkerscript.lds` (derived) |
-| five-embeddev RISC-V bare-metal startup, CSR access and timer driver | https://github.com/five-embeddev/riscv-scratchpad | Unlicense | `firmware/src/startup.c`, `firmware/src/riscv-csr.h`, `firmware/src/riscv-interrupts.h`, `firmware/src/timer.c`, `firmware/src/timer.h` |
+| IHP SG13G2 open PDK — standard-cell, I/O and SRAM behavioural models (IHP PDK Authors) | https://github.com/IHP-GmbH/IHP-Open-PDK | Apache-2.0 | `ORFS_netlists/std_cells/sg13g2_stdcell.v`, `ORFS_netlists/std_cells/sg13g2_io.v`, `rtl/behavioural_ihp/*.v` |
+| SiFive Freedom E SDK — RISC-V linker script (SiFive Inc.) | https://github.com/sifive/freedom-e-sdk | Apache-2.0 | `firmware/common/linker.lds`, `firmware/common/bootloader/linkerscript.lds` (derived) |
+| five-embeddev RISC-V bare-metal startup, CSR access and timer driver | https://github.com/five-embeddev/riscv-scratchpad | Unlicense | `firmware/common/startup.c`, `firmware/common/riscv-csr.h`, `firmware/common/riscv-interrupts.h`, `firmware/common/timer.c`, `firmware/common/timer.h` |
 
 All other files in this repository are original work developed at DIEE,
 University of Cagliari, and are covered by `LICENSE`.
