@@ -51,6 +51,9 @@
 #define GATE_ENC			(0x00000004)
 #define GATE_SERV			(0x00000008)
 #define GATE_GENERAL		(0x00000010)
+// ferma il clock del solo processore fino alla fine dell'inferenza (VALID_INFERENCE = 1).
+// Se l'inferenza e' gia' pronta non ha effetto. Si azzera da solo al risveglio.
+#define GATE_CPU			(0x00000020)
 
 #define UART_RX_FULL (0x41000000)
 #define UART_RX_BYTE (0x41010000)

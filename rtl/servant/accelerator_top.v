@@ -69,6 +69,7 @@ module accelerator_top #(
 	output wire gate_spi, gate_snn, gate_enc, gate_serv, 
 	input  wire timer_irq, 
 	output wire gate_general,
+	output wire cpu_sleep,
 	
 	input uart_rx,
 
@@ -171,7 +172,7 @@ module accelerator_top #(
 	.o_encoding_bypass(o_encoding_bypass),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general),
+	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep),
 	
 	.consumed(consumed), .RX_FULL(RX_FULL), .RX_BYTE(RX_BYTE),	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)
@@ -248,7 +249,7 @@ module accelerator_top #(
 	.o_encoding_channels(o_encoding_channels),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general),
+	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep),
 	
 	
 	.consumed(consumed), .RX_FULL(RX_FULL), .RX_BYTE(RX_BYTE),	

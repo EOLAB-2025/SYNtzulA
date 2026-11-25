@@ -152,13 +152,20 @@ module service_ihp #(
 	wire boot_ram_wren;
 	wire rst_processor;
 
+	// Clock del solo processore (serv, i suoi registri, RAM, ROM, GPIO, registro del timer).
+	// Si ferma quando il firmware lo chiede con GATE_CPU e riparte a inferenza pronta:
+	// vedi "CPU SLEEP" in accelerator_if.v. Acceleratore, SPI e UART restano su wb_clk.
+	wire cpu_sleep;
+	wire wb_clk_serv;
+	OPENROAD_CLKGATE gating_serv (wb_clk, ~cpu_sleep, wb_clk_serv);
+
 
 	servant #(
 		.memfile (memfile)
 	)
 	
 	servant(
-		.wb_clk (wb_clk),
+		.wb_clk (wb_clk_serv),
 		.timer_clk(timer_clk),
 		.wb_rst (wb_rst || rst_processor),
 		
@@ -250,7 +257,7 @@ module service_ihp #(
 	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
 	.o_encoding_channels(encoding_channels),
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general), .uart_rx(i_uart_rx),
+	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .uart_rx(i_uart_rx),
 	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)
     );

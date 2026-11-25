@@ -109,9 +109,15 @@ int main(void) {
     return 0;
 }
 
+// Un periodo del timer:
+//   1. il timer riaccende il clock generale e il processore entra qui
+//   2. il processore avvia il caricamento del campione e si spegne (GATE_CPU):
+//      SPI, encoding e rete lavorano da soli
+//   3. a inferenza pronta l'hardware riaccende il processore, che manda i risultati sulla UART
+//   4. il processore spegne tutto il sistema: resta acceso solo il timer, che fa ripartire dal punto 1
 static void irq_entry(void)  {	
 
-	// enable clocks	
+	// azzera il registro di clock gating (il clock generale e' gia' stato riacceso dal timer)
 	DEV_WRITE(CLOCK_GATING, 0);
 
 	// Load new samples
@@ -119,7 +125,11 @@ static void irq_entry(void)  {
         DEV_WRITE(SPI_START_ADDR, 1);
 	sample_addr += CHANNELS;
 
-	// wait for inference to be computed
+	// spegne il processore: lo riaccende l'hardware quando VALID_INFERENCE va a 1.
+	// Se l'inferenza fosse gia' pronta la richiesta non avrebbe effetto.
+	DEV_WRITE(CLOCK_GATING, GATE_CPU);
+
+	// controllo: al risveglio l'inferenza e' gia' pronta e il ciclo esce subito
 	while(DEV_READ(VALID_INFERENCE) == 0); 
 
 	// tx inference via uart
@@ -135,7 +145,8 @@ static void irq_entry(void)  {
 	DEV_WRITE(VALID_INFERENCE_RST, 1);		
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
 
-	// turn high-frequency oscillator off
+	// spegne tutto il sistema: resta acceso solo il timer, che al prossimo
+	// interrupt riaccende il clock generale
 	DEV_WRITE(CLOCK_GATING, GATE_SERV);
 	DEV_WRITE(CLOCK_GATING, GATE_GENERAL);
    	
@@ -186,6 +197,8 @@ static void read_sample_mem() {
 }
 
 static void send_inference() {
+	// spegne il processore fino a inferenza pronta (vedi irq_entry)
+	DEV_WRITE(CLOCK_GATING, GATE_CPU);
 	while(DEV_READ(VALID_INFERENCE) == 0);
 	int volatile potential;
 	int i;		
