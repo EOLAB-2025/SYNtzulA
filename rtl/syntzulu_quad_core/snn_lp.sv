@@ -768,23 +768,52 @@ wire [WEIGHT_ADDRESS_SIZE-1:0] weight_rd_addr;
 // Una parola (128 bit) contiene i pesi di un gruppo di 4 ingressi per i 4 neuroni elaborati insieme.
 // La rete e' valida se la somma, sui layer, di (ingressi/4) * (neuroni/4) non supera
 // la profondita' della memoria dei pesi (2048 parole).
-wire [31:0] layer_base_address_1,  layer_base_address_2,  layer_base_address_3,  layer_base_address_4;
-wire [31:0] neuron_base_address_1, neuron_base_address_2, neuron_base_address_3, neuron_base_address_4;
+// --- Versione precedente: 7 moltiplicatori combinatori sul percorso dell'indirizzo ---
+// wire [31:0] layer_base_address_1,  layer_base_address_2,  layer_base_address_3,  layer_base_address_4;
+// wire [31:0] neuron_base_address_1, neuron_base_address_2, neuron_base_address_3, neuron_base_address_4;
+//
+// assign layer_base_address_1 = 32'd0;
+// assign layer_base_address_2 = layer_base_address_1 + (snn_input_channels/4) * (neuron_1/4);
+// assign layer_base_address_3 = layer_base_address_2 + (neuron_1/4)           * (neuron_2/4);
+// assign layer_base_address_4 = layer_base_address_3 + (neuron_2/4)           * (neuron_3/4);
+//
+// assign neuron_base_address_1 = neuron_cnt * (snn_input_channels/4);
+// assign neuron_base_address_2 = neuron_cnt * (neuron_1/4);
+// assign neuron_base_address_3 = neuron_cnt * (neuron_2/4);
+// assign neuron_base_address_4 = neuron_cnt * (neuron_3/4);
+//
+// assign weight_rd_addr = (layer_counter == 0) ? layer_base_address_1 + neuron_base_address_1 + spike_rd_addr :
+//                         (layer_counter == 1) ? layer_base_address_2 + neuron_base_address_2 + spike_rd_addr :
+//                         (layer_counter == 2) ? layer_base_address_3 + neuron_base_address_3 + spike_rd_addr :
+//                                                layer_base_address_4 + neuron_base_address_4 + spike_rd_addr;
 
-assign layer_base_address_1 = 32'd0;
-assign layer_base_address_2 = layer_base_address_1 + (snn_input_channels/4) * (neuron_1/4);
-assign layer_base_address_3 = layer_base_address_2 + (neuron_1/4)           * (neuron_2/4);
-assign layer_base_address_4 = layer_base_address_3 + (neuron_2/4)           * (neuron_3/4);
+// --- Versione attuale: accumulatore, nessun moltiplicatore ---
+// neuron_cnt avanza sempre di uno (su stream_out_done, anche quando lo stack e' vuoto),
+// quindi la base del gruppo di 4 neuroni si ottiene sommando lo stride a ogni passo invece di
+// moltiplicare. I salti dovuti alla sparsity sono solo in spike_rd_addr, che viene
+// sommato a parte e non entra nell'accumulatore.
+// La somma fatta sull'ultimo passo di un layer porta group_base all'inizio del layer
+// successivo (base + gruppi * stride), quindi non serve calcolare le basi dei layer:
+// basta azzerare alla fine dell'ultimo layer. layer_counter cambia solo su
+// layer_integrated, dopo l'ultimo stream_out_done, quindi lo stride dell'ultima somma
+// e' ancora quello del layer corrente.
+wire [WEIGHT_ADDRESS_SIZE-1:0] weight_stride;   // parole di peso per gruppo di 4 neuroni
+assign weight_stride = (layer_counter == 0) ? snn_input_channels/4 :
+                       (layer_counter == 1) ? neuron_1/4 :
+                       (layer_counter == 2) ? neuron_2/4 :
+                                              neuron_3/4;
 
-assign neuron_base_address_1 = neuron_cnt * (snn_input_channels/4);
-assign neuron_base_address_2 = neuron_cnt * (neuron_1/4);
-assign neuron_base_address_3 = neuron_cnt * (neuron_2/4);
-assign neuron_base_address_4 = neuron_cnt * (neuron_3/4);
+reg [WEIGHT_ADDRESS_SIZE-1:0] group_base;
+always @(posedge clk)
+    if (rst)
+        group_base <= 0;
+    else if (stream_out_done)
+            if (neuron_cnt == NEURON && last_layer)
+                group_base <= 0;
+            else
+                group_base <= group_base + weight_stride;
 
-assign weight_rd_addr = (layer_counter == 0) ? layer_base_address_1 + neuron_base_address_1 + spike_rd_addr :
-                        (layer_counter == 1) ? layer_base_address_2 + neuron_base_address_2 + spike_rd_addr :
-                        (layer_counter == 2) ? layer_base_address_3 + neuron_base_address_3 + spike_rd_addr :
-                                               layer_base_address_4 + neuron_base_address_4 + spike_rd_addr;
+assign weight_rd_addr = group_base + spike_rd_addr;
 ///////////////////////////////////////////
 //   ___  _   _ _____ ____  _   _ _____  //
 //  / _ \| | | |_   _|  _ \| | | |_   _| //
