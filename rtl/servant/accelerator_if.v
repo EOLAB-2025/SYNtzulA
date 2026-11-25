@@ -1,6 +1,6 @@
 `default_nettype none
 
-// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
+// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
 
 module accelerator_if #(
 	parameter WEIGHT_DEPTH_12 = 8192,
@@ -81,8 +81,8 @@ module accelerator_if #(
 	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output reg [15:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 
-	// numero di canali attivi dell'encoding. Valore di reset: CHANNELS, il massimo
-	// della delta modulation (la spike detection arriva al doppio).
+	// numero di canali attivi dell'encoding, scritto dal firmware. Valore di reset: CHANNELS (16).
+	// Il massimo hardware e' INPUT_SPIKE_1 in spike detection, INPUT_SPIKE_1/2 in delta modulation.
 	output reg [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks

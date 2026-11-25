@@ -9,8 +9,6 @@
 // riscriverli; il massimo hardware e' MAX_NEURONS = 128 per layer).
 // Decay e soglie non sono qui: li scrive il firmware nei registri.
 // ---------------------------------------------------------------------------------
-`define DW 8
-`define INPUT_CHANNELS 16
 `define INPUT_SPIKE_1 128
 `define NEURON_1 64
 `define NEURON_2 128

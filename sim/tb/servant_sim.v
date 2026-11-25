@@ -29,10 +29,7 @@ module servant_sim
 
    service_ihp_top
 	`ifndef PSIM	
-		   #(.SIM(1), .PLL("NONE"),
-		   .memfile  (memfile),
-		   .memsize  (memsize)
-		  )
+		   #(.SIM(1))
 	`endif
    service_ihp_top (	        .i_clk(wb_clk),
 				.i_rst(wb_rst),

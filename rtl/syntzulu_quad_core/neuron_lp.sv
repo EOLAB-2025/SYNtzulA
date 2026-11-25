@@ -23,13 +23,13 @@
 module neuron_lp#(parameter DEPTH = 256, parameter WIDTH = 25, parameter WEIGHT = 8, parameter LAYERS = 4)
     (
     input clk, rst, en,
-    input [13:0] current_decay_1, voltage_decay_1,
+    input [13:0] voltage_decay_1,
     input [WIDTH-1:0] threshold_1,
-    input [13:0] current_decay_2, voltage_decay_2,
+    input [13:0] voltage_decay_2,
     input [WIDTH-1:0] threshold_2,
-	input [13:0] current_decay_3, voltage_decay_3,
+	input [13:0] voltage_decay_3,
     input [WIDTH-1:0] threshold_3,
-    input [13:0] current_decay_4, voltage_decay_4,
+    input [13:0] voltage_decay_4,
     input [WIDTH-1:0] threshold_4,
     input [2*(WEIGHT+1)-1:0] synaptic_current,
     input [clogb2(LAYERS-1)-1:0] layer_id,
@@ -41,15 +41,8 @@ module neuron_lp#(parameter DEPTH = 256, parameter WIDTH = 25, parameter WEIGHT 
     output [WIDTH-1:0] voltage
     );
 
-localparam CURRENT_WIDTH = 2*(WEIGHT+1);
-
-wire [13:0] current_decay, voltage_decay;
+wire [13:0] voltage_decay;
 wire [WIDTH-1:0] threshold;
-
-assign current_decay = layer_id == 0 ? current_decay_1: 
-					   layer_id == 1 ? current_decay_2:
-					   layer_id == 2 ? current_decay_3: 
-					   				   current_decay_4;
 
 assign voltage_decay = layer_id == 0 ? voltage_decay_1: 
 					   layer_id == 1 ? voltage_decay_2:

@@ -1,47 +1,20 @@
 `default_nettype none
 
-// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
+// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
 
 module service_ihp #(
-	parameter SIM = 1,
-	parameter ENCODING_BYPASS = 0,
-	parameter CHANNELS = `INPUT_CHANNELS,
-	parameter ORDER = 2,
-	parameter WINDOW = 8192,
-	parameter REF_PERIOD = 1024,
-	parameter DW = `DW,
+	// parametri della rete, da rtl/define.v
+	parameter INPUT_SPIKE_1 = `INPUT_SPIKE_1,
+	parameter NEURON_1 = `NEURON_1,
+	parameter NEURON_2 = `NEURON_2,
+	parameter NEURON_3 = `NEURON_3,
+	parameter NEURON_4 = `NEURON_4,
 
 	parameter WIDTH = 16,
-
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
 
-	parameter INPUT_SPIKE_1 = `INPUT_SPIKE_1, 
-	parameter NEURON_1 = `NEURON_1,  
-	parameter WEIGHTS_FILE_1 = "weights_1.txt",
-
-	parameter INPUT_SPIKE_2 = NEURON_1,
-	parameter NEURON_2 = `NEURON_2,
-	parameter WEIGHTS_FILE_2 = "weights_2.txt",
-
-	parameter INPUT_SPIKE_3 = NEURON_2, 
-	parameter NEURON_3 = `NEURON_3,  
-	parameter WEIGHTS_FILE_3 = "weights_3.txt",
-
-	parameter INPUT_SPIKE_4 = NEURON_3,
-	parameter NEURON_4 = `NEURON_4,
-	parameter WEIGHTS_FILE_4 = "weights_4.txt",
-
-	parameter DOUBLE_CLOCK = 0, // if DOUBLE_CLOCK = 0 clk is generated from HFOSC, allowed freq are 48,24,12,6
-	parameter pClockFrequency = 24_000_000/(DOUBLE_CLOCK+1),
-	parameter DIVR = 4'b0000,
-	parameter DIVF = 7'b1010100,
-	parameter DIVQ = 3'b110,
-	parameter HFOSC = "0b01", // "0b00" = 48 MHz, "0b01" = 24 MHz, "0b10" = 12 MHz, "0b11" = 6 MHz
-
-	parameter memfile = "firmware/exe.hex",
-	parameter memsize =  4096,
-	parameter PLL = "NONE"
+	parameter memfile = "firmware/exe.hex"
 )
 (
 	output wire [3:0] led,
@@ -67,8 +40,6 @@ module service_ihp #(
 			
 );	
 	
-    localparam WEIGHT_DEPTH_12 = 8192;
-    localparam WEIGHT_DEPTH_34 = 8192;
 
 
 //////////////////////////////////////////////////////////////////////////////////////

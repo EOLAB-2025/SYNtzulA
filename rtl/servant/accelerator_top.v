@@ -5,7 +5,6 @@ module accelerator_top #(
 	parameter CHANNELS = 16,
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
-	parameter pClockFrequency = 24000000,
 	parameter DOUBLE_CLOCK = 0,
 	parameter UART_QUEUE = 16
 )

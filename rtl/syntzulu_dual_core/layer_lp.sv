@@ -25,12 +25,6 @@ module layer_lp
 	parameter WIDTH = 25,
 	parameter NEURON = 256,   
 	parameter LAYERS = 4,
-	parameter WEIGHTS_FILE_1 = "weights_1.txt",
-	parameter WEIGHTS_FILE_2 = "weights_2.txt",
-	parameter [13:0] current_decay_1 = 4096 - 4096,
-	parameter [13:0] current_decay_2 = 4096 - 4096,
-	parameter [13:0] current_decay_3 = 4096 - 4096,
-	parameter [13:0] current_decay_4 = 4096 - 4096,
 	parameter WEIGHT_DEPTH = 8192
     )
     (
@@ -152,10 +146,10 @@ neuron_lp
  neuron_lp_i
     (
 	.clk(clk), .rst(rst), .en(acc_clear_and_go),
-	.current_decay_1(current_decay_1), .voltage_decay_1(voltage_decay_1), .threshold_1(threshold_1),
-	.current_decay_2(current_decay_2), .voltage_decay_2(voltage_decay_2), .threshold_2(threshold_2),
-	.current_decay_3(current_decay_3), .voltage_decay_3(voltage_decay_3), .threshold_3(threshold_3),
-	.current_decay_4(current_decay_4), .voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4),    
+	.voltage_decay_1(voltage_decay_1), .threshold_1(threshold_1),
+	.voltage_decay_2(voltage_decay_2), .threshold_2(threshold_2),
+	.voltage_decay_3(voltage_decay_3), .threshold_3(threshold_3),
+	.voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4),    
 	.synaptic_current(stimulus),
 	.layer_id(layer_id),
 

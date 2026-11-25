@@ -27,7 +27,6 @@ module Syntzulu
 #(
 
 	parameter ENCODING_BYPASS = 0,
-	parameter CHANNELS = 16,
 	parameter ORDER = 2,
 	parameter WINDOW = 8192,
 	parameter REF_PERIOD = 1024,
@@ -38,31 +37,22 @@ module Syntzulu
 	// 
 	parameter MAX_SYNAPSES  = 128,
 	parameter MAX_NEURONS = 128,
-	parameter LAYERS = 4,
 
 	// weight mem 1
 	parameter INPUT_SPIKE_1 = 32, 
 	parameter NEURON_1 = 64,   
-	parameter WEIGHTS_FILE_1 = "weights_1.txt",
-	parameter [13:0] current_decay_1 = 4096 - 4096,
 
 	// weight mem 2
 	parameter INPUT_SPIKE_2 = NEURON_1,
 	parameter NEURON_2 = 128,
-	parameter WEIGHTS_FILE_2 = "weights_2.txt",
-	parameter [13:0] current_decay_2 = 4096 - 4096,
 
 	// weight mem 3
 	parameter INPUT_SPIKE_3 = NEURON_2, 
 	parameter NEURON_3 = 64,   
-	parameter WEIGHTS_FILE_3 = "weights_3.txt",
-	parameter [13:0] current_decay_3 = 4096 - 4096,
 
 	// weight mem 4
 	parameter INPUT_SPIKE_4 = NEURON_3,
 	parameter NEURON_4 = 16,
-	parameter WEIGHTS_FILE_4 = "weights_4.txt",
-	parameter [13:0] current_decay_4 = 4096 - 4096,
 
 	parameter WEIGHT_DEPTH_12 = 8192,
 	parameter WEIGHT_DEPTH_34 = 8192
@@ -306,23 +296,15 @@ wire valid_spike;
 
 	.INPUT_SPIKE_1(INPUT_SPIKE_1), 
 	.NEURON_1(NEURON_1),   
-	.WEIGHTS_FILE_1(WEIGHTS_FILE_1),
-	.current_decay_1(current_decay_1),
 
 	.INPUT_SPIKE_2(INPUT_SPIKE_2),
 	.NEURON_2(NEURON_2),
-	.WEIGHTS_FILE_2(WEIGHTS_FILE_2),
-	.current_decay_2(current_decay_2),
 
 	.INPUT_SPIKE_3(INPUT_SPIKE_3), 
 	.NEURON_3(NEURON_3),   
-	.WEIGHTS_FILE_3(WEIGHTS_FILE_3),
-	.current_decay_3(current_decay_3),
 
 	.INPUT_SPIKE_4(INPUT_SPIKE_4),
 	.NEURON_4(NEURON_4),
-	.WEIGHTS_FILE_4(WEIGHTS_FILE_4),
-	.current_decay_4(current_decay_4),
 
 	.WEIGHT_DEPTH_12(WEIGHT_DEPTH_12),
 	.WEIGHT_DEPTH_34(WEIGHT_DEPTH_34)

@@ -55,8 +55,6 @@ module encoding_slot_emg
     input  [DW-1:0] mem2_doutb
     );
 
- localparam SPIKE  = 4;
- localparam CHANNELS_L2 = clogb2(CHANNELS-1);
 
 //////////////////////////////////////////////////////////////////////////////////
 //   ____       _ _                              _       _       _              //

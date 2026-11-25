@@ -32,26 +32,18 @@ module snn_lp
 	// weight mem 1
 	parameter INPUT_SPIKE_1 = 32, 
 	parameter NEURON_1 = 64,   
-	parameter WEIGHTS_FILE_1 = "weights_1.txt",
-	parameter [13:0] current_decay_1 = 4096 - 4096,
 
 	// weight mem 2
 	parameter INPUT_SPIKE_2 = NEURON_1,
 	parameter NEURON_2 = 128,
-	parameter WEIGHTS_FILE_2 = "weights_2.txt",
-	parameter [13:0] current_decay_2 = 4096 - 4096,
 
 	// weight mem 3
 	parameter INPUT_SPIKE_3 = NEURON_2, 
 	parameter NEURON_3 = 64,   
-	parameter WEIGHTS_FILE_3 = "weights_3.txt",
-	parameter [13:0] current_decay_3 = 4096 - 4096,
 
 	// weight mem 4
 	parameter INPUT_SPIKE_4 = NEURON_3,
 	parameter NEURON_4 = 16,
-	parameter WEIGHTS_FILE_4 = "weights_4.txt",
-	parameter [13:0] current_decay_4 = 4096 - 4096,
 
 	parameter WEIGHT_DEPTH_12 = 8192,
 	parameter WEIGHT_DEPTH_34 = 8192
@@ -138,17 +130,8 @@ localparam LAYERS_LOG2 = clogb2(LAYERS-1);
 	localparam TOTAL_NEURONS = NEURON_1 + NEURON_2 + NEURON_3 + NEURON_4;
 `endif
 
-localparam SYN_G1_L2 = clogb2(INPUT_SPIKE_1/4-1);
-localparam SYN_G2_L2 = clogb2(INPUT_SPIKE_2/4-1);
-localparam SYN_G3_L2 = clogb2(INPUT_SPIKE_3/4-1);
-localparam SYN_G4_L2 = clogb2(INPUT_SPIKE_4/4-1);
 
-localparam MAX_LAYER = max4(INPUT_SPIKE_1*NEURON_1,INPUT_SPIKE_2*NEURON_2,INPUT_SPIKE_3*NEURON_3,INPUT_SPIKE_4*NEURON_4)/8;
 
-localparam P1 = clogb2(MAX_LAYER)-clogb2(NEURON_1*INPUT_SPIKE_1/8);
-localparam P2 = clogb2(MAX_LAYER)-clogb2(NEURON_2*INPUT_SPIKE_2/8);
-localparam P3 = clogb2(MAX_LAYER)-clogb2(NEURON_3*INPUT_SPIKE_3/8);
-localparam P4 = clogb2(MAX_LAYER)-clogb2(NEURON_4*INPUT_SPIKE_4/8);
 
 localparam WEIGHT_ADDRESS_SIZE = clogb2(MAX_NEURONS/4-1) + clogb2(MAX_SYNAPSES/4-1) + clogb2(LAYERS-1);
 
@@ -210,12 +193,6 @@ layer_lp
 	.WIDTH(WIDTH),
 	.NEURON(TOTAL_NEURONS/4),   
 	.LAYERS(LAYERS),
-	.WEIGHTS_FILE_1(""),
-	.WEIGHTS_FILE_2(""),
-	.current_decay_1(current_decay_1),
-	.current_decay_2(current_decay_2),
-	.current_decay_3(current_decay_3),
-	.current_decay_4(current_decay_4),
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
     )
 layer_lp_l1_i
@@ -253,12 +230,6 @@ layer_lp
 	.WIDTH(WIDTH),
 	.NEURON(TOTAL_NEURONS/4),      
 	.LAYERS(LAYERS),
-	.WEIGHTS_FILE_1(""),
-	.WEIGHTS_FILE_2(""),
-	.current_decay_1(current_decay_1),
-	.current_decay_2(current_decay_2),
-	.current_decay_3(current_decay_3),
-	.current_decay_4(current_decay_4),
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
     )
 layer_lp_l2_i
@@ -299,12 +270,6 @@ layer_lp
 	.WIDTH(WIDTH),
 	.NEURON(TOTAL_NEURONS/4),      
 	.LAYERS(LAYERS),
-	.WEIGHTS_FILE_1(""),
-	.WEIGHTS_FILE_2(""),
-	.current_decay_1(current_decay_1),
-	.current_decay_2(current_decay_2),
-	.current_decay_3(current_decay_3),
-	.current_decay_4(current_decay_4),
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
     )
 layer_lp_l3_i
@@ -346,12 +311,6 @@ layer_lp
 	.WIDTH(WIDTH),
 	.NEURON(TOTAL_NEURONS/4),      
 	.LAYERS(LAYERS),
-	.WEIGHTS_FILE_1(""),
-	.WEIGHTS_FILE_2(""),
-	.current_decay_1(current_decay_1),
-	.current_decay_2(current_decay_2),
-	.current_decay_3(current_decay_3),
-	.current_decay_4(current_decay_4),
 	.WEIGHT_DEPTH(2**(WEIGHT_ADDRESS_SIZE))
 	)
 layer_lp_l4_i
@@ -876,12 +835,6 @@ output_buffer_qc #(
 		  max = j;
 	endfunction 	
 
-	function integer max4;
-        input integer a, b, c, d;
-        begin
-            max4 = (a > b ? a : b) > (c > d ? c : d) ? (a > b ? a : b) : (c > d ? c : d);
-        end
-    endfunction
 
 endmodule
 

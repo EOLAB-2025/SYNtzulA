@@ -47,8 +47,6 @@ module threshold_ihp # (
     input [clogb2(CHANNELS-1)-1:0] last_channel
 );
 
-localparam THRESHOLD_GAIN = 4;
-localparam THRESHOLD_GAIN_L2 = 2;
 
 reg [clogb2(WINDOW-1) -1 : 0] current_time;
 

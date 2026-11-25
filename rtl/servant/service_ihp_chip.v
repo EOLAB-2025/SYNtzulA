@@ -2,7 +2,7 @@
 
 `define OPENROAD_CLKGATE
 
-// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
+// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
 
 module service_ihp_chip
 (
