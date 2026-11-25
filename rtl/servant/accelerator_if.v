@@ -7,7 +7,8 @@ module accelerator_if #(
 	parameter WEIGHT_DEPTH_34 = 8192,
 	parameter CHANNELS = 16,
 	parameter MAX_NEURONS = 128,
-	parameter MAX_SYNAPSES = 128
+	parameter MAX_SYNAPSES = 128,
+	parameter POTENTIAL_WIDTH = 32      // bit del potenziale di membrana (16..32)
 )
 (
 	input wire 		   i_wb_clk,
@@ -79,7 +80,7 @@ module accelerator_if #(
 
 	// decay e soglia dei neuroni, uno per layer
 	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
-	output reg [15:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
+	output reg [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 
 	// numero di canali attivi dell'encoding, scritto dal firmware. Valore di reset: CHANNELS (16).
 	// Il massimo hardware e' INPUT_SPIKE_1 in spike detection, INPUT_SPIKE_1/2 in delta modulation.
@@ -297,13 +298,13 @@ module accelerator_if #(
 			snn_input_channels  <= `INPUT_SPIKE_1;
 			// decay e soglie: nessun valore nel config, li scrive il firmware prima della prima inferenza
 			o_voltage_decay_1 <= 14'd0;
-			o_threshold_1     <= 16'd0;
+			o_threshold_1     <= 0;
 			o_voltage_decay_2 <= 14'd0;
-			o_threshold_2     <= 16'd0;
+			o_threshold_2     <= 0;
 			o_voltage_decay_3 <= 14'd0;
-			o_threshold_3     <= 16'd0;
+			o_threshold_3     <= 0;
 			o_voltage_decay_4 <= 14'd0;
-			o_threshold_4     <= 16'd0;
+			o_threshold_4     <= 0;
 			`ifdef CONFIGURABILITY
 			neuron_1 <= `NEURON_1;
 			neuron_2 <= `NEURON_2;
@@ -480,6 +481,9 @@ module accelerator_if #(
 							layers <= i_wb_dat[2:0];			
 					end			
 					`endif
+					4'hA: begin									// bit del potenziale (sola lettura)
+						o_wb_rdt <= POTENTIAL_WIDTH;
+					end
 				endcase
 			end
 			
@@ -507,7 +511,9 @@ module accelerator_if #(
 			//////// NEURON SETTINGS ///////
 			// Decay e soglia di ogni layer. Valori di reset: zero, vanno scritti dal firmware.
 			//   decay  : moltiplicatore a 14 bit, V = (V * decay) >> 12 + ingresso   (4096 = nessun decadimento)
-			//   soglia : 16 bit; il layer di uscita va impostato a 32767 per non generare spike
+			//   soglia : con segno, POTENTIAL_WIDTH bit. Il valore scritto (32 bit) viene saturato
+			//            alla precisione del potenziale: per il layer di uscita, che non deve
+			//            generare spike, il firmware scrive 0x7FFFFFFF a qualunque precisione
 			8'h09: begin
 				case (i_wb_adr[19:16])
 					4'h0: begin									// decay del layer 1
@@ -531,24 +537,24 @@ module accelerator_if #(
 							o_voltage_decay_4 <= i_wb_dat[13:0];
 					end
 					4'h4: begin									// soglia del layer 1
-						o_wb_rdt <= {16'h0, o_threshold_1};
+						o_wb_rdt <= $signed(o_threshold_1);
 						if (i_wb_cyc & i_wb_we)
-							o_threshold_1 <= i_wb_dat[15:0];
+							o_threshold_1 <= sat_thr(i_wb_dat);
 					end
 					4'h5: begin									// soglia del layer 2
-						o_wb_rdt <= {16'h0, o_threshold_2};
+						o_wb_rdt <= $signed(o_threshold_2);
 						if (i_wb_cyc & i_wb_we)
-							o_threshold_2 <= i_wb_dat[15:0];
+							o_threshold_2 <= sat_thr(i_wb_dat);
 					end
 					4'h6: begin									// soglia del layer 3
-						o_wb_rdt <= {16'h0, o_threshold_3};
+						o_wb_rdt <= $signed(o_threshold_3);
 						if (i_wb_cyc & i_wb_we)
-							o_threshold_3 <= i_wb_dat[15:0];
+							o_threshold_3 <= sat_thr(i_wb_dat);
 					end
 					4'h7: begin									// soglia del layer 4
-						o_wb_rdt <= {16'h0, o_threshold_4};
+						o_wb_rdt <= $signed(o_threshold_4);
 						if (i_wb_cyc & i_wb_we)
-							o_threshold_4 <= i_wb_dat[15:0];
+							o_threshold_4 <= sat_thr(i_wb_dat);
 					end
 				endcase
 			end
@@ -670,6 +676,20 @@ module accelerator_if #(
 		.inc	(i_ctrl_snn_we),
 		.addr	(snn_adr)
 	);
+
+	// soglia scritta dal firmware (32 bit con segno) saturata a POTENTIAL_WIDTH bit con segno
+	function [POTENTIAL_WIDTH-1:0] sat_thr;
+		input [31:0] x;
+		reg signed [32:0] xs, vmax, vmin;
+		begin
+			xs   = {x[31], x};
+			vmax = (33'sd1 <<< (POTENTIAL_WIDTH-1)) - 33'sd1;
+			vmin = -(33'sd1 <<< (POTENTIAL_WIDTH-1));
+			if (xs > vmax)      sat_thr = vmax[POTENTIAL_WIDTH-1:0];
+			else if (xs < vmin) sat_thr = vmin[POTENTIAL_WIDTH-1:0];
+			else                sat_thr = x[POTENTIAL_WIDTH-1:0];
+		end
+	endfunction
 
 	//  The following function calculates the address width based on specified RAM depth
 	function integer clogb2;

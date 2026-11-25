@@ -15,6 +15,17 @@
 `define NEURON_3 64
 `define NEURON_4 16
 
+// Bit di precisione del potenziale di membrana (con segno), da 16 a 32.
+// Lo stato dei neuroni e le uscite della rete sono salvati in memorie da 32 bit per
+// neurone: questo parametro decide quanti bit vengono usati dall'aritmetica.
+// Il firmware lo legge dal registro POTENTIAL_WIDTH (0x407A0000).
+`define POTENTIAL_WIDTH 32
+
+// Baud rate di trasmissione della UART sul chip (clock a 22,2 MHz: 96 cicli per bit).
+// A 230400 baud i 16 potenziali da 32 bit dell'sEMG (64 byte) escono in circa 2,8 ms.
+// La ricezione non dipende da questo valore (87 cicli per bit, vedi accelerator_top.v).
+`define UART_TX_BAUD 230400
+
 // ---------------------------------------------------------------------------------
 // Funzioni incluse nell'hardware
 // ---------------------------------------------------------------------------------

@@ -133,7 +133,7 @@ module servant_tb;
         parameter TX_BAUD  = 2020202;      // 22.2 MHz / 11 cicli per bit
 `else
         parameter BIT_TIME = 87 * 45;
-        parameter TX_BAUD  = 115200;
+        parameter TX_BAUD  = `UART_TX_BAUD;   // baud di trasmissione del chip (rtl/define.v)
 `endif
  
 	// UART 8N1 - start(0), 8 data bit (LSB first), stop(1)
@@ -261,14 +261,15 @@ end
 		                                         
 	*/
 
-	reg signed [25:0] prediction_snn;
-	reg signed [25:0] target_prediction_snn;
+	reg signed [31:0] prediction_snn;
+	reg signed [31:0] target_prediction_snn;
 	integer ll = 0;
 	integer errors_snn_inference = 0; integer n;
 	integer dummy;
 
-	wire signed [15:0] p1;
-	wire signed [15:0] p2;
+	// potenziali dei primi due neuroni di uscita, alla precisione dell'hardware (rtl/define.v)
+	wire signed [`POTENTIAL_WIDTH-1:0] p1;
+	wire signed [`POTENTIAL_WIDTH-1:0] p2;
 	wire valid_snn;
 	wire [31:0] N4;
 	
@@ -319,6 +320,74 @@ end
 	assign p2[2]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[2]  ;
 	assign p2[1]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[1]  ;
 	assign p2[0]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[0]  ;	
+
+	// bit oltre il 15: presenti nella netlist solo se la precisione del potenziale li comprende
+	generate
+	if (`POTENTIAL_WIDTH > 16) begin : p_bit16
+		assign p1[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[16] ;
+		assign p2[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[16] ;
+	end
+	if (`POTENTIAL_WIDTH > 17) begin : p_bit17
+		assign p1[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[17] ;
+		assign p2[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[17] ;
+	end
+	if (`POTENTIAL_WIDTH > 18) begin : p_bit18
+		assign p1[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[18] ;
+		assign p2[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[18] ;
+	end
+	if (`POTENTIAL_WIDTH > 19) begin : p_bit19
+		assign p1[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[19] ;
+		assign p2[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[19] ;
+	end
+	if (`POTENTIAL_WIDTH > 20) begin : p_bit20
+		assign p1[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[20] ;
+		assign p2[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[20] ;
+	end
+	if (`POTENTIAL_WIDTH > 21) begin : p_bit21
+		assign p1[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[21] ;
+		assign p2[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[21] ;
+	end
+	if (`POTENTIAL_WIDTH > 22) begin : p_bit22
+		assign p1[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[22] ;
+		assign p2[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[22] ;
+	end
+	if (`POTENTIAL_WIDTH > 23) begin : p_bit23
+		assign p1[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[23] ;
+		assign p2[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[23] ;
+	end
+	if (`POTENTIAL_WIDTH > 24) begin : p_bit24
+		assign p1[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[24] ;
+		assign p2[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[24] ;
+	end
+	if (`POTENTIAL_WIDTH > 25) begin : p_bit25
+		assign p1[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[25] ;
+		assign p2[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[25] ;
+	end
+	if (`POTENTIAL_WIDTH > 26) begin : p_bit26
+		assign p1[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[26] ;
+		assign p2[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[26] ;
+	end
+	if (`POTENTIAL_WIDTH > 27) begin : p_bit27
+		assign p1[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[27] ;
+		assign p2[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[27] ;
+	end
+	if (`POTENTIAL_WIDTH > 28) begin : p_bit28
+		assign p1[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[28] ;
+		assign p2[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[28] ;
+	end
+	if (`POTENTIAL_WIDTH > 29) begin : p_bit29
+		assign p1[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[29] ;
+		assign p2[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[29] ;
+	end
+	if (`POTENTIAL_WIDTH > 30) begin : p_bit30
+		assign p1[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[30] ;
+		assign p2[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[30] ;
+	end
+	if (`POTENTIAL_WIDTH > 31) begin : p_bit31
+		assign p1[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[31] ;
+		assign p2[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[31] ;
+	end
+	endgenerate
 
 `endif
 

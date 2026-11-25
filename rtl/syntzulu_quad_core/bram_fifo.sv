@@ -61,29 +61,26 @@ always @(posedge clk)
 		    else
 		        wr_cnt <= 0;
 
-//ihp_dualport_256x48_dualmem
-ihp_fake_dualport
-//ihp_fake_dualport_little
-#(
-  .RAM_WIDTH(DATA_WIDTH),          // Specify RAM data width
-  .RAM_DEPTH(DEPTH),               // Specify RAM depth (number of entries)
-  .RAM_PERFORMANCE("LOW_LATENCY"), // Select "HIGH_PERFORMANCE" or "LOW_LATENCY" 
-  .INIT_FILE("")                   // Specify name/location of RAM initialization file if using one (leave blank if not)
-  )
-fifo_ram
+// Stato dei neuroni nella macro dual port 256x32: scrittura sulla porta A, lettura sulla
+// porta B. Il dato e' salvato su 32 bit con estensione di segno; se ne usano DATA_WIDTH
+// (<= 32). DEPTH deve essere <= 256.
+wire signed [DATA_WIDTH-1:0] di_s;
+wire signed [31:0] di_32;
+wire [31:0] do_32;
+assign di_s  = DI;
+assign di_32 = di_s;
+assign DO    = do_32[DATA_WIDTH-1:0];
+
+ihp_dualport_256x32 fifo_ram
  (
-  .addra(wr_cnt),                  // Port A address bus, driven by axi bus
-  .addrb(rd_cnt),                  // Port B address bus, it goes in the accumulator
-  .dina(DI),                       // Port A RAM input data, driven by axi bus
-  .clk(clk),                       // Clock
-  .wea(wren),                      // Port A write enable
-  .ena(wren),                      // Port A RAM Enable, for additional power savings, disable port when not in use
-  .enb(rden),                      // Port B RAM Enable, for additional power savings, disable port when not in use
-  .rst(rst),                       // Port A and B output reset (does not affect memory contents)
-  .regceb(1'b1),                   // Port B output register enable
-  
-  .doutb(DO)              // Port B RAM output data
-    );
+  .clk(clk),
+  .addra(wr_cnt),
+  .dina(di_32),
+  .wea(wren),
+  .addrb(rd_cnt),
+  .enb(rden),
+  .doutb(do_32)
+ );
 
 
 ////////////////////////////

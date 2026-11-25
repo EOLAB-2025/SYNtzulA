@@ -10,7 +10,7 @@ module service_ihp #(
 	parameter NEURON_3 = `NEURON_3,
 	parameter NEURON_4 = `NEURON_4,
 
-	parameter WIDTH = 16,
+	parameter WIDTH = `POTENTIAL_WIDTH,   // bit del potenziale di membrana
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
 
@@ -163,7 +163,7 @@ module service_ihp #(
 // 																								  //
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	accelerator_top
+	accelerator_top #(.POTENTIAL_WIDTH(WIDTH))
 	acc_top(
 	
 	.wb_clk(wb_clk),
@@ -298,6 +298,7 @@ module service_ihp #(
     // dimensioni della rete da rtl/define.v;
     // decay e soglie arrivano solo dai registri, scritti dal firmware
     Syntzulu #(
+	.WIDTH(WIDTH),
 	.INPUT_SPIKE_1(INPUT_SPIKE_1),
 	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4)
     )

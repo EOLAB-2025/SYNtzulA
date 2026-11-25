@@ -33,6 +33,10 @@ static void irq_entry(void);
 
 // Load SNN weight or sample (blocking)
 static void load_data(uint32_t spi_addr, uint32_t snn_addr, uint32_t spi_read_size);
+static void send_potentials(uint32_t n);
+
+// byte mandati sulla UART per ogni potenziale (2 o 4): impostato in main dal registro POTENTIAL_WIDTH
+volatile uint32_t potential_bytes = 2;
 inline static void uart_send(uint32_t data);
 
 // indirizzo in flash del prossimo campione e posizione del campione nel passo della rete
@@ -47,6 +51,9 @@ int main(void) {
 	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
 	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
 	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
+
+	// byte per potenziale sulla UART, dalla precisione dell'hardware
+	potential_bytes = (DEV_READ(POTENTIAL_WIDTH_ADDR) > 16) ? 4 : 2;
 
 	// topologia della rete: neuroni per layer e numero di layer
 	DEV_WRITE(NEURON_1_ADDR, NEURON_1);
@@ -157,13 +164,8 @@ static void irq_entry(void)  {
 		// controllo: al risveglio l'inferenza e' gia' pronta e il ciclo esce subito
 		while(DEV_READ(VALID_INFERENCE) == 0);
 
-		// la rete ha due uscite: stanno nella prima parola dell'output buffer,
-		// 16 bit ciascuna, e vanno sulla UART come 4 byte (alto e basso di ognuna)
-		int volatile potential = DEV_READ(V_INFERENCE);
-		uart_send(potential>>8);
-		uart_send(potential);
-		uart_send(potential>>24);
-		uart_send(potential>>16);
+		// la rete ha due uscite: i potenziali dei neuroni 0 e 1 dell'ultimo layer
+		send_potentials(2);
 
 		DEV_WRITE(VALID_INFERENCE_RST,1);
 		DEV_WRITE(VALID_INFERENCE_RST,0);
@@ -192,6 +194,24 @@ static void irq_entry(void)  {
 	// interrupt riaccende il clock generale
 	DEV_WRITE(CLOCK_GATING, GATE_SERV);
 	DEV_WRITE(CLOCK_GATING, GATE_GENERAL);
+}
+
+// Manda sulla UART i potenziali dei primi n neuroni del layer di uscita, ognuno dal byte
+// piu' significativo. Ogni lettura di V_INFERENCE + 4*k restituisce il potenziale del
+// neurone k esteso in segno a 32 bit. I byte per valore dipendono dalla precisione
+// dell'hardware (POTENTIAL_WIDTH in rtl/define.v): 2 fino a 16 bit, 4 oltre.
+static void send_potentials(uint32_t n) {
+	uint32_t k;
+	int volatile potential;
+	for (k = 0; k < n; k = k + 1) {
+		potential = DEV_READ(V_INFERENCE + (k << 2));
+		if (potential_bytes == 4) {
+			uart_send(potential>>24);
+			uart_send(potential>>16);
+		}
+		uart_send(potential>>8);
+		uart_send(potential);
+	}
 }
 
 static void load_data(uint32_t spi_addr, uint32_t snn_addr, uint32_t spi_read_size) {

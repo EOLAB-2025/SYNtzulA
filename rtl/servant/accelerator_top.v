@@ -5,6 +5,7 @@ module accelerator_top #(
 	parameter CHANNELS = 16,
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
+	parameter POTENTIAL_WIDTH = 32,
 	parameter DOUBLE_CLOCK = 0,
 	parameter UART_QUEUE = 16
 )
@@ -61,7 +62,7 @@ module accelerator_top #(
 	output wire o_encoding_bypass,
 	output wire o_encoding_sel,
 	output wire [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
-	output wire [15:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
+	output wire [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 	output wire [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
@@ -184,7 +185,8 @@ module accelerator_top #(
 	.WEIGHT_DEPTH_34(WEIGHT_DEPTH_34),
 	.CHANNELS       (CHANNELS),
 	.MAX_NEURONS	(MAX_NEURONS),
-	.MAX_SYNAPSES   (MAX_SYNAPSES)
+	.MAX_SYNAPSES   (MAX_SYNAPSES),
+	.POTENTIAL_WIDTH(POTENTIAL_WIDTH)
     )
     aif(
 	.i_wb_clk       (wb_clk),
@@ -344,7 +346,8 @@ module accelerator_top #(
 `endif
 
 //////// UART ///////	
-	// Velocita' della UART. Valori del chip: trasmissione a 115200 baud, ricezione a 87 cicli per bit.
+	// Velocita' della UART. Valori del chip: trasmissione a `UART_TX_BAUD (rtl/define.v), ricezione
+	// a 87 cicli per bit.
 	// Con FAST_UART (solo simulazione, passato dal Makefile) entrambe vanno a 11 cicli per bit,
 	// cioe' circa 2 Mbaud con il clock a 22 MHz: il caricamento del firmware e l'invio dei
 	// risultati durano molto meno. Il testbench usa lo stesso define per i suoi tempi.
@@ -352,7 +355,7 @@ module accelerator_top #(
 	localparam UART_TX_BAUD = 2020202;      // 22222222 / 11: esattamente 11 cicli per bit
 	localparam UART_RX_CLKS_PER_BIT = 11;
 `else
-	localparam UART_TX_BAUD = 115200;
+	localparam UART_TX_BAUD = `UART_TX_BAUD;
 	localparam UART_RX_CLKS_PER_BIT = 87;
 `endif
 	

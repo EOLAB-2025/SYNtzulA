@@ -204,8 +204,12 @@ encoding_slot_i
     // che portera' a un'inferenza, e si spegne a uscite pronte. In spike detection snn_wake
     // limita l'accensione all'ultimo campione della finestra di binning: nei campioni
     // precedenti lavora solo l'encoding.
-    fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid && snn_wake, valid_potential, gate_snn);    
-    OPENROAD_CLKGATE gating_snn     (clk, gate_snn, clk_snn);   
+    // snn_clk_en: durante l'ultimo layer la rete fa saltare al proprio clock un ciclo su due,
+    // per scrivere l'output buffer in due colpi (vedi snn_lp.sv). Lo spegnimento aspetta il
+    // ciclo in cui il clock passa, cosi' la rete riceve il fronte che chiude l'inferenza.
+    wire snn_clk_en;
+    fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid && snn_wake, valid_potential && snn_clk_en, gate_snn);    
+    OPENROAD_CLKGATE gating_snn     (clk, gate_snn && snn_clk_en, clk_snn);   
     
     assign clk_enc = clk;
     
@@ -318,6 +322,7 @@ wire valid_spike;
 	.output_buffer_out(output_buffer_out),
 	
 	.output_buffer_wr_en_debug(output_buffer_wr_en_debug),
+	.snn_clk_en(snn_clk_en),
 	.p1(p1),
 	.p2(p2),
 	

@@ -70,7 +70,14 @@ wire spike_s;
     
 //integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Current_i (clk, rst, en, 1'b0, current_decay,synaptic_current_ext,threshold,current_ready,current_spike, current);   
 //integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, current_ready, 1'b1, voltage_decay,current,threshold,voltage_ready,spike_s,voltage);   
-integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,synaptic_current,threshold,voltage_ready,spike_s,voltage `ifdef CONFIGURABILITY , clear_counter `endif);   
+// la corrente sinaptica (con segno) va portata alla larghezza del potenziale:
+// estensione di segno se WIDTH e' maggiore, troncamento altrimenti
+wire signed [2*(WEIGHT+1)-1:0] synaptic_current_s;
+wire signed [WIDTH-1:0] stimolo;
+assign synaptic_current_s = synaptic_current;
+assign stimolo = synaptic_current_s;
+
+integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,stimolo,threshold,voltage_ready,spike_s,voltage `ifdef CONFIGURABILITY , clear_counter `endif);   
 s2p #(2) s2p_i (clk, rst, voltage_ready, spike_s, spike_p, valid, active_group);    
    
 ////////////////////////////

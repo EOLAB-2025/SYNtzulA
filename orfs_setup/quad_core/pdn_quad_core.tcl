@@ -118,6 +118,7 @@ add_pdn_stripe -grid {core_grid} -layer {Metal1} -width {0.44} -offset {0} \
 # SRAMS
 sram_power "grid_256x64" "RM_IHPSG13_1P_256x64_c2_bm_bist"          
 sram_power "grid_256x48" "RM_IHPSG13_1P_256x48_c2_bm_bist"              
+sram_power "grid_2p_256x32" "RM_IHPSG13_2P_256x32_c2_bm_bist"              
 sram_power "grid_wmem"   "RM_IHPSG13_1P_2048x64_c2_bm_bist"
 sram_power "grid_ram"    "RM_IHPSG13_1P_1024x64_c2_bm_bist"  
 

@@ -16,7 +16,8 @@
 #define THRESHOLD_1 19
 #define THRESHOLD_2 17
 #define THRESHOLD_3 11
-#define THRESHOLD_4 32767
+// layer di uscita: soglia irraggiungibile (l'hardware la satura alla precisione del potenziale)
+#define THRESHOLD_4 0x7FFFFFFF
 
 #define WEIGHT_1_ADDR 1048576
 #define WEIGHT_2_ADDR WEIGHT_1_ADDR+WEIGHT_DEPTH

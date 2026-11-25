@@ -42,6 +42,10 @@ inline static void uart_send(uint32_t data);
 static void read_sample_mem();
 // send inference 
 static void send_inference();
+static void send_potentials(uint32_t n);
+
+// byte mandati sulla UART per ogni potenziale (2 o 4): impostato in main dal registro POTENTIAL_WIDTH
+volatile uint32_t potential_bytes = 2;
 
 // sample address
 volatile uint32_t sample_addr = 0;
@@ -54,6 +58,9 @@ int main(void) {
 	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
 	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
 	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
+
+	// byte per potenziale sulla UART, dalla precisione dell'hardware
+	potential_bytes = (DEV_READ(POTENTIAL_WIDTH_ADDR) > 16) ? 4 : 2;
 
 	// topologia della rete: neuroni per layer e numero di layer
 	DEV_WRITE(NEURON_1_ADDR, NEURON_1);
@@ -133,15 +140,8 @@ static void irq_entry(void)  {
 	while(DEV_READ(VALID_INFERENCE) == 0); 
 
 	// tx inference via uart
-	int volatile potential;
-	int i;		
-	for(i=0;i<8*4;i=i+4) {
-			potential = DEV_READ(V_INFERENCE+i); 
-			uart_send(potential>>8);			
-			uart_send(potential);			
-			uart_send(potential>>24);			
-			uart_send(potential>>16);		
-	}
+	// i potenziali dell'ultimo layer (NEURON_4 neuroni)
+	send_potentials(NEURON_4);
 	DEV_WRITE(VALID_INFERENCE_RST, 1);		
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
 
@@ -150,6 +150,24 @@ static void irq_entry(void)  {
 	DEV_WRITE(CLOCK_GATING, GATE_SERV);
 	DEV_WRITE(CLOCK_GATING, GATE_GENERAL);
    	
+}
+
+// Manda sulla UART i potenziali dei primi n neuroni del layer di uscita, ognuno dal byte
+// piu' significativo. Ogni lettura di V_INFERENCE + 4*k restituisce il potenziale del
+// neurone k esteso in segno a 32 bit. I byte per valore dipendono dalla precisione
+// dell'hardware (POTENTIAL_WIDTH in rtl/define.v): 2 fino a 16 bit, 4 oltre.
+static void send_potentials(uint32_t n) {
+	uint32_t k;
+	int volatile potential;
+	for (k = 0; k < n; k = k + 1) {
+		potential = DEV_READ(V_INFERENCE + (k << 2));
+		if (potential_bytes == 4) {
+			uart_send(potential>>24);
+			uart_send(potential>>16);
+		}
+		uart_send(potential>>8);
+		uart_send(potential);
+	}
 }
 
 static void load_data(uint32_t spi_addr, uint32_t snn_addr, uint32_t spi_read_size) {
@@ -200,15 +218,8 @@ static void send_inference() {
 	// spegne il processore fino a inferenza pronta (vedi irq_entry)
 	DEV_WRITE(CLOCK_GATING, GATE_CPU);
 	while(DEV_READ(VALID_INFERENCE) == 0);
-	int volatile potential;
-	int i;		
-	for(i=0;i<8*4;i=i+4) {
-			potential = DEV_READ(V_INFERENCE+i); 
-			uart_send(potential>>8);			
-			uart_send(potential);			
-			uart_send(potential>>24);			
-			uart_send(potential>>16);		
-		}
+	// i potenziali dell'ultimo layer (NEURON_4 neuroni)
+	send_potentials(NEURON_4);
 	DEV_WRITE(VALID_INFERENCE_RST,1);		
 	DEV_WRITE(VALID_INFERENCE_RST,0);
 }

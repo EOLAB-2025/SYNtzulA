@@ -111,13 +111,17 @@ module snn_lp
 	output [31:0] output_buffer_out,
 
 
+	// 0 = il clock della rete salta questo ciclo (vedi "Scrittura dell'output buffer")
+	output snn_clk_en,
+
 	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
 
 	input enb_debug
     );
     
-    assign output_buffer_wr_en_debug = output_buffer_wr_en;
+    // un solo ciclo di clk per gruppo di neuroni scritto (il secondo dei due)
+    assign output_buffer_wr_en_debug = output_buffer_wr_en && wr_phase;
     assign p1 = voltage_1;
     assign p2 = voltage_2;
 
@@ -694,19 +698,62 @@ assign weight_rd_addr = group_base + spike_rd_addr;
 ///////////////////////////////////////////
 
 wire output_buffer_wr_en;
-wire [31:0] output_buffer_din;
 assign output_buffer_wr_en = integrated_neuron && last_layer;
-assign output_buffer_din = {voltage_2,voltage_1};
+
+///////////////////////////////////////////////////////////////////////
+// Scrittura dell'output buffer in due colpi di clock.
+//
+// Con potenziali fino a 32 bit i neuroni integrati insieme non stanno in una sola parola
+// dell'output buffer. Invece di allargare la memoria, durante l'ultimo layer il clock
+// della rete va a meta' frequenza (snn_clk_en, usato dal clock gate in Syntzulu.sv):
+// ogni stato della rete dura due cicli di clk, e l'output buffer, che e' sul clock non
+// rallentato, scrive una parola nel primo ciclo (wr_phase = 0) e una nel secondo
+// (wr_phase = 1). La logica della rete non cambia: vede solo un clock piu' lento.
+//
+//   layer_busy : dall'inizio della lettura dei pesi di un layer alla sua fine
+//   slow       : ultimo layer in elaborazione
+// Il clock rallenta solo a layer in corso, cosi' gli spike in ingresso (un ciclo di clk
+// ciascuno) non vengono mai persi, nemmeno con una rete di un solo layer.
+///////////////////////////////////////////////////////////////////////
+reg layer_busy;
+always @(posedge clk)
+    if (rst)
+        layer_busy <= 0;
+    else if (stream_out_1 | stream_out_2)
+        layer_busy <= 1;
+    else if (layer_integrated)
+        layer_busy <= 0;
+
+wire slow;
+assign slow = last_layer && layer_busy;
+
+reg wr_phase;
+always @(posedge clk_output_buffer)
+    if (rst || !slow)
+        wr_phase <= 0;
+    else
+        wr_phase <= ~wr_phase;
+
+assign snn_clk_en = !slow || wr_phase;
+
+// Un potenziale per parola, esteso in segno a 32 bit: il neurone 0 della coppia nel primo
+// ciclo, il neurone 1 nel secondo. L'indirizzo e' l'indice del neurone, sia in scrittura
+// sia in lettura (output_buffer_addr): ogni lettura restituisce un potenziale.
+wire signed [31:0] voltage_1_32, voltage_2_32;
+assign voltage_1_32 = voltage_1;
+assign voltage_2_32 = voltage_2;
+wire [31:0] output_buffer_din;
+assign output_buffer_din = wr_phase ? voltage_2_32 : voltage_1_32;
 
 ihp_single_port_256x48 #(
-  .RAM_WIDTH(2*WIDTH),            
-  .RAM_DEPTH(MAX_NEURONS/2),             
+  .RAM_WIDTH(32),            
+  .RAM_DEPTH(MAX_NEURONS),             
   .RAM_PERFORMANCE("LOW_LATENCY"), 
   .INIT_FILE("")          
 )
 	output_buffer
 (
-  .addra(integrated_neurons_cnt),   //  
+  .addra({integrated_neurons_cnt, wr_phase}),
   .addrb(output_buffer_addr),  
   .dina(output_buffer_din),   
   .clk(clk_output_buffer),      

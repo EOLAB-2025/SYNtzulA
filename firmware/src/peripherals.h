@@ -36,6 +36,8 @@
 #define NEURON_7_ADDR   	(0x40770000)
 #define NEURON_8_ADDR   	(0x40780000)
 #define LAYERS_ADDR   		(0x40790000)
+// sola lettura: bit di precisione del potenziale di membrana (POTENTIAL_WIDTH in rtl/define.v)
+#define POTENTIAL_WIDTH_ADDR	(0x407A0000)
 // decay e soglia dei neuroni, uno per layer
 #define VOLTAGE_DECAY_1_ADDR	(0x40900000)
 #define VOLTAGE_DECAY_2_ADDR	(0x40910000)
