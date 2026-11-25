@@ -26,7 +26,7 @@ assign REN = enb ;
 wire [7:0] ADDR;
 assign ADDR = WEN ? addra : addrb;
 
-wire [47:0] ram_data_b;
+wire [63:0] ram_data_b;   // tutti i 64 bit della macro (era 48: i bit alti andavano persi in lettura)
 
 `ifdef SIM
 RM_IHPSG13_1P_256x64_c2_bm_bist #(.INIT_FILE(INIT_FILE)) single_port(
