@@ -1,10 +1,6 @@
 `default_nettype none
 
-`ifdef SIM
-	`include `CONFIG_PATH
-`else
-	`include "/home/luca/SYNtzulu_ihp/rtl/config/emg/config.txt"
-`endif
+// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
 
 module service_ihp #(
 	parameter SIM = 1,
@@ -23,30 +19,18 @@ module service_ihp #(
 	parameter INPUT_SPIKE_1 = `INPUT_SPIKE_1, 
 	parameter NEURON_1 = `NEURON_1,  
 	parameter WEIGHTS_FILE_1 = "weights_1.txt",
-	parameter [13:0] current_decay_1 = `CURRENT_DECAY_1,
-	parameter [13:0] voltage_decay_1 = `VOLTAGE_DECAY_1,
-	parameter [WIDTH-1:0] threshold_1 = `THRESHOLD_1,
 
 	parameter INPUT_SPIKE_2 = NEURON_1,
 	parameter NEURON_2 = `NEURON_2,
 	parameter WEIGHTS_FILE_2 = "weights_2.txt",
-	parameter [13:0] current_decay_2 = `CURRENT_DECAY_2,
-	parameter [13:0] voltage_decay_2 = `VOLTAGE_DECAY_2,
-	parameter [WIDTH-1:0] threshold_2 = `THRESHOLD_2,
 
 	parameter INPUT_SPIKE_3 = NEURON_2, 
 	parameter NEURON_3 = `NEURON_3,  
 	parameter WEIGHTS_FILE_3 = "weights_3.txt",
-	parameter [13:0] current_decay_3 = `CURRENT_DECAY_3,
-	parameter [13:0] voltage_decay_3 = `VOLTAGE_DECAY_3,
-	parameter [WIDTH-1:0] threshold_3 = `THRESHOLD_3,
 
 	parameter INPUT_SPIKE_4 = NEURON_3,
 	parameter NEURON_4 = `NEURON_4,
 	parameter WEIGHTS_FILE_4 = "weights_4.txt",
-	parameter [13:0] current_decay_4 = `CURRENT_DECAY_4,
-	parameter [13:0] voltage_decay_4 = `VOLTAGE_DECAY_4,
-	parameter [WIDTH-1:0] threshold_4 = `THRESHOLD_4,
 
 	parameter DOUBLE_CLOCK = 0, // if DOUBLE_CLOCK = 0 clk is generated from HFOSC, allowed freq are 48,24,12,6
 	parameter pClockFrequency = 24_000_000/(DOUBLE_CLOCK+1),
@@ -340,13 +324,11 @@ module service_ihp #(
 // 																					 //
 ///////////////////////////////////////////////////////////////////////////////////////
 
-    // dimensioni della rete dal file di configurazione dell'applicazione (rtl/config/<app>/config.txt);
-    // decay e soglie arrivano dai registri (valore di reset: lo stesso file di configurazione)
+    // dimensioni della rete da rtl/define.v;
+    // decay e soglie arrivano solo dai registri, scritti dal firmware
     Syntzulu #(
 	.INPUT_SPIKE_1(INPUT_SPIKE_1),
-	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4),
-	.current_decay_1(current_decay_1), .current_decay_2(current_decay_2),
-	.current_decay_3(current_decay_3), .current_decay_4(current_decay_4)
+	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4)
     )
      
     mosquito

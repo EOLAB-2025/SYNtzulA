@@ -19,7 +19,8 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-`include "/home/luca/SYNtzulu_ihp/rtl/define.v"
+// rtl/define.v non viene incluso qui: e' il primo file della lista, sia in simulazione
+// (Makefile) sia in sintesi (VERILOG_FILES nei config di orfs_setup)
 
 
 module Syntzulu

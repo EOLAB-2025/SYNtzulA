@@ -2,11 +2,7 @@
 
 `define OPENROAD_CLKGATE
 
-`ifdef SIM
-	`include `CONFIG_PATH
-`else
-	`include "/home/luca/SYNtzulu_ihp/rtl/config/emg/config.txt"
-`endif
+// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
 
 module service_ihp_chip
 (

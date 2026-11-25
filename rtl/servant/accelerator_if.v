@@ -1,10 +1,6 @@
 `default_nettype none
 
-`ifdef SIM
-	`include `CONFIG_PATH
-`else
-	`include "/home/luca/SYNtzulu_ihp/rtl/config/emg/config.txt"
-`endif
+// i parametri della rete (`DW, `INPUT_SPIKE_1, `NEURON_x, ...) sono in rtl/define.v
 
 module accelerator_if #(
 	parameter WEIGHT_DEPTH_12 = 8192,
@@ -299,14 +295,15 @@ module accelerator_if #(
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
 			snn_input_channels  <= `INPUT_SPIKE_1;
-			o_voltage_decay_1 <= `VOLTAGE_DECAY_1;
-			o_threshold_1     <= `THRESHOLD_1;
-			o_voltage_decay_2 <= `VOLTAGE_DECAY_2;
-			o_threshold_2     <= `THRESHOLD_2;
-			o_voltage_decay_3 <= `VOLTAGE_DECAY_3;
-			o_threshold_3     <= `THRESHOLD_3;
-			o_voltage_decay_4 <= `VOLTAGE_DECAY_4;
-			o_threshold_4     <= `THRESHOLD_4;
+			// decay e soglie: nessun valore nel config, li scrive il firmware prima della prima inferenza
+			o_voltage_decay_1 <= 14'd0;
+			o_threshold_1     <= 16'd0;
+			o_voltage_decay_2 <= 14'd0;
+			o_threshold_2     <= 16'd0;
+			o_voltage_decay_3 <= 14'd0;
+			o_threshold_3     <= 16'd0;
+			o_voltage_decay_4 <= 14'd0;
+			o_threshold_4     <= 16'd0;
 			`ifdef CONFIGURABILITY
 			neuron_1 <= `NEURON_1;
 			neuron_2 <= `NEURON_2;
@@ -446,7 +443,7 @@ module accelerator_if #(
 			///////////////////////////////////////////////////////////////////////
 			
 			//////// SNN SETTINGS ///////
-			// Topologia della rete. Valori di reset: la rete del file di configurazione.
+			// Topologia della rete. Valori di reset: la rete definita in rtl/define.v.
 			// Massimi: MAX_SYNAPSES ingressi, MAX_NEURONS neuroni per layer, 4 layer.
 			8'h07: begin			
 				case (i_wb_adr[19:16])
@@ -508,7 +505,7 @@ module accelerator_if #(
 			`endif
 			
 			//////// NEURON SETTINGS ///////
-			// Decay e soglia di ogni layer. Valori di reset: il file di configurazione.
+			// Decay e soglia di ogni layer. Valori di reset: zero, vanno scritti dal firmware.
 			//   decay  : moltiplicatore a 14 bit, V = (V * decay) >> 12 + ingresso   (4096 = nessun decadimento)
 			//   soglia : 16 bit; il layer di uscita va impostato a 32767 per non generare spike
 			8'h09: begin
