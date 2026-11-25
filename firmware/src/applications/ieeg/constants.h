@@ -1,20 +1,23 @@
 #define WEIGHT_DEPTH 8192
-#define CHANNELS 48
+#define CHANNELS 128
 #define SAMPLES_PER_STEP 10
 #define ENCODING_TYPE 1
-#define TIME 50
+// un interrupt del timer per campione: i campioni arrivano a 1 kHz, quindi la rete fa
+// un'inferenza ogni SAMPLES_PER_STEP periodi (10 ms).
+// periodo = (TIME+2) colpi del clock lento (10 kHz): TIME 8 -> 10 colpi -> 1 ms
+#define TIME 8
 #define LAYERS 4
-#define INPUT_CHANNELS 48
+#define INPUT_CHANNELS 128
 #define NEURON_1 32
-#define NEURON_2 96
-#define NEURON_3 48
+#define NEURON_2 64
+#define NEURON_3 32
 #define NEURON_4 16
 
 // decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer
-#define VOLTAGE_DECAY_1 (4096-226)
-#define VOLTAGE_DECAY_2 (4096-224)
-#define VOLTAGE_DECAY_3 (4096-228)
-#define VOLTAGE_DECAY_4 (4096-257)
+#define VOLTAGE_DECAY_1 (4096-232)
+#define VOLTAGE_DECAY_2 (4096-245)
+#define VOLTAGE_DECAY_3 (4096-230)
+#define VOLTAGE_DECAY_4 (4096-293)
 #define THRESHOLD_1 51
 #define THRESHOLD_2 51
 #define THRESHOLD_3 51
