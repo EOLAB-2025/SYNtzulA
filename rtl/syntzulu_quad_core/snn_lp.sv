@@ -828,7 +828,11 @@ always @(posedge clk_output_buffer)
     else
         wr_phase <= ~wr_phase;
 
-assign snn_clk_en = !slow || wr_phase;
+// rst forza il clock acceso: layer_busy e il contatore dei layer sono azzerati dal reset
+// sincrono sul clock della rete, quindi quel clock non puo' dipendere da loro mentre il reset
+// e' attivo. Senza, se all'accensione valgono slow = 1 il clock resta fermo per tutto il
+// reset e la rete non viene mai inizializzata (in simulazione su netlist: clk_snn resta a x).
+assign snn_clk_en = rst || !slow || wr_phase;
 
 // Due potenziali per parola, estesi in segno a 32 bit: i neuroni 0-1 del gruppo nel primo
 // ciclo, i neuroni 2-3 nel secondo. In lettura output_buffer_addr e' l'indice del neurone
