@@ -29,16 +29,22 @@ module integrator_and_fifo #(parameter DEPTH = 256, parameter WIDTH = 25)
     
     output valid,
     output spike,
-    output [WIDTH-1:0] output_new
+    output [WIDTH-1:0] output_new,
+    // lettura del potenziale dal processore (vedi bram_fifo)
+    input clk_rd, ext_ren,
+    input [7:0] ext_addr,
+    input mark_base,
+    output [WIDTH-1:0] mem_out
 	`ifdef CONFIGURABILITY
 		,input clear_counter
 	`endif
     );
     
     wire [WIDTH-1:0] output_old;
+    assign mem_out = output_old;
     
     // FIFO
-    bram_fifo #( .DATA_WIDTH(WIDTH), .DEPTH(DEPTH) ) fifo_i (.clk(clk),.rst(rst),.DI(output_new),.rden(en),.wren(valid),.DO(output_old) `ifdef CONFIGURABILITY , .clear_counter(clear_counter) `endif); 
+    bram_fifo #( .DATA_WIDTH(WIDTH), .DEPTH(DEPTH) ) fifo_i (.clk(clk),.rst(rst),.DI(output_new),.rden(en),.wren(valid),.DO(output_old),.clk_rd(clk_rd),.ext_ren(ext_ren),.ext_addr(ext_addr),.mark_base(mark_base) `ifdef CONFIGURABILITY , .clear_counter(clear_counter) `endif); 
     // wait fifo output
     reg en_d;
     reg [WIDTH-1:0] stimolo_d;

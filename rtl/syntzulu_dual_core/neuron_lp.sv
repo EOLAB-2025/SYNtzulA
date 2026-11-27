@@ -38,7 +38,12 @@ module neuron_lp#(parameter DEPTH = 256, parameter WIDTH = 25, parameter WEIGHT 
     output [1:0] spike_p,
     output active_group,
     output voltage_ready,
-    output [WIDTH-1:0] voltage
+    output [WIDTH-1:0] voltage,
+    // lettura del potenziale dal processore (vedi bram_fifo)
+    input clk_pot_rd, pot_ren,
+    input [7:0] pot_addr,
+    input pot_mark,
+    output [WIDTH-1:0] pot_out
     );
 
 wire [13:0] voltage_decay;
@@ -77,7 +82,7 @@ wire signed [WIDTH-1:0] stimolo;
 assign synaptic_current_s = synaptic_current;
 assign stimolo = synaptic_current_s;
 
-integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,stimolo,threshold,voltage_ready,spike_s,voltage `ifdef CONFIGURABILITY , clear_counter `endif);   
+integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,stimolo,threshold,voltage_ready,spike_s,voltage, clk_pot_rd, pot_ren, pot_addr, pot_mark, pot_out `ifdef CONFIGURABILITY , clear_counter `endif);   
 s2p #(2) s2p_i (clk, rst, voltage_ready, spike_s, spike_p, valid, active_group);    
    
 ////////////////////////////

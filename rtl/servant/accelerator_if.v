@@ -88,13 +88,12 @@ module accelerator_if #(
 
 	// gate clocks
 	output reg gate_spi, gate_snn, gate_enc, gate_serv, 
-	output wire gate_general, 
-	input wire timer_irq,
-	// clock gating del solo processore: 1 = clock del processore fermo (vedi "CPU SLEEP")
-	output reg cpu_sleep,
-	// impulso di un ciclo al risveglio dal timer (inizio del periodo): accende il clock
-	// dell'encoding insieme al processore (vedi gating_enc in Syntzulu.sv)
-	output wire timer_wake,
+	// verso clock_gating.v (vedi "Richieste di clock gating")
+	output wire general_off_req,
+	input  wire general_woke,
+	output wire cpu_sleep_req,
+	output wire enc_on_req,
+	output wire inference_ready,
 	
 	output enable_next_debug,
 	
@@ -140,49 +139,23 @@ module accelerator_if #(
 	initial o_uart_hp = 0;
 	initial o_uart_data = 0;
 */
-	assign gate_general = ~(gate_serv & gate_general_int);
 
 	///////////////////////////////////////////////////////////////////////
-	// CPU SLEEP: clock gating del solo processore
-	//
-	// Il firmware scrive il bit 5 (GATE_CPU) del registro di clock gating: il clock
-	// del processore si ferma, mentre questo modulo, SPI, UART, encoding e rete
-	// restano accesi. Il processore riparte quando l'inferenza e' pronta.
-	//
-	//   - risveglio a LIVELLO su snn_valid, che resta alto finche' il firmware non lo
-	//     azzera: se la richiesta arriva a inferenza gia' finita il clock non si ferma,
-	//     quindi il risveglio non si puo' perdere
-	//   - il clock si ferma solo a bus libero (i_wb_cyc = 0): la scrittura della
-	//     richiesta deve essere terminata, altrimenti il processore resterebbe
-	//     congelato con l'accesso aperto e i registri verrebbero riscritti a ogni ciclo.
-	//     A quel punto il processore sta leggendo l'istruzione successiva dalla sua RAM,
-	//     che e' sullo stesso clock e si ferma con lui
-	//   - la richiesta si azzera da sola al risveglio: il firmware non deve toglierla e
-	//     il processore non si riaddormenta quando snn_valid viene azzerato
-	//   - rete di sicurezza: anche un nuovo interrupt del timer (fronte di salita)
-	//     risveglia il processore. Si usa il fronte e non il livello perche'
-	//     l'interrupt resta alto per due colpi del clock lento, piu' della durata di
-	//     un'inferenza
+	// Richieste di clock gating: le regole e i gate sono in clock_gating.v.
+	//   GATE_CPU (bit 5)  ferma il processore; la richiesta parte solo a bus libero
+	//                     (scrittura terminata) e si azzera da sola a inferenza pronta
+	//   GATE_ENC (bit 2)  accende l'encoding: impulso, dura quanto la scrittura
+	//   GATE_SERV (bit 3) poi GATE_GENERAL (bit 4): spegne tutto fino al prossimo timer;
+	//                     la richiesta viene azzerata al risveglio (general_woke)
 	///////////////////////////////////////////////////////////////////////
 	reg snn_valid, snn_valid_rst;	// flag di inferenza pronta e suo azzeramento (logica piu' sotto)
 	reg gate_cpu_req;
-	reg [2:0] timer_irq_sync;
-	wire cpu_wake;
+	reg enc_on_req_r;
 
-	always @(posedge i_wb_clk)
-		if (i_wb_rst)
-			timer_irq_sync <= 3'b000;
-		else
-			timer_irq_sync <= {timer_irq_sync[1:0], timer_irq};
-
-	assign timer_wake = timer_irq_sync[1] & ~timer_irq_sync[2];
-	assign cpu_wake = snn_valid | timer_wake;
-
-	always @(posedge i_wb_clk)
-		if (i_wb_rst || cpu_wake)
-			cpu_sleep <= 1'b0;
-		else if (gate_cpu_req && !i_wb_cyc)
-			cpu_sleep <= 1'b1;
+	assign inference_ready = snn_valid;
+	assign cpu_sleep_req   = gate_cpu_req && !i_wb_cyc;
+	assign enc_on_req      = enc_on_req_r;
+	assign general_off_req = gate_serv & gate_general_int;
 
 	// bram read requires an extra clock cycle (sample mem) or two (spike mem) 
 	// => ack is delayed by 2 c.c if spike mems are accessed, and by 1 c.c. otherwise 
@@ -222,11 +195,8 @@ module accelerator_if #(
 			end
    end
    
-   wire rst_asinc_gate_serv;
-   assign rst_asinc_gate_serv = timer_irq || i_wb_rst;
-	
-	always @(posedge i_wb_clk, posedge rst_asinc_gate_serv)
-		if(rst_asinc_gate_serv)
+	always @(posedge i_wb_clk)
+		if (i_wb_rst || general_woke)
 			gate_serv <= 1'b0;
 		else if(gate_serv_armed) 
 				gate_serv <= 1'b1;
@@ -296,6 +266,7 @@ module accelerator_if #(
 			o_uart_data      <= 0;
 			snn_valid_rst    <= 0;
 			gate_cpu_req     <= 0;
+			gate_general_int <= 0;
 			finish_boot      <= 0;
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
@@ -319,6 +290,7 @@ module accelerator_if #(
 		end
 		
 		gate_serv_armed = 0; // auto reset after 1 c.c.
+		enc_on_req_r <= 1'b0;   // impulso: vale solo durante la scrittura
 		case (i_wb_adr[27:20])
 			//////// SPI ///////
 			8'h00: begin								
@@ -505,6 +477,7 @@ module accelerator_if #(
 							gate_spi <= i_wb_dat[0];
 							gate_snn <= i_wb_dat[1];
 							gate_enc <= i_wb_dat[2];	
+							enc_on_req_r <= i_wb_dat[2];	// GATE_ENC
 							gate_serv_armed = i_wb_dat[3];
 							gate_general_int <= i_wb_dat[4];
 							gate_cpu_req     <= i_wb_dat[5];	// GATE_CPU: vedi "CPU SLEEP"
@@ -604,9 +577,11 @@ module accelerator_if #(
 
 		endcase
 
-		// CPU SLEEP: la richiesta si azzera al risveglio (ha la precedenza sulla scrittura)
-		if (cpu_wake)
+		// le richieste si azzerano al risveglio (precedenza sulla scrittura)
+		if (snn_valid)
 			gate_cpu_req <= 1'b0;
+		if (general_woke)
+			gate_general_int <= 1'b0;
 
 		if (i_ctrl_load1) begin						// load data1
 			data1 <= i_spi_dat;

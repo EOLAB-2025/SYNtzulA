@@ -26,7 +26,14 @@ parameter DATA_WIDTH = 25, DEPTH = 256
 input clk, rst,
 input [DATA_WIDTH-1:0] DI,
 input rden, wren,
-output [DATA_WIDTH-1:0] DO
+output [DATA_WIDTH-1:0] DO,
+// Lettura dal processore sulla porta B, a rete ferma. clk_rd e' il clock della porta B:
+// acceso quando lavora la rete o quando il processore legge. ext_addr e' relativo alla
+// prima parola dell'ultimo layer, memorizzata in rd_base quando arriva mark_base.
+input clk_rd,
+input ext_ren,
+input [7:0] ext_addr,
+input mark_base
 `ifdef CONFIGURABILITY
 	, input clear_counter
 `endif
@@ -71,14 +78,26 @@ assign di_s  = DI;
 assign di_32 = di_s;
 assign DO    = do_32[DATA_WIDTH-1:0];
 
+reg [7:0] rd_base;
+always @(posedge clk)
+    if (rst)
+        rd_base <= 0;
+    else if (wren && mark_base)
+        rd_base <= wr_cnt;
+
+// la rete ha la precedenza sulla porta B
+wire [7:0] rd_addr;
+assign rd_addr = rden ? rd_cnt : rd_base + ext_addr;
+
 ihp_dualport_256x32 fifo_ram
  (
-  .clk(clk),
+  .clka(clk),
+  .clkb(clk_rd),
   .addra(wr_cnt),
   .dina(di_32),
   .wea(wren),
-  .addrb(rd_cnt),
-  .enb(rden),
+  .addrb(rd_addr),
+  .enb(rden | ext_ren),
   .doutb(do_32)
  );
 

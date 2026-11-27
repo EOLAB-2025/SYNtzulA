@@ -80,37 +80,37 @@ int main(void) {
 	DEV_WRITE(THRESHOLD_4_ADDR, THRESHOLD_4);
 
 	// Global interrupt disable
-    clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
-    write_csr(mie, 0);
-	
-    // Setup the IRQ handler entry point
-    write_csr(mtvec, ((uint_xlen_t) irq_entry));
-	
+	clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
+	write_csr(mie, 0);
+
+	// Setup the IRQ handler entry point
+	write_csr(mtvec, ((uint_xlen_t) irq_entry));
+
 	// wait for uButton to be pressed on iCEBreaker board
 	DEV_WRITE(SERVANT_GPIO_ADDR,0xaaaaaaaa);
 	while(DEV_READ(SERVANT_GPIO_ADDR) & 0xf0000000);
 	DEV_WRITE(SERVANT_GPIO_ADDR,0x55555555);
 
-    // Load synaptic weights from flash
-    load_data(WEIGHT_1_ADDR, 1, WEIGHT_DEPTH);
-    load_data(WEIGHT_2_ADDR, 2, WEIGHT_DEPTH);
-    load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
-    load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
+	// Load synaptic weights from flash
+	load_data(WEIGHT_1_ADDR, 1, WEIGHT_DEPTH);
+	load_data(WEIGHT_2_ADDR, 2, WEIGHT_DEPTH);
+	load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
+	load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
 
 	// load data of first time step
 	load_data(SAMPLE_ADDR,   5,  CHANNELS);
-    sample_addr = SAMPLE_ADDR + CHANNELS;
-	
-    // Setup timer at every sample time. Prima dell'invio sulla UART: cosi' l'interrupt alto
-    // dal reset e' gia' sceso quando si abilitano gli interrupt, e il primo arriva col fronte.
+	sample_addr = SAMPLE_ADDR + CHANNELS;
+
+	// Setup timer at every sample time. Prima dell'invio sulla UART: cosi' l'interrupt alto
+	// dal reset e' gia' sceso quando si abilitano gli interrupt, e il primo arriva col fronte.
 	mtimer_set_raw_time_cmp(TIME);
 
 	// tx first inference
 	send_inference();	
-    // Enable MIE.MTI
-    set_csr(mie, MIE_MTI_BIT_MASK);
-    // Global interrupt enable 
-    set_csr(mstatus, MSTATUS_MIE_BIT_MASK);
+	// Enable MIE.MTI
+	set_csr(mie, MIE_MTI_BIT_MASK);
+	// Global interrupt enable 
+	set_csr(mstatus, MSTATUS_MIE_BIT_MASK);
 
     while (1);
     
@@ -125,8 +125,9 @@ int main(void) {
 //   4. il processore spegne tutto il sistema: resta acceso solo il timer, che fa ripartire dal punto 1
 static void irq_entry(void)  {	
 
-	// azzera il registro di clock gating (il clock generale e' gia' stato riacceso dal timer)
-	DEV_WRITE(CLOCK_GATING, 0);
+	// azzera le richieste di clock gating e accende l'encoding, che si spegne da solo
+	// dopo ogni campione: va fatto prima di avviare la lettura dalla flash
+	DEV_WRITE(CLOCK_GATING, GATE_ENC);
 
 	// Load new samples
 	DEV_WRITE(SPI_ADDR, sample_addr);

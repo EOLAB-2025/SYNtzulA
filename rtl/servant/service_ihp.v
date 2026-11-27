@@ -110,10 +110,27 @@ module service_ihp #(
 	// Clock del solo processore (serv, i suoi registri, RAM, ROM, GPIO, registro del timer).
 	// Si ferma quando il firmware lo chiede con GATE_CPU e riparte a inferenza pronta:
 	// vedi "CPU SLEEP" in accelerator_if.v. Acceleratore, SPI e UART restano su wb_clk.
+	// Clock gating: tutti i gate e le loro regole sono in clock_gating.v.
+	// wb_clk e' il clock dal pad, mai fermato: lo usa solo quel blocco.
+	
+	
+	
+	wire clk_gen, wb_clk_serv, clk_snn, clk_enc, clk_pmem;
+	wire general_off_req, general_woke, cpu_sleep_req, enc_on_req, inference_ready;
+	wire snn_start, snn_done, enc_ready, enc_active;
 	wire cpu_sleep;
-	wire timer_wake;   // risveglio dal timer: accende anche il clock dell'encoding
-	wire wb_clk_serv;
-	OPENROAD_CLKGATE gating_serv (wb_clk, ~cpu_sleep, wb_clk_serv);
+
+	clock_gating clock_gating_i (
+		.clk(wb_clk), .rst(wb_rst), .timer_irq(timer_irq),
+		.general_off_req(general_off_req), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req),
+		.inference_ready(inference_ready),
+		.snn_start(snn_start), .snn_done(snn_done),
+		.enc_ready(enc_ready), .enc_active(enc_active),
+		.pmem_rd(output_buffer_ren),
+		.sample_mem_access(i_sample_mem_rd_en | i_sample_mem_wr_en),
+		.clk_gen(clk_gen), .clk_serv(wb_clk_serv), .clk_snn(clk_snn), .clk_enc(clk_enc), .clk_pmem(clk_pmem),
+		.general_on(gate_general), .general_woke(general_woke), .cpu_sleep(cpu_sleep)
+	);
 
 
 	servant #(
@@ -167,8 +184,8 @@ module service_ihp #(
 	accelerator_top #(.POTENTIAL_WIDTH(WIDTH))
 	acc_top(
 	
-	.wb_clk(wb_clk),
-	.spi_clk(wb_clk),
+	.wb_clk(clk_gen),
+	.spi_clk(clk_gen),
 	.wb_rst(wb_rst),
 
 	.i_cpu_adr(wb_acc_adr),
@@ -213,60 +230,11 @@ module service_ihp #(
 	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
 	.o_encoding_channels(encoding_channels),
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .timer_wake(timer_wake), .uart_rx(i_uart_rx),
+	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready), .uart_rx(i_uart_rx),
 	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)
     );
 
-/*
-	accelerator_top_ps
-	acc_top_ps(
-	
-	.wb_clk(wb_clk),
-	.spi_clk(wb_clk),
-	.wb_rst(wb_rst),
-
-	.i_cpu_adr(wb_acc_adr),
-	.i_cpu_dat(wb_acc_dat),
-	.i_cpu_we(wb_acc_we),
-	.i_cpu_cyc(wb_acc_cyc),
-	.o_cpu_rdt(),
-	.o_cpu_ack(),
-
-	.o_flash_sck(),
-	.o_flash_mosi(),
-	.o_flash_ss(),
-	.i_flash_miso(i_flash_miso),
-
-	.i_snn_valid(acc_snn_valid),
-	.output_buffer_ren(),
-	.output_buffer_addr(),
-	.output_buffer_out(output_buffer_out),
-	.o_snn_adr_w1(),
-	.o_snn_adr_w2(),
-	.o_snn_adr_w3(),
-	.o_snn_adr_w4(),
-	.o_snn_we(),
-	.o_snn_dat(),
-	.snn_input_channels(), 
-	.neuron_1(), .neuron_2(), .neuron_3(), .neuron_4(), 
-	.layers(),
-	.o_txd(),
-	.i_spike_mem_dat(o_spike_mem_dat),
-	.o_spike_mem_adr(),
-	.o_spike_mem_rd_en(),		
-	.o_spike_mem_wr_en(),
-	.o_spike_mem_dat(),
-	.i_sample_mem_dat(o_sample_mem_dat),	
-	.o_sample_mem_adr(),
-	.o_sample_mem_rd_en(),
-	.o_sample_mem_wr_en(),
-	.o_sample_mem_dat(),
-	.o_encoding_bypass(),
-	.gate_spi(), .gate_snn(), .gate_enc(), .gate_serv(), 
-	.timer_irq(timer_irq), .gate_general(gate_general)
-    );
-*/
 
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -306,11 +274,16 @@ module service_ihp #(
      
     mosquito
     (
-	.clk        (wb_clk), 
+	.clk_snn    (clk_snn),
+	.clk_enc    (clk_enc),
+	.clk_pot_rd (clk_pmem),
 	.rst        (wb_rst),
 	
 	.en         (acc_snn_we[4]),
-	.enc_wake   (timer_wake),
+	.snn_start  (snn_start),
+	.snn_done   (snn_done),
+	.enc_ready  (enc_ready),
+	.enc_active (enc_active),
 	.data_in    (acc_snn_dat),
 	.detect     (1'b1),
 
@@ -369,8 +342,7 @@ module service_ihp #(
 	.p1(p1), 
 	.p2(p2),
 	
-	.enb_debug(enb_debug),
-	.gate_general(gate_general)
+	.enb_debug(enb_debug)
     );
     
 

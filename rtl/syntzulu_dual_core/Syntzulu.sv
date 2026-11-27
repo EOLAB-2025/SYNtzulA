@@ -61,9 +61,12 @@ module Syntzulu
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
 
-	input clk, rst,
+	input rst,
 	input en,
-	input enc_wake,       // risveglio dal timer: accende il clock dell'encoding
+	// clock gia' pronti e segnali di stato per clock_gating.v
+	input clk_snn, clk_enc, clk_pot_rd,
+	output snn_start, snn_done,
+	output enc_ready, enc_active,
 	input signed [15:0] data_in,
 	input detect,
 	input encoding_bypass,
@@ -136,9 +139,7 @@ module Syntzulu
 	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
 
-	input enb_debug,
-
-	input gate_general
+	input enb_debug
     );
 
  localparam SPIKE  = 4;
@@ -202,61 +203,12 @@ encoding_slot_i
     );
     
     
-    wire gate_snn, gate_enc;
-    // Il clock della rete si accende quando l'input buffer comincia a consegnare un campione
-    // che portera' a un'inferenza, e si spegne a uscite pronte. In spike detection snn_wake
-    // limita l'accensione all'ultimo campione della finestra di binning: nei campioni
-    // precedenti lavora solo l'encoding.
-    // snn_clk_en: durante l'ultimo layer la rete fa saltare al proprio clock un ciclo su due,
-    // per scrivere l'output buffer in due colpi (vedi snn_lp.sv). Lo spegnimento aspetta il
-    // ciclo in cui il clock passa, cosi' la rete riceve il fronte che chiude l'inferenza.
-    wire snn_clk_en;
-    fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid && snn_wake, valid_potential && snn_clk_en, gate_snn);    
-    OPENROAD_CLKGATE gating_snn     (clk, gate_snn && snn_clk_en, clk_snn);   
-    
-    ///////////////////////////////////////////////////////////////////////
-    // Clock dell'encoding
-    //   si accende  : al risveglio dal timer, insieme al processore (enc_wake), quindi
-    //                 ben prima che l'SPI consegni il primo dato del campione
-    //   si spegne   : quando l'encoding ha consegnato l'ultimo spike del campione, cioe'
-    //                 l'input buffer si e' svuotato (enc_ready scende) e poi l'encoding
-    //                 resta fermo per ENC_DRAIN cicli (svuotamento della sua pipeline e
-    //                 ultime scritture nelle memorie)
-    // Dopo il reset e' acceso: copre il primo campione, che il firmware puo' caricare prima
-    // di attivare il timer. Resta spento durante inferenza e trasmissione delle uscite.
-    // rst e gli accessi del processore alla memoria dei campioni tengono acceso il clock.
-    ///////////////////////////////////////////////////////////////////////
-    localparam ENC_DRAIN = 31;
-    wire enc_ready, enc_active;
-    reg  enc_on, enc_ready_d, enc_delivered;
-    reg  [4:0] enc_idle_cnt;
-    always @(posedge clk)
-        if (rst) begin
-            enc_on        <= 1'b1;
-            enc_ready_d   <= 1'b0;
-            enc_delivered <= 1'b0;
-            enc_idle_cnt  <= 0;
-        end else begin
-            enc_ready_d <= enc_ready;
-            if (enc_wake) begin
-                enc_on        <= 1'b1;
-                enc_delivered <= 1'b0;
-                enc_idle_cnt  <= 0;
-            end else begin
-                if (enc_ready_d && !enc_ready)
-                    enc_delivered <= 1'b1;
-                if (!enc_delivered || enc_active)
-                    enc_idle_cnt <= 0;
-                else if (enc_idle_cnt == ENC_DRAIN) begin
-                    enc_on        <= 1'b0;
-                    enc_delivered <= 1'b0;
-                    enc_idle_cnt  <= 0;
-                end else
-                    enc_idle_cnt <= enc_idle_cnt + 1'b1;
-            end
-        end
-
-    OPENROAD_CLKGATE gating_enc (clk, enc_on || rst || i_sample_mem_rd_en || i_sample_mem_wr_en, clk_enc);
+    // Il clock gating e' in clock_gating.v (service_ihp): qui escono solo i segnali di stato.
+    // La rete si accende quando l'input buffer comincia a consegnare un campione che portera'
+    // a un'inferenza (in spike detection snn_wake limita l'accensione all'ultimo campione
+    // della finestra di binning) e si spegne a uscite pronte.
+    assign snn_start = input_buffer_valid && snn_wake;
+    assign snn_done  = valid_potential;
     
        
 
@@ -314,7 +266,7 @@ wire valid_spike;
 	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
 	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
 	.clk(clk_snn),
-	.clk_output_buffer(clk),
+	.clk_pot_rd(clk_pot_rd),
 	.rst(rst),
 	.en(valid_bin),
 	.spike_in(spike_bin),
@@ -367,7 +319,6 @@ wire valid_spike;
 	.output_buffer_out(output_buffer_out),
 	
 	.output_buffer_wr_en_debug(output_buffer_wr_en_debug),
-	.snn_clk_en(snn_clk_en),
 	.p1(p1),
 	.p2(p2),
 	

@@ -1,10 +1,11 @@
 // Memoria dual port 256x32 (macro IHP RM_IHPSG13_2P_256x32_c2_bm_bist).
 // Porta A: sola scrittura. Porta B: sola lettura, dato disponibile nel ciclo successivo
-// alla richiesta (come una BRAM). Le due porte usano lo stesso clock.
+// alla richiesta (come una BRAM). Ogni porta ha il suo clock (clka scrittura, clkb lettura).
 // Usata per lo stato dei neuroni (potenziale di membrana), fino a 32 bit per neurone.
 module ihp_dualport_256x32
 (
-  input         clk,
+  input         clka,
+  input         clkb,
   // porta A: scrittura
   input  [7:0]  addra,
   input  [31:0] dina,
@@ -16,7 +17,7 @@ module ihp_dualport_256x32
 );
 
 	RM_IHPSG13_2P_256x32_c2_bm_bist mem0(
-	    .A_CLK(clk),
+	    .A_CLK(clka),
 	    .A_MEN(wea),
 	    .A_WEN(wea),
 	    .A_REN(1'b0),
@@ -34,7 +35,7 @@ module ihp_dualport_256x32
 	    .A_BIST_DIN(32'b0),
 	    .A_BIST_BM(32'b0),
 
-	    .B_CLK(clk),
+	    .B_CLK(clkb),
 	    .B_MEN(enb),
 	    .B_WEN(1'b0),
 	    .B_REN(enb),

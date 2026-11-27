@@ -54,7 +54,7 @@ module snn_lp
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
 
 	// input
-	input clk, clk_output_buffer, rst,
+	input clk, clk_pot_rd, rst,
 	input en,
 	input [3:0] spike_in,
 	input active_group_in,
@@ -111,8 +111,6 @@ module snn_lp
 	output [31:0] output_buffer_out,
 
 
-	// 0 = il clock della rete salta questo ciclo (vedi "Scrittura dell'output buffer")
-	output snn_clk_en,
 
 	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
@@ -121,7 +119,7 @@ module snn_lp
     );
     
     // un solo ciclo di clk per gruppo di neuroni scritto (il secondo dei due)
-    assign output_buffer_wr_en_debug = output_buffer_wr_en && wr_phase;
+    assign output_buffer_wr_en_debug = output_buffer_wr_en;
     assign p1 = voltage_1;
     assign p2 = voltage_2;
 
@@ -209,6 +207,7 @@ layer_lp_l1_i
 	.active_group_out(ag1),
 	.integrated_neuron(integrated_neuron_1),
 	.neuron_lp_voltage(voltage_1),
+	.clk_pot_rd(clk_pot_rd), .pot_ren(output_buffer_ren), .pot_addr(pot_addr), .pot_mark(pot_mark), .pot_out(pot_out_1),
 
 	.enb_debug(enb_debug),
 	
@@ -248,6 +247,7 @@ layer_lp_l2_i
 	.spike_out(s2),
 	.active_group_out(ag2),
 	.neuron_lp_voltage(voltage_2),
+	.clk_pot_rd(clk_pot_rd), .pot_ren(output_buffer_ren), .pot_addr(pot_addr), .pot_mark(pot_mark), .pot_out(pot_out_2),
 	.integrated_neuron(integrated_neuron_2),
 
 	.enb_debug(enb_debug),
@@ -701,74 +701,22 @@ wire output_buffer_wr_en;
 assign output_buffer_wr_en = integrated_neuron && last_layer;
 
 ///////////////////////////////////////////////////////////////////////
-// Scrittura dell'output buffer in due colpi di clock.
+// Lettura dei potenziali di uscita dal processore.
 //
-// Con potenziali fino a 32 bit i neuroni integrati insieme non stanno in una sola parola
-// dell'output buffer. Invece di allargare la memoria, durante l'ultimo layer il clock
-// della rete va a meta' frequenza (snn_clk_en, usato dal clock gate in Syntzulu.sv):
-// ogni stato della rete dura due cicli di clk, e l'output buffer, che e' sul clock non
-// rallentato, scrive una parola nel primo ciclo (wr_phase = 0) e una nel secondo
-// (wr_phase = 1). La logica della rete non cambia: vede solo un clock piu' lento.
-//
-//   layer_busy : dall'inizio della lettura dei pesi di un layer alla sua fine
-//   slow       : ultimo layer in elaborazione
-// Il clock rallenta solo a layer in corso, cosi' gli spike in ingresso (un ciclo di clk
-// ciascuno) non vengono mai persi, nemmeno con una rete di un solo layer.
+// Non c'e' un output buffer: i potenziali dell'ultimo layer restano nelle memorie di stato
+// dei neuroni (una per core, vedi bram_fifo) e il processore li legge da li', dalla porta B,
+// a inferenza finita. output_buffer_addr e' l'indice del neurone: il bit 0 sceglie il
+// core, gli altri la parola a partire dall'inizio dell'ultimo layer (pot_mark).
+// clk_pot_rd e' il clock della porta B: lo accende la rete o la lettura del processore.
 ///////////////////////////////////////////////////////////////////////
-reg layer_busy;
-always @(posedge clk)
-    if (rst)
-        layer_busy <= 0;
-    else if (stream_out_1 | stream_out_2)
-        layer_busy <= 1;
-    else if (layer_integrated)
-        layer_busy <= 0;
-
-wire slow;
-assign slow = last_layer && layer_busy;
-
-reg wr_phase;
-always @(posedge clk_output_buffer)
-    if (rst || !slow)
-        wr_phase <= 0;
-    else
-        wr_phase <= ~wr_phase;
-
-// rst forza il clock acceso: layer_busy e il contatore dei layer sono azzerati dal reset
-// sincrono sul clock della rete, quindi quel clock non puo' dipendere da loro mentre il reset
-// e' attivo. Senza, se all'accensione valgono slow = 1 il clock resta fermo per tutto il
-// reset e la rete non viene mai inizializzata (in simulazione su netlist: clk_snn resta a x).
-assign snn_clk_en = rst || !slow || wr_phase;
-
-// Un potenziale per parola, esteso in segno a 32 bit: il neurone 0 della coppia nel primo
-// ciclo, il neurone 1 nel secondo. L'indirizzo e' l'indice del neurone, sia in scrittura
-// sia in lettura (output_buffer_addr): ogni lettura restituisce un potenziale.
-wire signed [31:0] voltage_1_32, voltage_2_32;
-assign voltage_1_32 = voltage_1;
-assign voltage_2_32 = voltage_2;
-wire [31:0] output_buffer_din;
-assign output_buffer_din = wr_phase ? voltage_2_32 : voltage_1_32;
-
-ihp_single_port_256x48 #(
-  .RAM_WIDTH(32),            
-  .RAM_DEPTH(MAX_NEURONS),             
-  .RAM_PERFORMANCE("LOW_LATENCY"), 
-  .INIT_FILE("")          
-)
-	output_buffer
-(
-  .addra({integrated_neurons_cnt, wr_phase}),
-  .addrb(output_buffer_addr),  
-  .dina(output_buffer_din),   
-  .clk(clk_output_buffer),      
-  .wea(output_buffer_wr_en),      
-  .ena(output_buffer_wr_en),      
-  .enb(output_buffer_ren),      
-  .rst(rst),      
-  .regceb(1'b1),
-  
-  .doutb(output_buffer_out)   //
-    );
+wire pot_mark;
+assign pot_mark = last_layer && (integrated_neurons_cnt == 0);
+wire [7:0] pot_addr;
+assign pot_addr = output_buffer_addr >> 1;
+wire signed [WIDTH-1:0] pot_out_1, pot_out_2;
+wire signed [WIDTH-1:0] pot_sel;
+assign pot_sel = output_buffer_addr[0] ? pot_out_2 : pot_out_1;
+assign output_buffer_out = pot_sel;   // esteso in segno a 32 bit
 
 `ifdef CONFIGURABILITY	
 	assign valid = integrated_neuron_r && integrated_neurons_cnt_d == NEURON && last_layer;	

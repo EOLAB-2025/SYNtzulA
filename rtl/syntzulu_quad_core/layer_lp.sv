@@ -47,6 +47,11 @@ module layer_lp
 	output reg valid_potential,
 	output signed [WIDTH-1:0] neuron_lp_voltage,
 	output integrated_neuron,
+	// lettura del potenziale dal processore (vedi bram_fifo)
+	input clk_pot_rd, pot_ren,
+	input [7:0] pot_addr,
+	input pot_mark,
+	output [WIDTH-1:0] pot_out,
 
 	input signed [31:0] weights
     );
@@ -115,7 +120,8 @@ neuron_lp
     .spike_p(spike_out),
     .active_group(active_group_out),
     .voltage_ready(integrated_neuron),
-    .voltage(neuron_lp_voltage)
+    .voltage(neuron_lp_voltage),
+    .clk_pot_rd(clk_pot_rd), .pot_ren(pot_ren), .pot_addr(pot_addr), .pot_mark(pot_mark), .pot_out(pot_out)
     );
 
 

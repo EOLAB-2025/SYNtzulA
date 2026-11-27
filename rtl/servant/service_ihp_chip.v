@@ -64,35 +64,12 @@ module service_ihp_chip
        sg13g2_IOPadOut16mA   pad_output_buffer_wr_en_debug (.pad(output_buffer_wr_en_debug), .c2p(output_buffer_wr_en_debug_i));
        sg13g2_IOPadOut16mA   pad_o_txd  (.pad(o_txd),   .c2p(o_txd_i));   
 
-/*         
-       sg13g2_IOPadOut16mA   pad_gate_general              (.pad(gate_general),              .c2p(gate_general_i));
-       sg13g2_IOPadOut16mA   pad_gate_snn                  (.pad(gate_snn),                  .c2p(gate_snn_i));
-       sg13g2_IOPadOut16mA   pad_gate_serv                 (.pad(gate_serv),                 .c2p(gate_serv_i));      
-       sg13g2_IOPadOut16mA pad_led_0 (.pad(led[0]), .c2p(led_i[0]));
-       sg13g2_IOPadOut16mA pad_led_1 (.pad(led[1]), .c2p(led_i[1]));
-       sg13g2_IOPadOut16mA pad_led_2 (.pad(led[2]), .c2p(led_i[2]));
-       sg13g2_IOPadOut16mA pad_led_3 (.pad(led[3]), .c2p(led_i[3]));
 
-
-
-
-
-    (* keep = "true" *)sg13g2_IOPadVdd pad_vdd0();
-    (* keep = "true" *)sg13g2_IOPadVdd pad_vdd1();
-    (* keep = "true" *)sg13g2_IOPadVss pad_vss0();
-    (* keep = "true" *)sg13g2_IOPadVss pad_vss1();
-    
-    (* keep = "true" *)sg13g2_IOPadIOVdd pad_vddio0();
-    (* keep = "true" *)sg13g2_IOPadIOVdd pad_vddio1();
-    (* keep = "true" *)sg13g2_IOPadIOVss pad_vssio0();
-    (* keep = "true" *)sg13g2_IOPadIOVss pad_vssio1();
-*/
 
     
 
-	wire gate_general, wb_clk_i_gated;
-	
-	OPENROAD_CLKGATE gating_cell (wb_clk_i, gate_general, wb_clk_i_gated);
+	// il clock gating e' tutto in clock_gating.v (dentro service_ihp)
+	wire gate_general;
 	
 
 	service_ihp  service_ihp(	        
@@ -107,7 +84,7 @@ module service_ihp_chip
 		.o_txd(o_txd_i),		
 		.i_uart_rx(i_uart_rx),
 
-		.wb_clk    (wb_clk_i_gated  ),
+		.wb_clk    (wb_clk_i  ),
 		.wb_rst    (wb_rst_i  ),
 		.timer_clk (timer_clk_i),
 

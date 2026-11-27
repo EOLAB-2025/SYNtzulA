@@ -146,8 +146,9 @@ static void irq_entry(void)  {
 	uint32_t t, t2;
 	volatile uint32_t wait;
 
-	// azzera il registro di clock gating (il clock generale e' gia' stato riacceso dal timer)
-	DEV_WRITE(CLOCK_GATING, 0);
+	// azzera le richieste di clock gating e accende l'encoding, che si spegne da solo
+	// dopo ogni campione: va fatto prima di avviare la lettura dalla flash
+	DEV_WRITE(CLOCK_GATING, GATE_ENC);
 
 	// avvia il caricamento del campione
 	DEV_WRITE(SPI_ADDR, sample_addr);

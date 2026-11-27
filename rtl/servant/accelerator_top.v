@@ -67,10 +67,11 @@ module accelerator_top #(
 
 	// gate clocks
 	output wire gate_spi, gate_snn, gate_enc, gate_serv, 
-	input  wire timer_irq, 
-	output wire gate_general,
-	output wire cpu_sleep,
-	output wire timer_wake,
+	output wire general_off_req,
+	input  wire general_woke,
+	output wire cpu_sleep_req,
+	output wire enc_on_req,
+	output wire inference_ready,
 	
 	input uart_rx,
 
@@ -173,7 +174,7 @@ module accelerator_top #(
 	.o_encoding_bypass(o_encoding_bypass),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .timer_wake(timer_wake),
+	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready),
 	
 	.consumed(consumed), .RX_FULL(RX_FULL), .RX_BYTE(RX_BYTE),	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)
@@ -251,7 +252,7 @@ module accelerator_top #(
 	.o_encoding_channels(o_encoding_channels),
 
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .timer_wake(timer_wake),
+	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready),
 	
 	
 	.consumed(consumed), .RX_FULL(RX_FULL), .RX_BYTE(RX_BYTE),	
