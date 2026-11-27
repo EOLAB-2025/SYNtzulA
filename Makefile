@@ -43,6 +43,7 @@ setup_orfs:
 	cp -r ORFS_setup/common    $(ORFS_DESIGN_DIR)/
 	$(call SAVE_RUN_CONFIG,dual)
 	$(call SAVE_RUN_CONFIG,quad)
+	@echo "netlists will be taken from: dual core -> $(call flow_variant_of,ORFS_setup/config_dual_core.mk), quad core -> $(call flow_variant_of,ORFS_setup/config_quad_core.mk)"
 
 # ============================================================
 #  Simulation
@@ -68,9 +69,14 @@ PS_RTL  := rtl/behavioural_ihp/* rtl/servant/service_ihp_top.v \
 
 # OpenROAD results and local netlist directories
 ORFS_RESULTS   := $(OPENROAD_PATH)/flow/results/$(PLATFORM)
-# FLOW_VARIANT of the ORFS run to take the netlists from (last element of the results path);
-# it must match FLOW_VARIANT in ORFS_setup/config_*_core.mk
-ORFS_VARIANT   ?= spike_detection
+# FLOW_VARIANT of the ORFS run to take the netlists from (last element of the results path).
+# It is read, separately for each core, from the config installed in ORFS by the last
+# "make setup_orfs", so it always matches the run that setup prepared. Before the first
+# setup it falls back to the config in ORFS_setup. To use another run, pass it explicitly:
+#   make simulate_service_ihp_quad_core_PostSintesi ORFS_VARIANT=<name>
+ORFS_VARIANT ?=
+flow_variant_of = $(strip $(shell sed -n 's/^export FLOW_VARIANT *= *//p' $(1) 2>/dev/null))
+orfs_variant = $(or $(ORFS_VARIANT),$(call flow_variant_of,$(ORFS_DESIGN_DIR)/config_$(1)_core.mk),$(call flow_variant_of,ORFS_setup/config_$(1)_core.mk))
 # post-synthesis netlist (1_synth.v) goes here
 PS_NETLIST_DIR := ORFS_netlists/post_synthesis
 # post-layout netlist (6_final.v) goes here
@@ -191,12 +197,23 @@ NETLIST_VVP_ARGS := -none
 endif
 
 # ---- Import synthesized netlist from OpenROAD and inject the INIT_FILE ----
+# PS_SRC is the file taken from the results folder: the netlist written by synthesis by
+# default. With REMOVE_ABC_BUFFERS the buffers inserted by ABC are still in 1_synth.v; a
+# lighter netlist, without them, can be written from the floorplan database with
+#   openroad: read_db 2_1_floorplan.odb ; write_verilog 2_1_floorplan.v
+# and simulated with:  make simulate_service_ihp_quad_core_PostSintesi PS_SRC=2_1_floorplan.v
+PS_SRC ?= 1_synth.v
+
+# HEARTBEAT=<ns>: print the simulated time every <ns> nanoseconds, to see how fast a
+# netlist simulation is advancing (e.g. HEARTBEAT=1000000 -> one line per simulated ms).
+HEARTBEAT ?=
+HEARTBEAT_ARG = $(if $(HEARTBEAT),+heartbeat=$(HEARTBEAT))
 netlist_dual_core:
-	cp $(ORFS_RESULTS)/SYNtzulA_DualCore/$(ORFS_VARIANT)/1_synth.v $(PS_NETLIST_DIR)/DualCore.v
+	cp $(ORFS_RESULTS)/SYNtzulA_DualCore/$(call orfs_variant,dual)/$(PS_SRC) $(PS_NETLIST_DIR)/DualCore.v
 	$(INIT_INJECT) $(PS_NETLIST_DIR)/DualCore.v
 
 netlist_quad_core:
-	cp $(ORFS_RESULTS)/SYNtzulA_QuadCore/$(ORFS_VARIANT)/1_synth.v $(PS_NETLIST_DIR)/QuadCore.v
+	cp $(ORFS_RESULTS)/SYNtzulA_QuadCore/$(call orfs_variant,quad)/$(PS_SRC) $(PS_NETLIST_DIR)/QuadCore.v
 	$(INIT_INJECT) $(PS_NETLIST_DIR)/QuadCore.v
 
 # ---- Post-synthesis (imports the netlist first) ----
@@ -205,38 +222,38 @@ netlist_quad_core:
 simulate_service_ihp_dual_core_PostSintesi: netlist_dual_core firmware sim_files_dual
 	iverilog -D PS -D SIM -D DUAL_CORE $(APP_DEFS) $(BOOT_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) $(PS_RTL) sim/tb/nettype_wire.v $(PS_NETLIST_DIR)/DualCore.v
-	vvp rtl_sim $(NETLIST_VVP_ARGS)
+	vvp rtl_sim $(NETLIST_VVP_ARGS) $(HEARTBEAT_ARG)
 
 simulate_service_ihp_quad_core_PostSintesi: netlist_quad_core firmware sim_files_quad
 	iverilog -D PS -D SIM -D QUAD_CORE $(APP_DEFS) $(BOOT_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) $(PS_RTL) sim/tb/nettype_wire.v $(PS_NETLIST_DIR)/QuadCore.v
-	vvp rtl_sim $(NETLIST_VVP_ARGS)
+	vvp rtl_sim $(NETLIST_VVP_ARGS) $(HEARTBEAT_ARG)
 
 # ---- Import final (post-layout) netlist from OpenROAD and inject the INIT_FILE ----
 netlist_layout_dual_core:
-	cp $(ORFS_RESULTS)/SYNtzulA_DualCore/$(ORFS_VARIANT)/6_final.v $(PL_NETLIST_DIR)/DualCore.v
+	cp $(ORFS_RESULTS)/SYNtzulA_DualCore/$(call orfs_variant,dual)/6_final.v $(PL_NETLIST_DIR)/DualCore.v
 	$(INIT_INJECT) $(PL_NETLIST_DIR)/DualCore.v
 
 netlist_layout_quad_core:
-	cp $(ORFS_RESULTS)/SYNtzulA_QuadCore/$(ORFS_VARIANT)/6_final.v $(PL_NETLIST_DIR)/QuadCore.v
+	cp $(ORFS_RESULTS)/SYNtzulA_QuadCore/$(call orfs_variant,quad)/6_final.v $(PL_NETLIST_DIR)/QuadCore.v
 	$(INIT_INJECT) $(PL_NETLIST_DIR)/QuadCore.v
 
 # ---- Post-layout (imports the final netlist first) ----
 simulate_service_ihp_dual_core_PostLayout: netlist_layout_dual_core firmware sim_files_dual
 	iverilog -D PS -D PL -D SIM -D DUAL_CORE $(APP_DEFS) $(BOOT_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) $(PS_RTL) sim/tb/nettype_wire.v $(PL_NETLIST_DIR)/DualCore.v
-	vvp rtl_sim $(NETLIST_VVP_ARGS)
+	vvp rtl_sim $(NETLIST_VVP_ARGS) $(HEARTBEAT_ARG)
 
 simulate_service_ihp_quad_core_PostLayout: netlist_layout_quad_core firmware sim_files_quad
 	iverilog -D PS -D PL -D SIM -D QUAD_CORE $(APP_DEFS) $(BOOT_DEFS) -o rtl_sim \
 	    rtl/define.v $(SIM_TB) $(PS_RTL) sim/tb/nettype_wire.v $(PL_NETLIST_DIR)/QuadCore.v
-	vvp rtl_sim $(NETLIST_VVP_ARGS)
+	vvp rtl_sim $(NETLIST_VVP_ARGS) $(HEARTBEAT_ARG)
 
 # ---- Genus power estimation package ----
 #   make simulate_service_ihp_quad_core_PostLayout POWER=1 SKIP_BOOT=1
 #   make genus_power CORE=quad                 (sEMG and CORNER=typ by default; add IEEG or APP=ieeg)
 # Builds tmp/SYNtzulA_<Dual|Quad>Core_<variant>(.zip), same name as the ORFS results
-# folder, with the Genus scripts for the inference and idle windows, the libs, the
+# folder, with the Genus scripts for the inference, idle, SPI and UART windows, the libs, the
 # final netlist/sdc/spef and the post-layout VCD (tb_<core>_core_PL.vcd).
 CORE   ?= quad
 CORNER ?= typ
@@ -244,4 +261,4 @@ GENUS_ARGS ?=
 
 .PHONY: genus_power
 genus_power:
-	python3 tools/gen_genus_power.py --core $(CORE) --app $(SIM_APP) --variant $(ORFS_VARIANT) --corner $(CORNER) $(GENUS_ARGS)
+	python3 tools/gen_genus_power.py --core $(CORE) --app $(SIM_APP) --variant $(call orfs_variant,$(CORE)) --corner $(CORNER) $(GENUS_ARGS)

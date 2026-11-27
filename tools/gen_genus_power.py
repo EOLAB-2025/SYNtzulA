@@ -219,6 +219,8 @@ Pacchetto per la stima di potenza con Genus - {core} core, {app}, variante ORFS 
 
     genus -files power_inference.tcl
     genus -files power_idle.tcl        (presente solo se la finestra di idle e' stata misurata)
+    genus -files power_spi.tcl
+    genus -files power_uart.tcl
 
 Vanno lanciati dalla radice di questo albero: i path dentro gli script sono
 relativi (lib/, netlist/, vcd/).
@@ -226,6 +228,8 @@ relativi (lib/, netlist/, vcd/).
 CONTENUTO
     power_inference.tcl   finestra di inferenza: la rete, dal primo enable alle uscite scritte
     power_idle.tcl        finestra col clock fermo (clock gating generale attivo)
+    power_spi.tcl         lettura del campione dalla flash (chip select basso)
+    power_uart.tcl        invio del risultato sulla UART
     lib/                  {nlib} .lib, corner {corner}
     netlist/              6_final.v .sdc .spef  (post detailed route + fill)
     vcd/                  {vcd}
@@ -243,6 +247,8 @@ FINESTRE (da sim/results/{app}/power_windows.txt)
     scritte). E' il solo lavoro della rete: non comprende lettura del campione,
     encoding e invio del risultato sulla UART.
     Idle: gate_general = 0, cioe' clock fermo dal clock gating generale.
+    SPI: chip select della flash basso, l'ultima lettura prima dell'inferenza.
+    UART: dal primo bit di start alla fine dell'ultimo byte del risultato.
     "active" e' riportata solo per riferimento: tutto il periodo a clock acceso tra
     due idle (inferenza + invio sulla UART).
 
@@ -320,6 +326,13 @@ def main():
     else:
         warns.append("finestra di idle non misurata (il firmware non usa il clock gating?): "
                      "generato solo power_inference.tcl")
+    # SPI (lettura del campione) e UART (invio del risultato): presenti se misurate
+    for label in ("spi", "uart"):
+        t0, t1 = w.get(f"start_{label}", -1), w.get(f"end_{label}", -1)
+        if t0 >= 0 and t1 > t0:
+            specs.append((label, t0, t1))
+        else:
+            warns.append(f"finestra {label} non misurata: power_{label}.tcl non generato")
     for label, t0, t1 in specs:
         script = genus_script(libs, os.path.basename(vcd), args.vcd_scope,
                               ns_to_ps(t0), ns_to_ps(t1), label, (t0, t1))

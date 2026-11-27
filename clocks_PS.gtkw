@@ -1,0 +1,42 @@
+[*]
+[*] Clock e gating su netlist post-sintesi (quad core): processore, encoding, SNN
+[*] Uso: gtkwave tb_quad_core_PS.vcd clocks_PS.gtkw
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_PS.vcd"
+[savefile] "/home/luca/SYNtzulA/clocks_PS.gtkw"
+[timestart] 32100000000
+[size] 2756 1000
+[pos] -1 -1
+*-27.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 362
+[signals_width] 420
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-CLOCK
+@28
++{clk ingresso (22 MHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.wb_clk
++{clk generale = clk encoding} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\gating_cell.GCK
++{clk processore} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.gating_serv.GCK
++{clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_snn
+@200
+-COMANDI DI GATING
+@28
++{spegni tutto (gate_general)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_general_int
++{spegni processore (gate_serv)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_serv
++{SNN accesa (gate_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
++{abilitazione clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gating_snn.E
+@200
+-INFERENZA SNN
+@28
++{spike dall'encoding (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin
++{INIZIO: sale gate_snn / FINE: scende} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
++{layer in elaborazione (layer_busy)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.snn_lp_i.layer_busy
++{fase scrittura uscite (wr_phase)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.snn_lp_i.wr_phase
++{scrittura output buffer (uscite pronte)} servant_tb.valid_snn
+@200
+-UART
+@28
++{UART tx} servant_tb.q
+[pattern_trace] 1
+[pattern_trace] 0

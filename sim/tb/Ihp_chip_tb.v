@@ -285,110 +285,142 @@ end
 	assign p1        = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.p1;
 	assign p2        = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.p2;
 `else
-
-
-	assign p1[15] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[15] ;
-	assign p1[14] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[14] ;
-	assign p1[13] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[13] ;
-	assign p1[12] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[12] ;
-	assign p1[11] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[11] ;
-	assign p1[10] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[10] ;
-	assign p1[9]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[9]  ;
-	assign p1[8]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[8]  ;
-	assign p1[7]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[7]  ;
-	assign p1[6]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[6]  ;
-	assign p1[5]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[5]  ;
-	assign p1[4]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[4]  ;
-	assign p1[3]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[3]  ;
-	assign p1[2]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[2]  ;
-	assign p1[1]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[1]  ;
-	assign p1[0]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[0]  ;
-	
-	assign p2[15] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[15] ;
-	assign p2[14] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[14] ;
-	assign p2[13] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[13] ;
-	assign p2[12] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[12] ;
-	assign p2[11] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[11] ;
-	assign p2[10] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[10] ;
-	assign p2[9]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[9]  ;
-	assign p2[8]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[8]  ;
-	assign p2[7]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[7]  ;
-	assign p2[6]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[6]  ;
-	assign p2[5]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[5]  ;
-	assign p2[4]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[4]  ;
-	assign p2[3]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[3]  ;
-	assign p2[2]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[2]  ;
-	assign p2[1]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[1]  ;
-	assign p2[0]  = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[0]  ;	
-
-	// bit oltre il 15: presenti nella netlist solo se la precisione del potenziale li comprende
+	// Sulle netlist i nomi p1/p2 non sono affidabili: sono reti combinatorie e spariscono
+	// quando i buffer vengono tolti o rifatti (REMOVE_ABC_BUFFERS, ottimizzazioni di OpenROAD).
+	// Si legge quindi l'uscita del registro del potenziale (integrator.comparator_in), che
+	// conserva il nome in ogni netlist. Nell'ultimo layer il neurone non genera spike, quindi
+	// quel registro coincide con il potenziale scritto nell'output buffer.
+	// p1 = neurone del primo core (layer_lp_l1_i), p2 = neurone del secondo (layer_lp_l2_i).
 	generate
+	if (`POTENTIAL_WIDTH > 0) begin : p_bit0
+		assign p1[0] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[0] ;
+		assign p2[0] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[0] ;
+	end
+	if (`POTENTIAL_WIDTH > 1) begin : p_bit1
+		assign p1[1] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[1] ;
+		assign p2[1] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[1] ;
+	end
+	if (`POTENTIAL_WIDTH > 2) begin : p_bit2
+		assign p1[2] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[2] ;
+		assign p2[2] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[2] ;
+	end
+	if (`POTENTIAL_WIDTH > 3) begin : p_bit3
+		assign p1[3] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[3] ;
+		assign p2[3] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[3] ;
+	end
+	if (`POTENTIAL_WIDTH > 4) begin : p_bit4
+		assign p1[4] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[4] ;
+		assign p2[4] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[4] ;
+	end
+	if (`POTENTIAL_WIDTH > 5) begin : p_bit5
+		assign p1[5] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[5] ;
+		assign p2[5] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[5] ;
+	end
+	if (`POTENTIAL_WIDTH > 6) begin : p_bit6
+		assign p1[6] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[6] ;
+		assign p2[6] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[6] ;
+	end
+	if (`POTENTIAL_WIDTH > 7) begin : p_bit7
+		assign p1[7] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[7] ;
+		assign p2[7] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[7] ;
+	end
+	if (`POTENTIAL_WIDTH > 8) begin : p_bit8
+		assign p1[8] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[8] ;
+		assign p2[8] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[8] ;
+	end
+	if (`POTENTIAL_WIDTH > 9) begin : p_bit9
+		assign p1[9] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[9] ;
+		assign p2[9] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[9] ;
+	end
+	if (`POTENTIAL_WIDTH > 10) begin : p_bit10
+		assign p1[10] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[10] ;
+		assign p2[10] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[10] ;
+	end
+	if (`POTENTIAL_WIDTH > 11) begin : p_bit11
+		assign p1[11] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[11] ;
+		assign p2[11] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[11] ;
+	end
+	if (`POTENTIAL_WIDTH > 12) begin : p_bit12
+		assign p1[12] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[12] ;
+		assign p2[12] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[12] ;
+	end
+	if (`POTENTIAL_WIDTH > 13) begin : p_bit13
+		assign p1[13] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[13] ;
+		assign p2[13] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[13] ;
+	end
+	if (`POTENTIAL_WIDTH > 14) begin : p_bit14
+		assign p1[14] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[14] ;
+		assign p2[14] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[14] ;
+	end
+	if (`POTENTIAL_WIDTH > 15) begin : p_bit15
+		assign p1[15] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[15] ;
+		assign p2[15] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[15] ;
+	end
 	if (`POTENTIAL_WIDTH > 16) begin : p_bit16
-		assign p1[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[16] ;
-		assign p2[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[16] ;
+		assign p1[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[16] ;
+		assign p2[16] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[16] ;
 	end
 	if (`POTENTIAL_WIDTH > 17) begin : p_bit17
-		assign p1[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[17] ;
-		assign p2[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[17] ;
+		assign p1[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[17] ;
+		assign p2[17] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[17] ;
 	end
 	if (`POTENTIAL_WIDTH > 18) begin : p_bit18
-		assign p1[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[18] ;
-		assign p2[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[18] ;
+		assign p1[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[18] ;
+		assign p2[18] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[18] ;
 	end
 	if (`POTENTIAL_WIDTH > 19) begin : p_bit19
-		assign p1[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[19] ;
-		assign p2[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[19] ;
+		assign p1[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[19] ;
+		assign p2[19] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[19] ;
 	end
 	if (`POTENTIAL_WIDTH > 20) begin : p_bit20
-		assign p1[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[20] ;
-		assign p2[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[20] ;
+		assign p1[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[20] ;
+		assign p2[20] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[20] ;
 	end
 	if (`POTENTIAL_WIDTH > 21) begin : p_bit21
-		assign p1[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[21] ;
-		assign p2[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[21] ;
+		assign p1[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[21] ;
+		assign p2[21] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[21] ;
 	end
 	if (`POTENTIAL_WIDTH > 22) begin : p_bit22
-		assign p1[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[22] ;
-		assign p2[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[22] ;
+		assign p1[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[22] ;
+		assign p2[22] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[22] ;
 	end
 	if (`POTENTIAL_WIDTH > 23) begin : p_bit23
-		assign p1[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[23] ;
-		assign p2[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[23] ;
+		assign p1[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[23] ;
+		assign p2[23] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[23] ;
 	end
 	if (`POTENTIAL_WIDTH > 24) begin : p_bit24
-		assign p1[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[24] ;
-		assign p2[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[24] ;
+		assign p1[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[24] ;
+		assign p2[24] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[24] ;
 	end
 	if (`POTENTIAL_WIDTH > 25) begin : p_bit25
-		assign p1[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[25] ;
-		assign p2[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[25] ;
+		assign p1[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[25] ;
+		assign p2[25] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[25] ;
 	end
 	if (`POTENTIAL_WIDTH > 26) begin : p_bit26
-		assign p1[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[26] ;
-		assign p2[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[26] ;
+		assign p1[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[26] ;
+		assign p2[26] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[26] ;
 	end
 	if (`POTENTIAL_WIDTH > 27) begin : p_bit27
-		assign p1[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[27] ;
-		assign p2[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[27] ;
+		assign p1[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[27] ;
+		assign p2[27] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[27] ;
 	end
 	if (`POTENTIAL_WIDTH > 28) begin : p_bit28
-		assign p1[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[28] ;
-		assign p2[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[28] ;
+		assign p1[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[28] ;
+		assign p2[28] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[28] ;
 	end
 	if (`POTENTIAL_WIDTH > 29) begin : p_bit29
-		assign p1[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[29] ;
-		assign p2[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[29] ;
+		assign p1[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[29] ;
+		assign p2[29] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[29] ;
 	end
 	if (`POTENTIAL_WIDTH > 30) begin : p_bit30
-		assign p1[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[30] ;
-		assign p2[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[30] ;
+		assign p1[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[30] ;
+		assign p2[30] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[30] ;
 	end
 	if (`POTENTIAL_WIDTH > 31) begin : p_bit31
-		assign p1[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p1[31] ;
-		assign p2[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.p2[31] ;
+		assign p1[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[31] ;
+		assign p2[31] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l2_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[31] ;
 	end
 	endgenerate
-
 `endif
 
 
@@ -410,6 +442,10 @@ end
 	//    IDLE       clock fermo: gate_general = 0, cioe' il clock gating generale e' attivo
 	//               (il firmware sEMG lo attiva dopo ogni inferenza, il timer lo toglie).
 	//               Il firmware iEEG non usa il gating: li' l'idle non esiste.
+	//    SPI        lettura del campione dalla flash: chip select basso, l'ultima lettura
+	//               prima dell'inferenza scelta.
+	//    UART       invio del risultato dell'inferenza scelta: dal primo bit di start alla
+	//               fine dell'ultimo byte.
 	//    ACTIVE     per riferimento, tutto il periodo a clock acceso tra due idle
 	//               (inferenza + invio sulla UART).
 	//
@@ -443,7 +479,23 @@ end
 	real start_active = -1.0, end_active = -1.0;
 	real t_idle_open, t_infer_open, t_active_open;
 	reg  idle_open = 1'b0, infer_open = 1'b0, active_open = 1'b0, pw_dumping = 1'b0;
-	reg  gate_q = 1'b1;
+	reg  gate_q = 1'b1, idle_sel = 1'b0;
+
+	wire spi_ss_probe = servant_sim_i.SPI_SS;   // chip select della flash, attivo basso
+	localparam real UART_BIT_NS = 1.0e9 / TX_BAUD;
+	real start_spi = -1.0, end_spi = -1.0, start_uart = -1.0, end_uart = -1.0;
+	real t_ss_fall = -1.0, t_ss_rise = -1.0;
+	reg  ss_q = 1'b1, uart_done = 1'b0;
+
+	// UART: un byte dura 10 bit dal fronte di discesa dello start
+	initial forever begin
+		@(negedge q);
+		if (infer_n == window_sel && !uart_done) begin
+			if (start_uart < 0.0) start_uart = $realtime;
+			end_uart = $realtime + 10.0 * UART_BIT_NS;
+		end
+		#(9.5 * UART_BIT_NS);
+	end
 
 	task pw_dump_on;
 		if (power_mode && !pw_dumping) begin
@@ -456,14 +508,29 @@ end
 	always @(posedge wb_clk) begin
 		gate_q <= gate_general_probe;
 
+		// ---- SPI: chip select basso; vale l'ultima lettura prima dell'inferenza scelta ----
+		ss_q <= spi_ss_probe;
+		if (ss_q === 1'b1 && spi_ss_probe === 1'b0) begin
+			t_ss_fall = $realtime;
+			if (infer_n + 1 == window_sel && !infer_open) pw_dump_on;
+		end
+		if (ss_q === 1'b0 && spi_ss_probe === 1'b1) begin
+			t_ss_rise = $realtime;
+			if (start_spi >= 0.0 && end_spi < 0.0) end_spi = $realtime;
+		end
+		// la finestra UART si chiude quando il sistema si ferma o riparte un'inferenza
+		if (start_uart >= 0.0 && ((gate_q === 1'b1 && gate_general_probe === 1'b0) || (!infer_open && snn_en_probe === 1'b1)))
+			uart_done = 1'b1;
+
 		// ---- IDLE: clock fermo, delimitato dai fronti di gate_general ----
 		if (gate_q === 1'b1 && gate_general_probe === 1'b0) begin
 			t_idle_open = $realtime;
 			idle_open   = 1'b1;
-			if (idle_n + 1 == window_sel) pw_dump_on;
+			// l'idle scelto e' il primo dopo l'inferenza scelta (stesso periodo)
+			idle_sel    = (infer_n == window_sel) && (start_idle < 0.0);
 			if (active_open) begin
 				active_open = 1'b0;
-				if (idle_n + 1 == window_sel) begin start_active = t_active_open; end_active = $realtime; end
+				if (idle_sel) begin start_active = t_active_open; end_active = $realtime; end
 			end
 		end
 		if (gate_q === 1'b0 && gate_general_probe === 1'b1) begin
@@ -473,7 +540,7 @@ end
 				idle_open = 1'b0;
 				idle_n    = idle_n + 1;
 				$display("#[IDLE      #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", idle_n, t_idle_open, $realtime, $realtime - t_idle_open);
-				if (idle_n == window_sel) begin start_idle = t_idle_open; end_idle = $realtime; end
+				if (idle_sel) begin start_idle = t_idle_open; end_idle = $realtime; end
 			end
 		end
 
@@ -482,7 +549,11 @@ end
 			t_infer_open = $realtime;
 			infer_open   = 1'b1;
 			infer_pulses = 0;
-			if (infer_n + 1 == window_sel) pw_dump_on;
+			if (infer_n + 1 == window_sel) begin
+				pw_dump_on;
+				start_spi = t_ss_fall;
+				if (t_ss_rise > t_ss_fall) end_spi = t_ss_rise;
+			end
 		end
 		if (infer_open && valid_snn === 1'b1) begin
 			infer_pulses = infer_pulses + 1;
@@ -512,6 +583,10 @@ end
 			else $display("start_inference = %0.3f ns   end_inference = %0.3f ns   durata %0.3f ns", start_inference, end_inference, end_inference - start_inference);
 			if (start_idle < 0.0) $display("idle      = n/d   (finestre di idle viste: %0d: il firmware usa il clock gating?)", idle_n);
 			else $display("start_idle      = %0.3f ns   end_idle      = %0.3f ns   durata %0.3f ns", start_idle, end_idle, end_idle - start_idle);
+			if (start_spi >= 0.0 && end_spi >= 0.0) $display("start_spi       = %0.3f ns   end_spi       = %0.3f ns   durata %0.3f ns", start_spi, end_spi, end_spi - start_spi);
+			else $display("spi       = n/d");
+			if (start_uart >= 0.0) $display("start_uart      = %0.3f ns   end_uart      = %0.3f ns   durata %0.3f ns", start_uart, end_uart, end_uart - start_uart);
+			else $display("uart      = n/d");
 			if (start_active >= 0.0) $display("start_active    = %0.3f ns   end_active    = %0.3f ns   durata %0.3f ns", start_active, end_active, end_active - start_active);
 			f_win = $fopen(POWER_WINDOW_FILE, "w");
 			if (f_win) begin
@@ -521,6 +596,10 @@ end
 				$fwrite(f_win, "end_idle        %0.3f\n", end_idle);
 				$fwrite(f_win, "start_active    %0.3f\n", start_active);
 				$fwrite(f_win, "end_active      %0.3f\n", end_active);
+				$fwrite(f_win, "start_spi       %0.3f\n", (end_spi >= 0.0) ? start_spi : -1.0);
+				$fwrite(f_win, "end_spi         %0.3f\n", end_spi);
+				$fwrite(f_win, "start_uart      %0.3f\n", start_uart);
+				$fwrite(f_win, "end_uart        %0.3f\n", end_uart);
 				$fclose(f_win);
 				$display("scritte in %0s", POWER_WINDOW_FILE);
 			end
