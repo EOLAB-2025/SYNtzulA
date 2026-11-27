@@ -7,11 +7,12 @@ export DIE_AREA   =   0   0 2230 2285
 export CORE_AREA  = 285 285 1945 2000
 
 
-# define.v must be read first: its macros (CONFIGURABILITY, CONFIG_PATH, ...) are used by the
-# files that follow. The include directory lets `include `CONFIG_PATH resolve inside the repo.
+# define.v must be read first: its macros (network parameters, CONFIGURABILITY, LOW_POWER, ...)
+# are used by the files that follow.
 export VERILOG_INCLUDE_DIRS = /home/luca/SYNtzulA/rtl
 
 export VERILOG_FILES =    /home/luca/SYNtzulA/rtl/define.v \
+                          /home/luca/SYNtzulA/rtl/syntzulu_common/* \
                           /home/luca/SYNtzulA/rtl/syntzulu_dual_core/* \
                           /home/luca/SYNtzulA/rtl/memorie_ihp/* \
                           /home/luca/SYNtzulA/rtl/serv/* \
@@ -21,16 +22,19 @@ export SDC_FILE      =   ./designs/$(PLATFORM)/SYNtzulA/dual_core/constraint_dua
 
 export ADDITIONAL_GDS  = ./platforms/ihp-sg13g2/gds/RM_IHPSG13_1P_256x48_c2_bm_bist.gds \
                          ./platforms/ihp-sg13g2/gds/RM_IHPSG13_1P_256x64_c2_bm_bist.gds \
+                         ./platforms/ihp-sg13g2/gds/RM_IHPSG13_2P_256x32_c2_bm_bist.gds \
                          ./platforms/ihp-sg13g2/gds/RM_IHPSG13_1P_2048x64_c2_bm_bist.gds \
                          ./platforms/ihp-sg13g2/gds/RM_IHPSG13_1P_1024x64_c2_bm_bist.gds 
  
 export ADDITIONAL_LEFS = ./platforms/ihp-sg13g2/lef/RM_IHPSG13_1P_256x48_c2_bm_bist.lef \
                          ./platforms/ihp-sg13g2/lef/RM_IHPSG13_1P_256x64_c2_bm_bist.lef \
+                         ./platforms/ihp-sg13g2/lef/RM_IHPSG13_2P_256x32_c2_bm_bist.lef \
                          ./platforms/ihp-sg13g2/lef/RM_IHPSG13_1P_2048x64_c2_bm_bist.lef \
                          ./platforms/ihp-sg13g2/lef/RM_IHPSG13_1P_1024x64_c2_bm_bist.lef 
 
 export ADDITIONAL_LIBS = ./platforms/ihp-sg13g2/lib/RM_IHPSG13_1P_256x48_c2_bm_bist_typ_1p20V_25C.lib \
                          ./platforms/ihp-sg13g2/lib/RM_IHPSG13_1P_256x64_c2_bm_bist_typ_1p20V_25C.lib \
+                         ./platforms/ihp-sg13g2/lib/RM_IHPSG13_2P_256x32_c2_bm_bist_typ_1p20V_25C.lib \
                          ./platforms/ihp-sg13g2/lib/RM_IHPSG13_1P_2048x64_c2_bm_bist_typ_1p20V_25C.lib \
                          ./platforms/ihp-sg13g2/lib/RM_IHPSG13_1P_1024x64_c2_bm_bist_typ_1p20V_25C.lib 
                                             
@@ -48,7 +52,7 @@ export SETUP_SLACK_MARGIN = 2.5
 
 
 # ---------------------------------------------------------------------------
-#  Flow fixes ported from SYNtzulu-Conv (scripts in orfs_setup/common, each one
+#  Flow fixes ported from SYNtzulu-Conv (scripts in ORFS_setup/common, each one
 #  documents its reason). DISABLED: the lines are commented out so that the flow is
 #  the same as the spike_detection run. Remove the leading '#' to enable them.
 # ---------------------------------------------------------------------------
@@ -76,5 +80,5 @@ export SETUP_SLACK_MARGIN = 2.5
 #export PRE_GLOBAL_ROUTE     = ./designs/$(PLATFORM)/SYNtzulA/common/pre_global_route.tcl
 #export SIGNAL_WIRE_RC_LAYER = Metal3
 
-export GDS_ALLOW_EMPTY = RM_IHPSG13_1P_BITKIT_16x2_LE_con_edge_lr|RM_IHPSG13_1P_BITKIT_16x2_LE_con_tap_lr|RM_IHPSG13_1P_BITKIT_16x2_TAP_LR|RM_IHPSG13_1P_BITKIT_16x2_POWER_ramtap|RM_IHPSG13_1P_BITKIT_16x2_LE_con_corner|RM_IHPSG13_1P_BITKIT_16x2_CORNER|RM_IHPSG13_1P_BITKIT_16x2_TAP|RM_IHPSG13_1P_BITKIT_16x2_EDGE_TB
+export GDS_ALLOW_EMPTY = RM_IHPSG13_1P_BITKIT_16x2_LE_con_edge_lr|RM_IHPSG13_1P_BITKIT_16x2_LE_con_tap_lr|RM_IHPSG13_1P_BITKIT_16x2_TAP_LR|RM_IHPSG13_1P_BITKIT_16x2_POWER_ramtap|RM_IHPSG13_1P_BITKIT_16x2_LE_con_corner|RM_IHPSG13_1P_BITKIT_16x2_CORNER|RM_IHPSG13_1P_BITKIT_16x2_TAP|RM_IHPSG13_1P_BITKIT_16x2_EDGE_TB|RM_IHPSG13_2P_BITKIT_16x2_CORNER|RM_IHPSG13_2P_BITKIT_16x2_EDGE_TB|RM_IHPSG13_2P_BITKIT_16x2_LE_con_corner|RM_IHPSG13_2P_BITKIT_16x2_LE_con_edge_lr
 
