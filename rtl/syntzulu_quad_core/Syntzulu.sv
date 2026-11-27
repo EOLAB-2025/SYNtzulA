@@ -63,6 +63,7 @@ module Syntzulu
 
     input clk,  rst,
     input en,
+	input enc_wake,       // risveglio dal timer: accende il clock dell'encoding
     input signed [15:0] data_in,
     input detect,
     input encoding_bypass,
@@ -193,7 +194,9 @@ encoding_slot_i
 	encoding_sel,
 	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0],
 
-	snn_wake
+	snn_wake,
+	enc_ready,
+	enc_active
     );   
 
 //////////////////////////////////////////////
@@ -388,7 +391,49 @@ wire valid_spike;
     fsm_on_off       gating_snn_fsm (clk, rst, input_buffer_valid && snn_wake, valid_potential && snn_clk_en, gate_snn);    
     OPENROAD_CLKGATE gating_snn     (clk, gate_snn && snn_clk_en, clk_snn);   
     
-    assign clk_enc = clk;
+    ///////////////////////////////////////////////////////////////////////
+    // Clock dell'encoding
+    //   si accende  : al risveglio dal timer, insieme al processore (enc_wake), quindi
+    //                 ben prima che l'SPI consegni il primo dato del campione
+    //   si spegne   : quando l'encoding ha consegnato l'ultimo spike del campione, cioe'
+    //                 l'input buffer si e' svuotato (enc_ready scende) e poi l'encoding
+    //                 resta fermo per ENC_DRAIN cicli (svuotamento della sua pipeline e
+    //                 ultime scritture nelle memorie)
+    // Dopo il reset e' acceso: copre il primo campione, che il firmware puo' caricare prima
+    // di attivare il timer. Resta spento durante inferenza e trasmissione delle uscite.
+    // rst e gli accessi del processore alla memoria dei campioni tengono acceso il clock.
+    ///////////////////////////////////////////////////////////////////////
+    localparam ENC_DRAIN = 31;
+    wire enc_ready, enc_active;
+    reg  enc_on, enc_ready_d, enc_delivered;
+    reg  [4:0] enc_idle_cnt;
+    always @(posedge clk)
+        if (rst) begin
+            enc_on        <= 1'b1;
+            enc_ready_d   <= 1'b0;
+            enc_delivered <= 1'b0;
+            enc_idle_cnt  <= 0;
+        end else begin
+            enc_ready_d <= enc_ready;
+            if (enc_wake) begin
+                enc_on        <= 1'b1;
+                enc_delivered <= 1'b0;
+                enc_idle_cnt  <= 0;
+            end else begin
+                if (enc_ready_d && !enc_ready)
+                    enc_delivered <= 1'b1;
+                if (!enc_delivered || enc_active)
+                    enc_idle_cnt <= 0;
+                else if (enc_idle_cnt == ENC_DRAIN) begin
+                    enc_on        <= 1'b0;
+                    enc_delivered <= 1'b0;
+                    enc_idle_cnt  <= 0;
+                end else
+                    enc_idle_cnt <= enc_idle_cnt + 1'b1;
+            end
+        end
+
+    OPENROAD_CLKGATE gating_enc (clk, enc_on || rst || i_sample_mem_rd_en || i_sample_mem_wr_en, clk_enc);
 
 
 ///////////////////////////////////////////////////////////////////////////

@@ -70,7 +70,13 @@ module encoding_slot
 	//   - spike detection: solo sull'ultimo campione della finestra di binning, l'unico
 	//     dopo il quale gli spike vanno alla rete. Negli altri campioni lavora solo
 	//     l'encoding e la rete resta spenta.
-	output wire snn_wake
+	output wire snn_wake,
+
+	// attivita' dell'encoding, per il gating del suo clock (Syntzulu.sv):
+	//   enc_ready  = l'input buffer e' pieno e sta consegnando il campione
+	//   enc_active = c'e' un dato in consegna o uno spike in uscita
+	output wire enc_ready,
+	output wire enc_active
     );
 
 localparam ADDR_W = clogb2(CHANNELS-1);
@@ -137,6 +143,9 @@ assign dm_sel = !enc_sel && !bypass_on;
 assign sd_sel =  enc_sel && !bypass_on;
 
 wire dm_next, sd_next;
+assign enc_ready  = input_buffer_ready;
+assign enc_active = input_buffer_ready | input_buffer_valid | valid_bin_int | valid_bin;
+
 assign input_buffer_next = bypass_on ? 1'b1 : (enc_sel ? sd_next : dm_next);
 
 wire [3:0] spike_bin_dm, spike_bin_sd;

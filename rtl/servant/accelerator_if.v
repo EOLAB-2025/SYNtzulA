@@ -92,6 +92,9 @@ module accelerator_if #(
 	input wire timer_irq,
 	// clock gating del solo processore: 1 = clock del processore fermo (vedi "CPU SLEEP")
 	output reg cpu_sleep,
+	// impulso di un ciclo al risveglio dal timer (inizio del periodo): accende il clock
+	// dell'encoding insieme al processore (vedi gating_enc in Syntzulu.sv)
+	output wire timer_wake,
 	
 	output enable_next_debug,
 	
@@ -172,7 +175,8 @@ module accelerator_if #(
 		else
 			timer_irq_sync <= {timer_irq_sync[1:0], timer_irq};
 
-	assign cpu_wake = snn_valid | (timer_irq_sync[1] & ~timer_irq_sync[2]);
+	assign timer_wake = timer_irq_sync[1] & ~timer_irq_sync[2];
+	assign cpu_wake = snn_valid | timer_wake;
 
 	always @(posedge i_wb_clk)
 		if (i_wb_rst || cpu_wake)

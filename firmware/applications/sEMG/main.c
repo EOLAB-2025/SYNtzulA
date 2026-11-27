@@ -101,11 +101,12 @@ int main(void) {
 	load_data(SAMPLE_ADDR,   5,  CHANNELS);
     sample_addr = SAMPLE_ADDR + CHANNELS;
 	
+    // Setup timer at every sample time. Prima dell'invio sulla UART: cosi' l'interrupt alto
+    // dal reset e' gia' sceso quando si abilitano gli interrupt, e il primo arriva col fronte.
+	mtimer_set_raw_time_cmp(TIME);
+
 	// tx first inference
 	send_inference();	
-
-    // Setup timer at every sample time 
-	mtimer_set_raw_time_cmp(TIME);
     // Enable MIE.MTI
     set_csr(mie, MIE_MTI_BIT_MASK);
     // Global interrupt enable 

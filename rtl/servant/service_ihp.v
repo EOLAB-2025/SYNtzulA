@@ -111,6 +111,7 @@ module service_ihp #(
 	// Si ferma quando il firmware lo chiede con GATE_CPU e riparte a inferenza pronta:
 	// vedi "CPU SLEEP" in accelerator_if.v. Acceleratore, SPI e UART restano su wb_clk.
 	wire cpu_sleep;
+	wire timer_wake;   // risveglio dal timer: accende anche il clock dell'encoding
 	wire wb_clk_serv;
 	OPENROAD_CLKGATE gating_serv (wb_clk, ~cpu_sleep, wb_clk_serv);
 
@@ -212,7 +213,7 @@ module service_ihp #(
 	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
 	.o_encoding_channels(encoding_channels),
 	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
-	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .uart_rx(i_uart_rx),
+	.timer_irq(timer_irq), .gate_general(gate_general), .cpu_sleep(cpu_sleep), .timer_wake(timer_wake), .uart_rx(i_uart_rx),
 	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)
     );
@@ -309,6 +310,7 @@ module service_ihp #(
 	.rst        (wb_rst),
 	
 	.en         (acc_snn_we[4]),
+	.enc_wake   (timer_wake),
 	.data_in    (acc_snn_dat),
 	.detect     (1'b1),
 
