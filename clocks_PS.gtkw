@@ -19,6 +19,7 @@
 +{clk generale = clk encoding} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\gating_cell.GCK
 +{clk processore} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.gating_serv.GCK
 +{clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_snn
++{clk lettura potenziali} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_pot_rd
 @200
 -COMANDI DI GATING
 @28
@@ -31,8 +32,6 @@
 @28
 +{spike dall'encoding (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin
 +{INIZIO: sale gate_snn / FINE: scende} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
-+{layer in elaborazione (layer_busy)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.snn_lp_i.layer_busy
-+{fase scrittura uscite (wr_phase)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.snn_lp_i.wr_phase
 +{scrittura output buffer (uscite pronte)} servant_tb.valid_snn
 @200
 -UART

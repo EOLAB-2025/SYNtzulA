@@ -1,7 +1,7 @@
 export DESIGN_NAME     = service_ihp_chip
 export PLATFORM        = ihp-sg13g2
 export DESIGN_NICKNAME = SYNtzulA_QuadCore
-export FLOW_VARIANT    = spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins
+export FLOW_VARIANT    = spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd
 
 export DIE_AREA   =   0   0 2735 2485
 export CORE_AREA  = 285 285 2450 2200
