@@ -73,22 +73,22 @@ int main(void) {
 	DEV_WRITE(THRESHOLD_4_ADDR, THRESHOLD_4);
 
 	// interrupt spenti durante la configurazione
-    clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
-    write_csr(mie, 0);
+	clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
+	write_csr(mie, 0);
 
-    // routine di interrupt del timer
-    write_csr(mtvec, ((uint_xlen_t) irq_entry));
-	
+	// routine di interrupt del timer
+	write_csr(mtvec, ((uint_xlen_t) irq_entry));
+
 	// wait for uButton to be pressed on iCEBreaker board
 	DEV_WRITE(SERVANT_GPIO_ADDR,0xaaaaaaaa);
 	while(DEV_READ(SERVANT_GPIO_ADDR) & 0xf0000000);
 	DEV_WRITE(SERVANT_GPIO_ADDR,0x55555555);
 
-    // Load synaptic weights from flash
-    load_data(WEIGHT_1_ADDR, 1, WEIGHT_DEPTH);
-    load_data(WEIGHT_2_ADDR, 2, WEIGHT_DEPTH);
-    load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
-    load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
+	// Load synaptic weights from flash
+	load_data(WEIGHT_1_ADDR, 1, WEIGHT_DEPTH);
+	load_data(WEIGHT_2_ADDR, 2, WEIGHT_DEPTH);
+	load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
+	load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
 
 	// i campioni vanno all'encoding (destinazione 5), SAMPLE_BYTES byte per campione
 	// (16 bit per canale):
@@ -97,6 +97,8 @@ int main(void) {
 	DEV_WRITE(SPI_READ_SIZE_ADDR, SAMPLE_BYTES);
 	sample_addr = SAMPLE_ADDR;
 	sample_cnt  = 0;
+
+
 
 	// Un interrupt del timer per campione: periodo = (TIME+2) colpi del clock lento.
 	//

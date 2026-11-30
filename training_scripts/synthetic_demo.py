@@ -31,13 +31,20 @@ if len(sys.argv) > 1 and not sys.argv[1].startswith('-'):
     APP = sys.argv[1]
 assert APP in ('sEMG', 'IEEG'), "applicazione sconosciuta: usare sEMG oppure IEEG"
 
-CHANNELS    = 16 if APP == 'sEMG' else 32   # canali dell'encoding (multiplo di 4)
-HIDDEN      = [32, 64, 32]                  # neuroni dei tre layer nascosti (multipli di 4)
+
+
+
+
+CHANNELS    = 16 if APP == 'sEMG' else 96   # canali dell'encoding (multiplo di 4)
+HIDDEN      = [32, 32, 16]                  # neuroni dei tre layer nascosti (multipli di 4)
 N_OUT       = 2                             # uscite vere della rete
 N_OUT_HW    = 16                            # neuroni dell'ultimo layer nell'hardware (uscite vere + zeri)
 
+
 TRAIN_STEPS  = 10000    # passi (inferenze) usati per il training
 EXPORT_STEPS = 300      # passi esportati per la simulazione del chip
+SEARCH_STEPS = 1500     # passi generati in piu' tra cui scegliere l'inizio dei dati esportati
+FIRST_WINDOW = 8        # inferenze iniziali guardate per scegliere l'inizio
 EPOCHS       = 1        # una sola epoca
 SEED         = 1
 
@@ -261,6 +268,29 @@ for epoch in range(EPOCHS):
 w_int = [net.weights_int(k).detach().numpy().astype(np.int64) for k in range(len(net.fc))]
 w_int[-1] = np.vstack([w_int[-1], np.zeros((N_OUT_HW - N_OUT, w_int[-1].shape[1]), dtype=np.int64)])
 threshold = [int(THR * SCALE)] * len(HIDDEN)
+
+# --- Inizio dei dati esportati ---
+#
+# Il chip parte con i potenziali a zero e gli spike devono attraversare i layer nascosti prima di muovere l'uscita: le prime inferenze
+# valgono zero e in simulazione non dicono niente. Tra SEARCH_STEPS passi nuovi si sceglie l'inizio in cui l'uscita 1 (quella controllata
+# dal testbench) diventa diversa da zero prima possibile, e a parita' quello con piu' inferenze non nulle tra le prime FIRST_WINDOW.
+# Le uscite sono calcolate con il modello del chip a partire dallo stato di reset.
+
+raw_pool, y_pool = make_data(SEARCH_STEPS + EXPORT_STEPS)
+LAT = len(w_int) - 1                                  # passi di ritardo del modello tra ingresso e uscita
+thr_all = list(threshold) + [(1 << (hw['POTENTIAL_WIDTH'] - 1)) - 1]
+best, best_score = 0, None
+for o in range(SEARCH_STEPS):
+    spk_o = encode(raw_pool[o * RATIO:(o + FIRST_WINDOW + LAT) * RATIO])
+    nz = hw_lib.snn_int(spk_o, w_int, DECAY, thr_all, hw['POTENTIAL_WIDTH'])[0][-1][LAT:, 0] != 0
+    score = (int(np.argmax(nz)) if nz.any() else FIRST_WINDOW, -int(nz.sum()))
+    if best_score is None or score < best_score:
+        best, best_score = o, score
+raw_test = raw_pool[best * RATIO:(best + EXPORT_STEPS) * RATIO]
+y_test   = y_pool[best:best + EXPORT_STEPS]
+spk_test = encode(raw_test)
+print(f'inizio dei dati esportati: passo {best} di {SEARCH_STEPS}; inferenze a zero prima della prima non nulla: {best_score[0]}, '
+      f'non nulle tra le prime {FIRST_WINDOW}: {-best_score[1]}')
 
 res = hw_lib.export(APP, w_int, DECAY, threshold, raw_test, enc_init, OUT_DIR, outputs=N_OUT)
 
