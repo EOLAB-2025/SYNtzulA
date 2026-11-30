@@ -105,7 +105,7 @@ module clock_gating (
 	wire snn_on;
 	fsm_on_off       gating_snn_fsm (clk_gen, rst, snn_start, snn_done, snn_on);
 	OPENROAD_CLKGATE gating_snn     (clk_gen, snn_on | rst, clk_snn);
-	OPENROAD_CLKGATE gating_pmem    (clk_gen, snn_on | pmem_rd, clk_pmem);
+	OPENROAD_CLKGATE gating_pmem    (clk_gen, snn_on | pmem_rd | rst, clk_pmem);
 
 	///////////////////////////////////////////////////////////////////////
 	// Clock dell'encoding

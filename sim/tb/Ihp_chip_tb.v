@@ -458,7 +458,13 @@ end
 	// ==========================================================================
 	parameter POWER_WINDOW_FILE = {"sim/results/",`PATH,"/power_windows.txt"};
 
-	wire gate_general_probe = servant_sim_i.service_ihp_top.service_ihp_chip.gate_general;  // 1 = clock acceso
+	// 1 = clock generale acceso. Sulle netlist si legge il registro general_off di
+	// clock_gating.v: il filo gate_general non ha carichi e la sintesi lo elimina.
+`ifdef PS
+	wire gate_general_probe = ~servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.general_off ;
+`else
+	wire gate_general_probe = servant_sim_i.service_ihp_top.service_ihp_chip.gate_general;
+`endif
 	// primo enable alla SNN = valid_bin dell'encoding (un flip-flop: il nome resta nelle netlist)
 `ifdef PS
 	wire snn_en_probe = servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin ;
@@ -570,7 +576,7 @@ end
 		//  si chiude alla fine dell'inferenza successiva: l'idle non esiste)
 		if (power_mode && start_inference >= 0.0 && (start_idle >= 0.0 || (infer_n > window_sel && idle_n == 0 && !idle_open))) begin
 			report_power_windows;
-			$dumpoff;
+			// niente $dumpoff: scriverebbe i real come NaN, che Genus non accetta
 			$finish;
 		end
 	end

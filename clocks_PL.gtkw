@@ -1,13 +1,13 @@
 [*]
-[*] Post-layout quad core: clock, gating, SPI, encoding, inferenza, UART, idle
+[*] Post-layout quad core (iEEG): clock, gating, SPI, encoding, inferenza, UART, idle
 [*] Uso: gtkwave tb_quad_core_PL.vcd clocks_PL.gtkw
 [*]
 [dumpfile] "/home/luca/SYNtzulA/tb_quad_core_PL.vcd"
 [savefile] "/home/luca/SYNtzulA/clocks_PL.gtkw"
-[timestart] 29150000000
+[timestart] 42950137500
 [size] 2756 1000
 [pos] -1 -1
-*-23.000000 29177302500 29177302500 29192737500 29193277500 29243317500 29295427500 32221755278 37463062500 39550027500 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-21.000000 42987127500 42987127500 43129282500 43159747500 43167622500 43216627500 43679475278 43726162500 43950172500 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [markername] Aspi_start
 [markername] Bspi_end
 [markername] Cinference_start
@@ -24,21 +24,29 @@
 -CLOCK
 @28
 +{clk ingresso (22 MHz)} servant_tb.wb_clk
-+{clk generale} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\gating_cell.GCK
-+{clk processore} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.gating_serv.GCK
-+{clk encoding} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_enc
-+{clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_snn
-+{clk lettura potenziali} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_pot_rd
++{clk generale (clk_gen)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.i_wb_clk
++{clk processore (clk_serv)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.clk_serv
++{clk encoding (clk_enc)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_enc
++{clk SNN (clk_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_snn
++{clk lettura potenziali (clk_pmem)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_pmem
 +{clk timer (10 kHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.timer_clk
+@200
+-ABILITAZIONI DEI GATE
+@28
++{gating_general} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_general.E
++{gating_serv} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_serv.E
++{gating_enc} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_enc.E
++{gating_snn} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_snn.E
++{gating_pmem} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_pmem.E
 @200
 -COMANDI DI GATING
 @28
-+{clk generale acceso (gate_general)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.gate_general
-+{interrupt del timer (sincronizzato)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.timer_irq_sync[1]
-+{spegni processore (gate_serv)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_serv
-+{processore fermo (cpu_sleep)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.cpu_sleep
-+{abilitazione clk encoding} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gating_enc.E
-+{abilitazione clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gating_snn.E
++{clk generale spento (general_off)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.general_off
++{timer sincronizzato (timer_sync[1])} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.timer_sync[1]
++{firmware: spegni serv (gate_serv)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_serv
++{firmware: spegni generale (gate_general_int)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_general_int
++{firmware: ferma processore (gate_cpu_req)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_cpu_req
++{processore fermo (cpu_sleep)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.cpu_sleep
 @200
 -SPI
 @28
@@ -49,17 +57,17 @@
 @200
 -ENCODING
 @28
-+{INIZIO encoding: sale enc_on / FINE: scende} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.enc_on
-+{buffer pieno, in consegna (enc_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.enc_ready
-+{campione consegnato (enc_delivered)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.enc_delivered
++{encoding acceso (enc_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_on
++{buffer in consegna (enc_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_ready
++{campione consegnato (enc_delivered)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_delivered
 +{spike verso la rete (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin
 @200
 -INFERENZA SNN
 @28
 +{finestra di inferenza del testbench (infer_open)} servant_tb.infer_open
-+{SNN accesa (gate_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
-+{scrittura output buffer} servant_tb.valid_snn
-+{inferenza pronta per il processore (snn_valid)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.snn_valid
++{SNN accesa (snn_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_snn_fsm.gated
++{uscite scritte (valid_snn)} servant_tb.valid_snn
++{inferenza pronta per il processore (inference_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.inference_ready
 @200
 -UART
 @28
