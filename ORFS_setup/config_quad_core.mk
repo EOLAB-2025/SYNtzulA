@@ -46,10 +46,14 @@ export       PDN_TCL = $(DESIGN_HOME)/$(PLATFORM)/SYNtzulA/quad_core/pdn_quad_co
 
 export PLACE_DENSITY = 0.7
 
-# Remove the buffers inserted by ABC at the start of floorplan; OpenROAD re-buffers later on
-# the real placement. ABC's buffering is unstable on this design: the same RTL gave 13k or
-# 40k buffers depending on a one-line change (cause not identified).
+# Remove the buffers inserted by ABC at the start of floorplan: OpenROAD re-buffers later
+# on the real placement.
 export REMOVE_ABC_BUFFERS = 1
+
+# ABC script without the liberty wire-load models: they are chosen by area in steps, and
+# this design sits on the 317520 um2 step (13k or 40k buffers depending on the side).
+# Needs the SYNTH_ABC_SCRIPT hook in ORFS scripts/synth_preamble.tcl.
+export SYNTH_ABC_SCRIPT = ./designs/$(PLATFORM)/SYNtzulA/common/abc_speed_no_wireload.script
 
 export  HOLD_SLACK_MARGIN = 0.2 
 # 3 ns was not reachable on an 8 ns clock (global route failed with GRT-0232 after the
