@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="850" viewBox="0 0 1090 850" font-family="Helvetica, Arial, sans-serif">
+<style>
+  .t  { font-size: 14px; font-weight: bold; fill: #1a1a1a; }
+  .ft { font-size: 15px; font-weight: bold; fill: #1a1a1a; }
+  .s  { font-size: 11px; font-weight: normal; fill: #333; font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+  .l  { font-size: 12px; fill: #333; }
+  .e  { stroke: #444; stroke-width: 1.7; fill: none; }
+  .chip { fill: #fafafa; stroke: #222; stroke-width: 2.2; }
+  .ext  { fill: #ffffff; stroke: #666; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .grp  { fill: #ffffff; stroke: #888; stroke-width: 1.3; }
+  .gen  { fill: #e4e4e4; stroke: #6a6a6a; stroke-width: 1.4; }
+  .serv { fill: #d9e6f5; stroke: #3f6ea8; stroke-width: 1.4; }
+  .enc  { fill: #dcefd9; stroke: #4c8a43; stroke-width: 1.4; }
+  .snn  { fill: #fbe1c2; stroke: #b0701c; stroke-width: 1.4; }
+  .pmem { fill: #f6d6d3; stroke: #a8453c; stroke-width: 1.4; }
+  .tim  { fill: #e6dcf2; stroke: #6d4c9c; stroke-width: 1.4; }
+</style>
+<rect x="0" y="0" width="1090" height="850" fill="#ffffff"/>
+<rect class="chip" x="140" y="50" width="760" height="730" rx="10"/>
+<text class="ft" x="156" y="74">SYNtzulA chip <tspan class="s">service_ihp_chip.v (I/O pads) / service_ihp.v</tspan></text>
+<rect class="gen" x="170" y="95" width="290" height="95" rx="6"/>
+<text class="t" x="315.0" y="131.5" text-anchor="middle">Clock gating</text>
+<text class="s" x="315.0" y="147.5" text-anchor="middle">clock_gating.v</text>
+<text class="s" x="315.0" y="162.5" text-anchor="middle">gates: general, serv, snn, pmem, enc</text>
+<rect class="tim" x="560" y="105" width="180" height="70" rx="6"/>
+<text class="t" x="650.0" y="137.0" text-anchor="middle">Slow timer</text>
+<text class="s" x="650.0" y="153.0" text-anchor="middle">bus 0x8000_0000</text>
+<text class="l" x="30" y="137" text-anchor="start">wb_clk</text>
+<path class="e" d="M80,142 L168,142"/>
+<text class="l" x="650" y="24" text-anchor="middle">timer_clk</text>
+<path class="e" d="M650,30 L650,103"/>
+<path class="e" d="M560,142 L462,142"/>
+<text class="l" x="511" y="134" text-anchor="middle">timer_irq</text>
+<rect class="grp" x="170" y="220" width="290" height="240" rx="8"/>
+<text class="ft" x="182" y="242">Processor <tspan class="s">new_servant.v</tspan></text>
+<rect class="serv" x="185" y="255" width="125" height="52" rx="6"/>
+<text class="t" x="247.5" y="278.0" text-anchor="middle">SERV CPU</text>
+<text class="s" x="247.5" y="294.0" text-anchor="middle">RV32I + Zicsr</text>
+<rect class="serv" x="320" y="255" width="125" height="52" rx="6"/>
+<text class="t" x="382.5" y="278.0" text-anchor="middle">Bus</text>
+<text class="s" x="382.5" y="294.0" text-anchor="middle">servant_mux.v</text>
+<rect class="serv" x="185" y="320" width="125" height="52" rx="6"/>
+<text class="t" x="247.5" y="343.0" text-anchor="middle">RAM 8 KB</text>
+<text class="s" x="247.5" y="359.0" text-anchor="middle">1P_1024x64</text>
+<rect class="serv" x="320" y="320" width="125" height="52" rx="6"/>
+<text class="t" x="382.5" y="343.0" text-anchor="middle">Boot ROM</text>
+<text class="s" x="382.5" y="359.0" text-anchor="middle">standard cells</text>
+<rect class="serv" x="185" y="385" width="125" height="52" rx="6"/>
+<text class="t" x="247.5" y="408.0" text-anchor="middle">GPIO</text>
+<text class="s" x="247.5" y="424.0" text-anchor="middle">3 buttons</text>
+<path class="e" d="M310,281 L318,281"/>
+<path class="e" d="M247,307 L247,318"/>
+<text class="l" x="30" y="415" text-anchor="start">buttons</text>
+<path class="e" d="M86,411 L183,411"/>
+<rect class="grp" x="540" y="220" width="340" height="240" rx="8"/>
+<text class="ft" x="552" y="242">Accelerator interface <tspan class="s">accelerator_top.v</tspan></text>
+<rect class="gen" x="555" y="255" width="310" height="52" rx="6"/>
+<text class="t" x="710.0" y="278.0" text-anchor="middle">Registers</text>
+<text class="s" x="710.0" y="294.0" text-anchor="middle">accelerator_if.v, bus 0x4000_0000</text>
+<rect class="gen" x="555" y="320" width="310" height="52" rx="6"/>
+<text class="t" x="710.0" y="343.0" text-anchor="middle">SPI master + controller</text>
+<text class="s" x="710.0" y="359.0" text-anchor="middle">flash to input buffer / weights</text>
+<rect class="gen" x="555" y="385" width="310" height="52" rx="6"/>
+<text class="t" x="710.0" y="408.0" text-anchor="middle">UART TX / RX</text>
+<text class="s" x="710.0" y="424.0" text-anchor="middle">firmware upload, results</text>
+<path class="e" d="M445,281 L553,281"/>
+<text class="l" x="499" y="273" text-anchor="middle">bus</text>
+<rect class="ext" x="930" y="315" width="140" height="62" rx="6"/>
+<text class="t" x="1000.0" y="343.0" text-anchor="middle">SPI flash</text>
+<text class="s" x="1000.0" y="359.0" text-anchor="middle">weights, samples</text>
+<path class="e" d="M867,346 L928,346"/>
+<text class="l" x="898" y="338" text-anchor="middle">SPI</text>
+<rect class="ext" x="930" y="385" width="140" height="52" rx="6"/>
+<text class="t" x="1000.0" y="408.0" text-anchor="middle">Host</text>
+<text class="s" x="1000.0" y="424.0" text-anchor="middle">UART</text>
+<path class="e" d="M867,411 L928,411"/>
+<rect class="grp" x="170" y="495" width="710" height="270" rx="8"/>
+<text class="ft" x="182" y="753">SNN accelerator <tspan class="s">Syntzulu.sv</tspan></text>
+<rect class="enc" x="185" y="510" width="330" height="215" rx="8"/>
+<text class="ft" x="197" y="713">Encoding <tspan class="s">encoding_slot.sv</tspan></text>
+<rect class="enc" x="200" y="560" width="95" height="62" rx="6"/>
+<text class="t" x="247.5" y="580.0" text-anchor="middle" style="font-size:13px">Input</text>
+<text class="s" x="247.5" y="596.0" text-anchor="middle">buffer</text>
+<text class="s" x="247.5" y="611.0" text-anchor="middle">256x48</text>
+<rect class="enc" x="310" y="560" width="95" height="62" rx="6"/>
+<text class="t" x="357.5" y="588.0" text-anchor="middle" style="font-size:13px">DM / SD</text>
+<text class="s" x="357.5" y="604.0" text-anchor="middle">mem1, mem2</text>
+<rect class="enc" x="420" y="560" width="80" height="62" rx="6"/>
+<text class="t" x="460.0" y="588.0" text-anchor="middle" style="font-size:13px">Binning</text>
+<text class="s" x="460.0" y="604.0" text-anchor="middle">SD only</text>
+<path class="e" d="M295,591 L308,591"/>
+<path class="e" d="M405,591 L418,591"/>
+<text class="s" x="200" y="648">delta modulation: 8 bit, &#8804;64 ch</text>
+<text class="s" x="200" y="664">spike detection: 16 bit, &#8804;128 ch</text>
+<rect class="snn" x="545" y="510" width="320" height="215" rx="8"/>
+<text class="ft" x="557" y="713">SNN engine <tspan class="s">snn_lp.sv</tspan></text>
+<rect class="snn" x="560" y="545" width="140" height="62" rx="6"/>
+<text class="t" x="630.0" y="565.0" text-anchor="middle" style="font-size:13px">Weight memory</text>
+<text class="s" x="630.0" y="581.0" text-anchor="middle">2 x 2048x64 (dual)</text>
+<text class="s" x="630.0" y="596.0" text-anchor="middle">4 x 1024x64 (quad)</text>
+<rect class="snn" x="715" y="545" width="135" height="62" rx="6"/>
+<text class="t" x="782.5" y="565.0" text-anchor="middle" style="font-size:13px">Cores</text>
+<text class="s" x="782.5" y="581.0" text-anchor="middle">2 or 4 LIF</text>
+<text class="s" x="782.5" y="596.0" text-anchor="middle">in parallel</text>
+<rect class="pmem" x="560" y="625" width="290" height="52" rx="6"/>
+<text class="t" x="705.0" y="648.0" text-anchor="middle" style="font-size:13px">Neuron state memories</text>
+<text class="s" x="705.0" y="664.0" text-anchor="middle">2P_256x32, one per core</text>
+<path class="e" d="M700,576 L713,576"/>
+<path class="e" d="M782,607 L782,623"/>
+<path class="e" d="M500,591 L543,591"/>
+<text class="l" x="522" y="583" text-anchor="middle">spikes</text>
+<path class="e" d="M600,460 L600,478 L247,478 L247,558"/>
+<text class="l" x="420" y="472" text-anchor="middle">samples</text>
+<path class="e" d="M630,460 L630,543"/>
+<text class="l" x="636" y="488" text-anchor="start">weights</text>
+<path class="e" d="M790,460 L790,543"/>
+<text class="l" x="735" y="488" text-anchor="start">config</text>
+<path class="e" d="M857,651 L870,651 L870,462"/>
+<path class="e" d="M850,651 L857,651"/>
+<text class="l" x="864" y="488" text-anchor="end">outputs</text>
+<rect class="gen" x="140" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="165" y="813">clk_gen</text>
+<rect class="serv" x="241.2" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="266.2" y="813">clk_serv</text>
+<rect class="enc" x="349.0" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="374.0" y="813">clk_enc</text>
+<rect class="snn" x="450.2" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="475.2" y="813">clk_snn</text>
+<rect class="pmem" x="551.4" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="576.4" y="813">clk_snn write / clk_pmem read</text>
+<rect class="tim" x="797.8" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="822.8" y="813">timer_clk</text>
+<rect class="ext" x="912.1999999999999" y="802" width="18" height="13" rx="2"/>
+<text class="l" x="937.1999999999999" y="813">off chip</text>
+<g fill="#444"><polygon points="159,137 159,147 168,142"/><polygon points="645,94 655,94 650,103"/><polygon points="471,137 471,147 462,142"/><polygon points="174,406 174,416 183,411"/><polygon points="544,276 544,286 553,281"/><polygon points="454,276 454,286 445,281"/><polygon points="919,341 919,351 928,346"/><polygon points="876,341 876,351 867,346"/><polygon points="919,406 919,416 928,411"/><polygon points="876,406 876,416 867,411"/><polygon points="299,586 299,596 308,591"/><polygon points="409,586 409,596 418,591"/><polygon points="704,571 704,581 713,576"/><polygon points="777,614 787,614 782,623"/><polygon points="777,616 787,616 782,607"/><polygon points="534,586 534,596 543,591"/><polygon points="242,549 252,549 247,558"/><polygon points="625,534 635,534 630,543"/><polygon points="785,534 795,534 790,543"/><polygon points="865,471 875,471 870,462"/></g>
+</svg>

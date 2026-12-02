@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="940" viewBox="0 0 900 940" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 15px; font-weight: bold; fill: #1a1a1a; }
+      .sub   { font-size: 11.5px; fill: #333; font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+      .lbl   { font-size: 13px; font-weight: bold; fill: #444; }
+      .edge  { stroke: #444; stroke-width: 1.8; fill: none; }
+      .py    { fill: #dcefd9; stroke: #4c8a43; stroke-width: 1.5; }
+      .fw    { fill: #d9e6f5; stroke: #3f6ea8; stroke-width: 1.5; }
+      .sim   { fill: #fbe8c8; stroke: #b07a1c; stroke-width: 1.5; }
+      .be    { fill: #e6dcf2; stroke: #6d4c9c; stroke-width: 1.5; }
+      .rtl   { fill: #f6d6d3; stroke: #a8453c; stroke-width: 1.5; }
+      .dec   { fill: #eeeeee; stroke: #666;    stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="940" fill="#ffffff"/>
+
+  <!-- main column: x 40..400, centre 220 -->
+  <rect class="py" x="40" y="20" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="43" text-anchor="middle">1. Training</text>
+  <text class="sub" x="220" y="63" text-anchor="middle">training_scripts/ (Python)</text>
+
+  <path class="edge" d="M220,76 V104"/>
+  <rect class="py" x="40" y="106" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="129" text-anchor="middle">2. Export</text>
+  <text class="sub" x="220" y="149" text-anchor="middle">weights, samples, constants.h, references</text>
+
+  <path class="edge" d="M220,162 V190"/>
+  <polygon class="dec" points="220,192 370,234 220,276 70,234"/>
+  <text class="title" x="220" y="230" text-anchor="middle">Does the network fit</text>
+  <text class="title" x="220" y="249" text-anchor="middle">the hardware limits?</text>
+
+  <!-- no: change the RTL -->
+  <path class="edge" d="M370,234 H498"/>
+  <text class="lbl" x="434" y="226" text-anchor="middle">no</text>
+  <rect class="rtl" x="500" y="206" width="360" height="56" rx="8"/>
+  <text class="title" x="680" y="229" text-anchor="middle">Change the RTL</text>
+  <text class="sub" x="680" y="249" text-anchor="middle">rtl/define.v, memory macros</text>
+  <path class="edge" d="M680,262 V344 H402"/>
+
+  <path class="edge" d="M220,276 V314"/>
+  <text class="lbl" x="232" y="300">yes</text>
+  <rect class="fw" x="40" y="316" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="339" text-anchor="middle">3. Firmware</text>
+  <text class="sub" x="220" y="359" text-anchor="middle">firmware/applications/&lt;APP&gt;/main.c</text>
+
+  <path class="edge" d="M220,372 V400"/>
+  <rect class="sim" x="40" y="402" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="425" text-anchor="middle">4. RTL simulation</text>
+  <text class="sub" x="220" y="445" text-anchor="middle">make simulate_&lt;core&gt;_core</text>
+
+  <path class="edge" d="M220,458 V486"/>
+  <polygon class="dec" points="220,488 370,530 220,572 70,530"/>
+  <text class="title" x="220" y="535" text-anchor="middle">Was the RTL changed?</text>
+
+  <!-- yes: back-end flow -->
+  <path class="edge" d="M370,530 H498"/>
+  <text class="lbl" x="434" y="522" text-anchor="middle">yes</text>
+  <rect class="be" x="500" y="502" width="360" height="56" rx="8"/>
+  <text class="title" x="680" y="525" text-anchor="middle">5. Synthesis</text>
+  <text class="sub" x="680" y="545" text-anchor="middle">ORFS: make DESIGN_CONFIG=... synth</text>
+
+  <path class="edge" d="M680,558 V586"/>
+  <rect class="sim" x="500" y="588" width="360" height="56" rx="8"/>
+  <text class="title" x="680" y="611" text-anchor="middle">6. Post-synthesis simulation</text>
+  <text class="sub" x="680" y="631" text-anchor="middle">make simulate_..._PostSintesi</text>
+
+  <path class="edge" d="M680,644 V672"/>
+  <rect class="be" x="500" y="674" width="360" height="56" rx="8"/>
+  <text class="title" x="680" y="697" text-anchor="middle">7. Complete back-end flow</text>
+  <text class="sub" x="680" y="717" text-anchor="middle">ORFS: make DESIGN_CONFIG=...</text>
+  <path class="edge" d="M680,730 V798 H402"/>
+
+  <path class="edge" d="M220,572 V768"/>
+  <text class="lbl" x="232" y="660">no: the existing</text>
+  <text class="lbl" x="232" y="678">layout is reused</text>
+
+  <rect class="sim" x="40" y="770" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="793" text-anchor="middle">8. Post-layout simulation</text>
+  <text class="sub" x="220" y="813" text-anchor="middle">make simulate_..._PostLayout</text>
+
+  <path class="edge" d="M220,826 V854"/>
+  <rect class="sim" x="40" y="856" width="360" height="56" rx="8"/>
+  <text class="title" x="220" y="879" text-anchor="middle">9. Power estimation</text>
+  <text class="sub" x="220" y="899" text-anchor="middle">POWER=1, make genus_power</text>
+
+  <!-- legend -->
+  <g font-size="12" fill="#333">
+    <rect class="py"  x="520" y="806" width="16" height="12" rx="2"/><text x="544" y="816">Python</text>
+    <rect class="fw"  x="620" y="806" width="16" height="12" rx="2"/><text x="644" y="816">firmware</text>
+    <rect class="rtl" x="720" y="806" width="16" height="12" rx="2"/><text x="744" y="816">hardware</text>
+    <rect class="sim" x="520" y="830" width="16" height="12" rx="2"/><text x="544" y="840">simulation (Icarus Verilog)</text>
+    <rect class="be"  x="720" y="830" width="16" height="12" rx="2"/><text x="744" y="840">OpenROAD</text>
+  </g>
+
+  <!-- arrow heads -->
+  <g fill="#444">
+    <polygon points="215,95 225,95 220,105"/>
+    <polygon points="215,181 225,181 220,191"/>
+    <polygon points="215,305 225,305 220,315"/>
+    <polygon points="215,391 225,391 220,401"/>
+    <polygon points="215,477 225,477 220,487"/>
+    <polygon points="675,577 685,577 680,587"/>
+    <polygon points="675,663 685,663 680,673"/>
+    <polygon points="215,759 225,759 220,769"/>
+    <polygon points="215,845 225,845 220,855"/>
+    <polygon points="489,229 489,239 499,234"/>
+    <polygon points="489,525 489,535 499,530"/>
+    <polygon points="411,339 411,349 401,344"/>
+    <polygon points="411,793 411,803 401,798"/>
+  </g>
+</svg>
