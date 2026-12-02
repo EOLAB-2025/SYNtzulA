@@ -30,7 +30,7 @@ module service_ihp #(
 	input wire spi_clk,  // clock of the SPI: twice the frequency of wb_clk, synchronous with it
 	input wire wb_rst,
 	
-	output wire gate_general, gate_snn, gate_serv,	
+	output wire gate_general, gate_snn,	
 	input  wire timer_clk,
 	
 	output output_buffer_wr_en_debug,
@@ -99,7 +99,7 @@ module service_ihp #(
 	wire [13:0] reg_voltage_decay_1, reg_voltage_decay_2, reg_voltage_decay_3, reg_voltage_decay_4;
 	wire [WIDTH-1:0] reg_threshold_1, reg_threshold_2, reg_threshold_3, reg_threshold_4;
 	wire [clogb2(MAX_SYNAPSES)-1:0] encoding_channels;
-	// wire gate_spi, gate_snn, gate_enc, gate_serv, gate_general;
+	// wire gate_spi, gate_snn, gate_enc, gate_general;
 	wire gate_spi, gate_enc;
 	wire timer_irq;
 	
@@ -240,7 +240,7 @@ module service_ihp #(
 	.o_voltage_decay_1(reg_voltage_decay_1), .o_voltage_decay_2(reg_voltage_decay_2), .o_voltage_decay_3(reg_voltage_decay_3), .o_voltage_decay_4(reg_voltage_decay_4),
 	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
 	.o_encoding_channels(encoding_channels),
-	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
+	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc),
 	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready), .uart_rx(i_uart_rx),
 	
 	.finish_boot(finish_boot), .boot_ram_data(boot_ram_data), .boot_ram_addr(boot_ram_addr), .boot_ram_wren(boot_ram_wren), .rst_processor(rst_processor)

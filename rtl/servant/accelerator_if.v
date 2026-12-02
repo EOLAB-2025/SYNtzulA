@@ -96,8 +96,8 @@ module accelerator_if #(
 	output reg [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
-	output reg gate_spi, gate_snn, gate_enc, gate_serv, 
-	// verso clock_gating.v (vedi "Richieste di clock gating")
+	output reg gate_spi, gate_snn, gate_enc,
+	// towards clock_gating.v (see "Clock gating requests")
 	output wire general_off_req,
 	input  wire general_woke,
 	output wire cpu_sleep_req,
@@ -133,16 +133,13 @@ module accelerator_if #(
 
 	wire [31:0] snn_adr;
 
-	reg gate_serv_armed;
 	reg gate_general_int;
 
 /*
 	initial gate_spi = 0;
 	initial gate_snn = 0;
 	initial gate_enc = 0;
-	initial gate_serv = 0;
 	
-	initial gate_serv_armed = 0;
 	initial gate_general_int = 0;
 	initial snn_valid_rst = 0;
 	initial o_uart_hp = 0;
@@ -150,12 +147,12 @@ module accelerator_if #(
 */
 
 	///////////////////////////////////////////////////////////////////////
-	// Richieste di clock gating: le regole e i gate sono in clock_gating.v.
-	//   GATE_CPU (bit 5)  ferma il processore; la richiesta parte solo a bus libero
-	//                     (scrittura terminata) e si azzera da sola a inferenza pronta
-	//   GATE_ENC (bit 2)  accende l'encoding: impulso, dura quanto la scrittura
-	//   GATE_SERV (bit 3) poi GATE_GENERAL (bit 4): spegne tutto fino al prossimo timer;
-	//                     la richiesta viene azzerata al risveglio (general_woke)
+	// Clock gating requests: the rules and the gates are in clock_gating.v.
+	//   GATE_CPU (bit 5)  stops the processor; the request starts only when the bus is free
+	//                     (write completed) and clears itself when the inference is ready
+	//   GATE_ENC (bit 2)  turns on the encoding: pulse, lasts as long as the write
+	//   GATE_GENERAL (bit 4) turns everything off until the next timer; the request is cleared
+	//                     on wake-up (general_woke)
 	///////////////////////////////////////////////////////////////////////
 	reg snn_valid, snn_valid_rst;	// inference ready flag and its clearing (logic further below)
 	reg gate_cpu_req;
@@ -164,7 +161,7 @@ module accelerator_if #(
 	assign inference_ready = snn_valid;
 	assign cpu_sleep_req   = gate_cpu_req && !i_wb_cyc;
 	assign enc_on_req      = enc_on_req_r;
-	assign general_off_req = gate_serv & gate_general_int;
+	assign general_off_req = gate_general_int;
 
 	// bram read requires an extra clock cycle (sample mem) or two (spike mem) 
 	// => ack is delayed by 2 c.c if spike mems are accessed, and by 1 c.c. otherwise 
@@ -195,8 +192,6 @@ module accelerator_if #(
 				gate_spi  <= 0;
 				gate_snn  <= 0;
 				gate_enc  <= 0;
-				//gate_serv <= 0;
-				//gate_serv_armed  <= 0;  //forse da reinserire da qualche altra parte 
 				//gate_general_int <= 0;
 				//snn_valid_rst    <= 0;
 				o_uart_hp        <= 0;
@@ -204,12 +199,6 @@ module accelerator_if #(
 			end
    end
    
-	always @(posedge i_wb_clk)
-		if (i_wb_rst || general_woke)
-			gate_serv <= 1'b0;
-		else if(gate_serv_armed) 
-				gate_serv <= 1'b1;
-
 	assign o_wb_ack = (i_wb_adr_d == 8'h03 | i_wb_adr_d == 8'h04 | i_wb_adr_d == 8'h05 | i_wb_adr_d == 8'h01) ? o_wb_ack_d : o_wb_ack_int ;	
 
 	assign o_snn_adr_w1 = snn_adr;
@@ -302,8 +291,7 @@ module accelerator_if #(
 			`endif
 		end
 		
-		gate_serv_armed = 0; // auto reset after 1 c.c.
-		enc_on_req_r <= 1'b0;   // impulso: vale solo durante la scrittura
+		enc_on_req_r <= 1'b0;   // pulse: it is valid only during the write
 		case (i_wb_adr[27:20])
 			//////// SPI ///////
 			8'h00: begin								
@@ -505,13 +493,12 @@ module accelerator_if #(
 
 			//////// GATE CLOCK ///////
 			8'h08: begin
-					o_wb_rdt <= {26'b0, gate_cpu_req, gate_general_int, gate_serv_armed, gate_enc, gate_snn, gate_spi};
+					o_wb_rdt <= {26'b0, gate_cpu_req, gate_general_int, 1'b0, gate_enc, gate_snn, gate_spi};
 					if (i_wb_cyc & i_wb_we) begin
 							gate_spi <= i_wb_dat[0];
 							gate_snn <= i_wb_dat[1];
 							gate_enc <= i_wb_dat[2];	
 							enc_on_req_r <= i_wb_dat[2];	// GATE_ENC
-							gate_serv_armed = i_wb_dat[3];
 							gate_general_int <= i_wb_dat[4];
 							gate_cpu_req     <= i_wb_dat[5];	// GATE_CPU: see "CPU SLEEP"
 					end

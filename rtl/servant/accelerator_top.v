@@ -69,7 +69,7 @@ module accelerator_top #(
 	output wire [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
-	output wire gate_spi, gate_snn, gate_enc, gate_serv, 
+	output wire gate_spi, gate_snn, gate_enc,
 	output wire general_off_req,
 	input  wire general_woke,
 	output wire cpu_sleep_req,
@@ -176,7 +176,7 @@ module accelerator_top #(
 
 	.o_encoding_bypass(o_encoding_bypass),
 
-	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
+	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc),
 	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready),
 	
 	.consumed(consumed), .RX_FULL(RX_FULL), .RX_BYTE(RX_BYTE),	
@@ -256,7 +256,7 @@ module accelerator_top #(
 	.o_threshold_1(o_threshold_1), .o_threshold_2(o_threshold_2), .o_threshold_3(o_threshold_3), .o_threshold_4(o_threshold_4),
 	.o_encoding_channels(o_encoding_channels),
 
-	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc), .gate_serv(gate_serv), 
+	.gate_spi(gate_spi), .gate_snn(gate_snn), .gate_enc(gate_enc),
 	.general_off_req(general_off_req), .general_woke(general_woke), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req), .inference_ready(inference_ready),
 	
 	

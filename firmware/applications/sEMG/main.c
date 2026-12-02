@@ -153,9 +153,8 @@ static void irq_entry(void)  {
 	DEV_WRITE(VALID_INFERENCE_RST, 1);		
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
 
-	// spegne tutto il sistema: resta acceso solo il timer, che al prossimo
-	// interrupt riaccende il clock generale
-	DEV_WRITE(CLOCK_GATING, GATE_SERV);
+	// turns off the whole system: only the timer stays on, which at the next
+	// interrupt turns the general clock back on
 	DEV_WRITE(CLOCK_GATING, GATE_GENERAL);
    	
 }

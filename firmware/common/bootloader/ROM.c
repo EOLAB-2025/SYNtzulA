@@ -119,7 +119,6 @@ static void irq_entry(void)  {
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
 
 	// turn high-frequency oscillator off
-	DEV_WRITE(CLOCK_GATING, GATE_SERV);
 	DEV_WRITE(CLOCK_GATING, GATE_GENERAL);
    	
 }
