@@ -983,7 +983,7 @@ deploy.set_weights(w1,w2,w3,w4)
 
 # current and voltage decay, threshold, weight quantization scale factors
 # it can be used a torch array of 4 elements if the parameter is the same for all neurons in the layer,
-# or a torch(4,#neuroni) if the parameter is per neuron
+# or a torch(4,#neurons) if the parameter is per neuron
 deploy.set_current_decay(torch.tensor([net.fc1.neuron.current_decay.detach().cpu().numpy()[0], net.fc2.neuron.current_decay.detach().cpu().numpy()[0], net.fc3.neuron.current_decay.detach().cpu().numpy()[0], net.fc4.neuron.current_decay.detach().cpu().numpy()[0]]))
 deploy.set_voltage_decay(torch.tensor([net.fc1.neuron.voltage_decay.detach().cpu().numpy()[0], net.fc2.neuron.voltage_decay.detach().cpu().numpy()[0], net.fc3.neuron.voltage_decay.detach().cpu().numpy()[0], net.fc4.neuron.voltage_decay.detach().cpu().numpy()[0]]))
 deploy.set_threshold(torch.tensor([net.fc1.neuron.threshold,net.fc2.neuron.threshold,net.fc3.neuron.threshold,net.fc4.neuron.threshold]))

@@ -192,9 +192,9 @@ always @(posedge B_CLK_MUX) begin
     end
 end
 
-// Aggiunta rispetto al file del PDK (RM_IHPSG13_2P_core_behavioral_bm_bist_ideal.v):
-// memoria a zero all'avvio, come nel modello 1P usato in questa repo, per non
-// propagare X in simulazione. Sul chip il contenuto iniziale non e' definito.
+// Addition with respect to the PDK file (RM_IHPSG13_2P_core_behavioral_bm_bist_ideal.v):
+// memory at zero at startup, as in the 1P model used in this repo, so as not to
+// propagate X in simulation. On the chip the initial content is not defined.
 integer ram_index;
 initial
     for (ram_index = 0; ram_index < P_ADDR_COUNT; ram_index = ram_index + 1)

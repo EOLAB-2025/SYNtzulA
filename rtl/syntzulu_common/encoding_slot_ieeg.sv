@@ -38,14 +38,14 @@ module encoding_slot_ieeg
     output valid_bin,
     output active_group_out_bin,
 
-    // handshake con l'input buffer
+    // handshake with the input buffer
     input  ready,
     output next,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel,
 
-    // Memoria 1 (single port, esterna): valori del filtro
+    // Memory 1 (single port, external): filter values
     output [clogb2(CHANNELS-1)-1:0] mem1_addra,
     output [clogb2(CHANNELS-1)-1:0] mem1_addrb,
     output [2*DW-1:0] mem1_dina,
@@ -54,7 +54,7 @@ module encoding_slot_ieeg
     output mem1_enb,
     input  [2*DW-1:0] mem1_doutb,
 
-    // Memoria 2 (single port, esterna): {REF_PERIOD, NEX_THR, THR}
+    // Memory 2 (single port, external): {REF_PERIOD, NEX_THR, THR}
     output [clogb2(CHANNELS-1)-1:0] mem2_addra,
     output [clogb2(CHANNELS-1)-1:0] mem2_addrb,
     output [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_dina,
@@ -63,7 +63,7 @@ module encoding_slot_ieeg
     output mem2_enb,
     input  [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_doutb,
 
-    // alto durante l'ultimo campione della finestra di binning (vedi spike_binning)
+    // high during the last sample of the binning window (see spike_binning)
     output last_step
     );
 

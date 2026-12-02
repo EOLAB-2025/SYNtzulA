@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-weight_addr_cone.py - isola la logica che calcola l'indirizzo della memoria dei pesi.
+weight_addr_cone.py - isolates the logic that computes the address of the weight memory.
 
-In una netlist piatta le porte non hanno il nome del modulo, ma si puo' risalire dai pin
-di indirizzo delle macro dei pesi (A_ADDR) all'indietro, fino ai registri: tutto quello
-che si attraversa e' la logica dell'indirizzo. Ogni porta viene poi classificata in base
-ai registri da cui dipende:
+In a flat netlist the gates do not carry the module name, but one can go from the address
+pins of the weight macros (A_ADDR) backwards, up to the registers: everything that is
+crossed is the address logic. Each gate is then classified according to
+the registers it depends on:
 
-  moltiplicatori  dipende solo da neuron_cnt / layer_counter / registri di configurazione
-                  (basi dei layer e neuron_cnt * stride: la parte tolta dall'accumulatore)
-  spike           dipende solo dallo stack degli spike (spike_rd_addr: resta com'e')
-  somma finale    dipende da entrambi (somma base + spike_rd_addr e selezione: in parte resta)
-  altro           accesso esterno ai pesi, BIST, ecc.
+  multipliers     depends only on neuron_cnt / layer_counter / configuration registers
+                  (layer bases and neuron_cnt * stride: the part removed by the accumulator)
+  spike           depends only on the spike stack (spike_rd_addr: stays as it is)
+  final sum       depends on both (sum base + spike_rd_addr and selection: partly stays)
+  other           external access to the weights, BIST, etc.
 
-Con --genus scrive uno script che, in una sessione Genus con netlist e VCD gia' caricati,
-riporta la potenza di ciascun gruppo.
+With --genus it writes a script that, in a Genus session with netlist and VCD already loaded,
+reports the power of each group.
 
     python3 tools/weight_addr_cone.py ORFS_netlists/final_layout/QuadCore.v --genus tmp/power_weight_addr.tcl
 """
@@ -31,7 +31,7 @@ CNT, CFG, STACK, OTHER = 1, 2, 4, 8
 
 
 def source_class(name):
-    """Classe del registro (o macro) da cui parte un percorso."""
+    """Class of the register (or macro) a path starts from."""
     if ".snn_lp_i.neuron_cnt" in name or ".snn_lp_i.layer_counter" in name or ".snn_lp_i.group_base" in name:
         return CNT
     if ".acc_top.aif." in name and any(k in name for k in (".neuron_", ".snn_input_channels", ".layers")):
@@ -42,9 +42,9 @@ def source_class(name):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Logica dell'indirizzo dei pesi in una netlist piatta.")
+    ap = argparse.ArgumentParser(description="Weight address logic in a flat netlist.")
     ap.add_argument("netlist")
-    ap.add_argument("--genus", help="scrive qui lo script Tcl per Genus (interfaccia legacy)")
+    ap.add_argument("--genus", help="writes here the Tcl script for Genus (legacy interface)")
     args = ap.parse_args()
 
     cells = cnb.parse(args.netlist)
@@ -60,15 +60,15 @@ def main():
         typ = cells[i][0]
         return bool(cnb.FLOP_RE.match(typ)) or typ.startswith("RM_IHPSG13") or typ.startswith("sg13g2_IOPad")
 
-    # punti di partenza: i fili sui pin A_ADDR delle macro dei pesi
+    # starting points: the wires on the A_ADDR pins of the weight macros
     start = set()
     for typ, name, conns in cells:
         if typ.startswith("RM_IHPSG13") and ".snn_lp_i.weight_mem." in name:
             start.update(conns.get("A_ADDR", []))
     if not start:
-        sys.exit("nessuna macro dei pesi trovata (snn_lp_i.weight_mem.*)")
+        sys.exit("no weight macro found (snn_lp_i.weight_mem.*)")
 
-    # visita all'indietro, con la maschera delle classi di sorgente per ogni porta
+    # backward traversal, with the mask of the source classes for each gate
     mask = {}
 
     def cone_mask(i0):
@@ -82,7 +82,7 @@ def main():
                    if pin not in cnb.OUT_PINS and not pin.startswith("A_DOUT")
                    for n in nets if n in driver]
             if not done:
-                mask[i] = 0                       # segnaposto: interrompe eventuali cicli
+                mask[i] = 0                       # placeholder: breaks possible cycles
                 stack.append((i, True))
                 for j in ins:
                     if not is_endpoint(j) and j not in mask:
@@ -113,8 +113,8 @@ def main():
         groups[g].append(i)
 
     print(f"{args.netlist}")
-    print(f"logica a monte dei pin A_ADDR delle memorie dei pesi: {len(mask)} celle\n")
-    print(f"{'gruppo':<16} {'celle':>7} {'area um^2':>11}")
+    print(f"logic upstream of the A_ADDR pins of the weight memories: {len(mask)} cells\n")
+    print(f"{'group':<16} {'cells':>7} {'area um^2':>11}")
     for g in ("moltiplicatori", "somma_finale", "spike", "altro"):
         ids = groups.get(g, [])
         a = sum(areas.get(cells[i][0], 0.0) for i in ids)
@@ -123,10 +123,10 @@ def main():
     if args.genus:
         os.makedirs(os.path.dirname(os.path.abspath(args.genus)), exist_ok=True)
         with open(args.genus, "w") as f:
-            f.write("# Potenza della logica dell'indirizzo dei pesi, per gruppo.\n"
-                    "# Da lanciare in Genus (interfaccia legacy) DOPO read_netlist / read_spef / read_vcd:\n"
+            f.write("# Power of the weight address logic, per group.\n"
+                    "# To be run in Genus (legacy interface) AFTER read_netlist / read_spef / read_vcd:\n"
                     f"#     source {os.path.basename(args.genus)}\n"
-                    f"# Generato da tools/weight_addr_cone.py su {args.netlist}\n\n")
+                    f"# Generated by tools/weight_addr_cone.py on {args.netlist}\n\n")
             for g in ("moltiplicatori", "somma_finale", "spike", "altro"):
                 ids = groups.get(g, [])
                 if not ids:
@@ -140,9 +140,9 @@ def main():
                         f"    set o [find / -instance $n]\n"
                         f"    if {{[llength $o] == 1}} {{ lappend insts_{g} $o }}\n"
                         f"}}\n"
-                        f"puts \"### {g}: [llength $insts_{g}] istanze trovate su [llength $names_{g}]\"\n"
+                        f"puts \"### {g}: [llength $insts_{g}] instances found out of [llength $names_{g}]\"\n"
                         f"report power $insts_{g} > reports/power_addr_{g}.rpt\n\n")
-        print(f"\nscript Genus: {args.genus}")
+        print(f"\nGenus script: {args.genus}")
 
 
 if __name__ == "__main__":

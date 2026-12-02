@@ -23,7 +23,7 @@ module detection_ihp # (
     parameter CHANNELS = 128,
     parameter REF_PERIOD = 10,    // periodo refrattario in campioni: al massimo uno spike ogni REF_PERIOD campioni
     parameter DW = 15
-) 
+)
 (
     input clk, rst, en,
     input signed [DW-1:0] enhanced_data,
@@ -33,7 +33,7 @@ module detection_ihp # (
     output spike,
     output reg valid,
 
-    // ref_period_mem: memoria esterna al modulo
+    // ref_period_mem: memory external to the module
     output [clogb2(CHANNELS-1)-1:0] ref_period_mem_addra,
     output [clogb2(CHANNELS-1)-1:0] ref_period_mem_addrb,
     output [clogb2(REF_PERIOD-1)-1:0] ref_period_mem_dina,
@@ -42,7 +42,7 @@ module detection_ihp # (
     output ref_period_mem_enb,
     input  [clogb2(REF_PERIOD-1)-1:0] ref_period_mem_doutb,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel
 );
 
@@ -89,8 +89,8 @@ always @(posedge clk)
 wire [clogb2(REF_PERIOD-1)-1:0] ref_time;
 wire [clogb2(REF_PERIOD-1)-1:0] mem_data_in;
 
-// ref_period_mem: stessi segnali dell'istanza originale, portati alle porte.
-// Unica differenza: enb era fisso a 1'b1, ora e' en.
+// ref_period_mem: same signals as the original instance, brought out to the ports.
+// Only difference: enb was tied to 1'b1, now it is en.
 assign ref_period_mem_addra = r_channel_cnt;
 assign ref_period_mem_addrb = channel_cnt;
 assign ref_period_mem_dina  = mem_data_in;

@@ -49,7 +49,7 @@ module snn_lp
 	parameter WEIGHT_DEPTH_34 = 8192
 )
     (
-	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	// decay and threshold of each layer: runtime values, from the registers written by the firmware
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
 
@@ -118,7 +118,7 @@ module snn_lp
 	input enb_debug
     );
     
-    // un solo ciclo di clk per gruppo di neuroni scritto (il secondo dei due)
+    // a single clk cycle per written group of neurons (the second of the two)
     assign output_buffer_wr_en_debug = output_buffer_wr_en;
     assign p1 = voltage_1;
     assign p2 = voltage_2;
@@ -370,8 +370,8 @@ assign spike_out = spike12;
 // counters definition
 reg [LAYERS_LOG2-1:0] layer_counter;
 
-// Numero di layer attivi (da 1 a LAYERS): dal registro 'layers', oppure fisso a LAYERS
-// se la topologia a runtime e' disattivata.
+// Number of active layers (from 1 to LAYERS): from the 'layers' register, or fixed to LAYERS
+// if the runtime topology is disabled.
 wire [2:0] n_layers;
 `ifdef CONFIGURABILITY
 	assign n_layers = layers;
@@ -396,8 +396,8 @@ wire [clogb2(MAX_SYNAPSES/4-1)-1:0] SYNAPSES;
 					  (spike_written_counter==2)?neuron_2/4-1:
 										 neuron_3/4-1; //layer_counter==3
 `else
-	// numero di ingressi del primo layer dal registro snn_input_channels
-	// (valore di reset INPUT_SPIKE_1, che resta il massimo hardware)
+	// number of inputs of the first layer from the snn_input_channels register
+	// (reset value INPUT_SPIKE_1, which remains the hardware maximum)
 	assign SYNAPSES = (spike_written_counter==0)?snn_input_channels/4-1:
 					  (spike_written_counter==1)?INPUT_SPIKE_2/4-1:
 					  (spike_written_counter==2)?INPUT_SPIKE_3/4-1:
@@ -727,13 +727,13 @@ assign spike_mem_out = empty?4'b0:layer_counter[0]?spike_mem_out_2:spike_mem_out
 // weight_rd_addr concat neuron_cnt and spike_rd_addr 
 wire [WEIGHT_ADDRESS_SIZE-1:0] weight_rd_addr;
 
-// Indirizzamento compatto (come nel dual core): ogni layer inizia dove finisce il precedente
-// e lo spazio dipende dalla topologia impostata nei registri, non dai massimi.
-//   parola = base del layer + gruppo di 4 neuroni * (ingressi del layer / 4) + gruppo di 4 ingressi
-// Una parola (128 bit) contiene i pesi di un gruppo di 4 ingressi per i 4 neuroni elaborati insieme.
-// La rete e' valida se la somma, sui layer, di (ingressi/4) * (neuroni/4) non supera
-// la profondita' della memoria dei pesi (2048 parole).
-// --- Versione precedente: 7 moltiplicatori combinatori sul percorso dell'indirizzo ---
+// Compact addressing (as in the dual core): each layer starts where the previous one ends
+// and the space depends on the topology set in the registers, not on the maximums.
+//   word = layer base + group of 4 neurons * (layer inputs / 4) + group of 4 inputs
+// One word (128 bits) contains the weights of a group of 4 inputs for the 4 neurons processed together.
+// The network is valid if the sum, over the layers, of (inputs/4) * (neurons/4) does not exceed
+// the depth of the weight memory (2048 words).
+// --- Previous version: 7 combinational multipliers on the address path ---
 // wire [31:0] layer_base_address_1,  layer_base_address_2,  layer_base_address_3,  layer_base_address_4;
 // wire [31:0] neuron_base_address_1, neuron_base_address_2, neuron_base_address_3, neuron_base_address_4;
 //
@@ -752,17 +752,17 @@ wire [WEIGHT_ADDRESS_SIZE-1:0] weight_rd_addr;
 //                         (layer_counter == 2) ? layer_base_address_3 + neuron_base_address_3 + spike_rd_addr :
 //                                                layer_base_address_4 + neuron_base_address_4 + spike_rd_addr;
 
-// --- Versione attuale: accumulatore, nessun moltiplicatore ---
-// neuron_cnt avanza sempre di uno (su stream_out_done, anche quando lo stack e' vuoto),
-// quindi la base del gruppo di 4 neuroni si ottiene sommando lo stride a ogni passo invece di
-// moltiplicare. I salti dovuti alla sparsity sono solo in spike_rd_addr, che viene
-// sommato a parte e non entra nell'accumulatore.
-// La somma fatta sull'ultimo passo di un layer porta group_base all'inizio del layer
-// successivo (base + gruppi * stride), quindi non serve calcolare le basi dei layer:
-// basta azzerare alla fine dell'ultimo layer. layer_counter cambia solo su
-// layer_integrated, dopo l'ultimo stream_out_done, quindi lo stride dell'ultima somma
-// e' ancora quello del layer corrente.
-wire [WEIGHT_ADDRESS_SIZE-1:0] weight_stride;   // parole di peso per gruppo di 4 neuroni
+// --- Current version: accumulator, no multiplier ---
+// neuron_cnt always advances by one (on stream_out_done, even when the stack is empty),
+// so the base of the group of 4 neurons is obtained by adding the stride at each step instead of
+// multiplying. The jumps due to sparsity are only in spike_rd_addr, which is
+// added separately and does not enter the accumulator.
+// The sum done on the last step of a layer brings group_base to the start of the next
+// layer (base + groups * stride), so there is no need to compute the layer bases:
+// it is enough to clear at the end of the last layer. layer_counter changes only on
+// layer_integrated, after the last stream_out_done, so the stride of the last sum
+// is still that of the current layer.
+wire [WEIGHT_ADDRESS_SIZE-1:0] weight_stride;   // weight words per group of 4 neurons
 assign weight_stride = (layer_counter == 0) ? snn_input_channels/4 :
                        (layer_counter == 1) ? neuron_1/4 :
                        (layer_counter == 2) ? neuron_2/4 :
@@ -797,13 +797,13 @@ wire output_buffer_wr_en;
 assign output_buffer_wr_en = integrated_neuron && last_layer;
 
 ///////////////////////////////////////////////////////////////////////
-// Lettura dei potenziali di uscita dal processore.
+// Read of the output potentials from the processor.
 //
-// Non c'e' un output buffer: i potenziali dell'ultimo layer restano nelle memorie di stato
-// dei neuroni (una per core, vedi bram_fifo) e il processore li legge da li', dalla porta B,
-// a inferenza finita. output_buffer_addr e' l'indice del neurone: i bit bassi scelgono il
-// core, gli altri la parola a partire dall'inizio dell'ultimo layer (pot_mark).
-// clk_pot_rd e' il clock della porta B: lo accende la rete o la lettura del processore.
+// There is no output buffer: the potentials of the last layer stay in the neuron state
+// memories (one per core, see bram_fifo) and the processor reads them from there, from port B,
+// once the inference is finished. output_buffer_addr is the neuron index: the low bits select the
+// core, the others the word starting from the beginning of the last layer (pot_mark).
+// clk_pot_rd is the port B clock: it is turned on by the network or by the processor read.
 ///////////////////////////////////////////////////////////////////////
 wire pot_mark;
 assign pot_mark = last_layer && (integrated_neurons_cnt == 0);
@@ -814,7 +814,7 @@ wire signed [WIDTH-1:0] pot_sel;
 assign pot_sel = output_buffer_addr[1:0] == 2'd0 ? pot_out_1 :
                     output_buffer_addr[1:0] == 2'd1 ? pot_out_2 :
                     output_buffer_addr[1:0] == 2'd2 ? pot_out_3 : pot_out_4;
-assign output_buffer_out = pot_sel;   // esteso in segno a 32 bit
+assign output_buffer_out = pot_sel;   // sign-extended to 32 bits
 
 `ifdef CONFIGURABILITY	
 	assign valid = integrated_neuron_r && integrated_neurons_cnt_d == NEURON && last_layer;	

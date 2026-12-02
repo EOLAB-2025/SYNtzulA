@@ -24,18 +24,18 @@ endmodule
 module uart_decoder
   #(parameter BAUD_RATE = 115200)
    (
-    input        clk,       // aggiunto clock
+    input        clk,       // added clock
     input        rx,
-    output       valid // segnale di output: impulso di 1 ciclo quando ch == 'A'
+    output       valid // output signal: 1-cycle pulse when ch == 'A'
     );
 
    localparam T = 1000000000 / BAUD_RATE;
 
    integer i;
    reg [7:0] ch;
-   reg [7:0] ch_reg; // registrato per confronto sincrono
+   reg [7:0] ch_reg; // registered for synchronous comparison
 
-   // UART ricezione: sempre valida così com'è
+   // UART reception: always valid as it is
    initial forever begin
       @(negedge rx);
       #(T/2) ch = 0;
@@ -43,7 +43,7 @@ module uart_decoder
         #T ch[i] = rx;
       $write("%x", ch);
       $fflush;
-      ch_reg = ch; // salva per logica sincrona
+      ch_reg = ch; // saved for the synchronous logic
    end
    
    parameter IDLE = 0, READY = 1, WAIT = 2;
@@ -70,7 +70,7 @@ module uart_decoder
    assign valid = (state == READY) ? 1:0;
    reg ready_next;
 
-   // Logica sincrona per generare impulso
+   // Synchronous logic to generate the pulse
    always @(posedge clk) begin
      if (i == 8)
        ready_next <= 1;

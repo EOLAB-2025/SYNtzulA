@@ -31,8 +31,8 @@ module threshold_ihp # (
     output [DW-1:0] threshold,
     output reg valid,
 
-    // threshold_mem e new_threshold_mem: memoria esterna al modulo.
-    // Le due memorie originali hanno indirizzi e strobe identici.
+    // threshold_mem and new_threshold_mem: memory external to the module.
+    // The two original memories have identical addresses and strobes.
     output [clogb2(CHANNELS-1)-1:0] thr_mem_addra,
     output [clogb2(CHANNELS-1)-1:0] thr_mem_addrb,
     output thr_mem_wea,
@@ -43,7 +43,7 @@ module threshold_ihp # (
     output [DW + clogb2(WINDOW-1) - 1:0] new_threshold_mem_dina,
     input  [DW + clogb2(WINDOW-1) - 1:0] new_threshold_mem_doutb,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel
 );
 
@@ -91,9 +91,9 @@ always @(posedge clk)
 
 wire [DW-1:0] threshold_in;
 
-// threshold_mem: stessi segnali dell'istanza originale, portati alle porte.
-// Unica differenza: enb era fisso a 1'b1, ora e' en (la memoria single port
-// legge solo nel ciclo in cui il canale entra in questo stadio).
+// threshold_mem: same signals as the original instance, brought out to the ports.
+// Only difference: enb was tied to 1'b1, now it is en (the single port memory
+// reads only in the cycle in which the channel enters this stage).
 assign thr_mem_addra      = r_channel_cnt;
 assign thr_mem_addrb      = channel_cnt;
 assign threshold_mem_dina = threshold_in;
@@ -124,7 +124,7 @@ assign threshold          = threshold_mem_doutb;
 wire [DW + clogb2(WINDOW-1) - 1:0] updated_thr;
 wire [DW + clogb2(WINDOW-1) - 1:0] future_threshold;
 
-// new_threshold_mem: stessi indirizzi e strobe di threshold_mem (thr_mem_*)
+// new_threshold_mem: same addresses and strobes as threshold_mem (thr_mem_*)
 assign new_threshold_mem_dina = updated_thr;
 assign future_threshold       = new_threshold_mem_doutb;
 

@@ -47,22 +47,22 @@ int main(void) {
 	// enable clocks	
 	DEV_WRITE(CLOCK_GATING, 0);     
 
-	// encoding e rete: encoding usato, canali dell'encoding, ingressi del primo layer della SNN
+	// encoding and network: encoding used, channels of the encoding, inputs of the first layer of the SNN
 	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
 	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
 	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
 
-	// byte per potenziale sulla UART, dalla precisione dell'hardware
+	// bytes per potential on the UART, from the hardware precision
 	potential_bytes = (DEV_READ(POTENTIAL_WIDTH_ADDR) > 16) ? 4 : 2;
 
-	// topologia della rete: neuroni per layer e numero di layer
+	// network topology: neurons per layer and number of layers
 	DEV_WRITE(NEURON_1_ADDR, NEURON_1);
 	DEV_WRITE(NEURON_2_ADDR, NEURON_2);
 	DEV_WRITE(NEURON_3_ADDR, NEURON_3);
 	DEV_WRITE(NEURON_4_ADDR, NEURON_4);
 	DEV_WRITE(LAYERS_ADDR,   LAYERS);
 
-	// neuroni: decay e soglia di ogni layer (il layer di uscita ha la soglia irraggiungibile)
+	// neurons: decay and threshold of each layer (the output layer has the unreachable threshold)
 	DEV_WRITE(VOLTAGE_DECAY_1_ADDR, VOLTAGE_DECAY_1);
 	DEV_WRITE(VOLTAGE_DECAY_2_ADDR, VOLTAGE_DECAY_2);
 	DEV_WRITE(VOLTAGE_DECAY_3_ADDR, VOLTAGE_DECAY_3);
@@ -72,11 +72,11 @@ int main(void) {
 	DEV_WRITE(THRESHOLD_3_ADDR, THRESHOLD_3);
 	DEV_WRITE(THRESHOLD_4_ADDR, THRESHOLD_4);
 
-	// interrupt spenti durante la configurazione
+	// interrupts off during the configuration
 	clear_csr(mstatus, MSTATUS_MIE_BIT_MASK);
 	write_csr(mie, 0);
 
-	// routine di interrupt del timer
+	// timer interrupt routine
 	write_csr(mtvec, ((uint_xlen_t) irq_entry));
 
 	// wait for uButton to be pressed on iCEBreaker board
@@ -90,9 +90,9 @@ int main(void) {
 	load_data(WEIGHT_3_ADDR, 3, WEIGHT_DEPTH);
 	load_data(WEIGHT_4_ADDR, 4, WEIGHT_DEPTH);
 
-	// i campioni vanno all'encoding (destinazione 5), SAMPLE_BYTES byte per campione
-	// (16 bit per canale):
-	// impostato una volta sola, la routine di interrupt cambia solo l'indirizzo in flash
+	// the samples go to the encoding (destination 5), SAMPLE_BYTES bytes per sample
+	// (16 bits per channel):
+	// set only once, the interrupt routine changes only the flash address
 	DEV_WRITE(SNN_ADDR, 5);
 	DEV_WRITE(SPI_READ_SIZE_ADDR, SAMPLE_BYTES);
 	sample_addr = SAMPLE_ADDR;

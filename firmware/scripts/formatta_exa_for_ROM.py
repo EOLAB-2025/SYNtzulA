@@ -3,14 +3,14 @@ def split_hex_file(input_path, output_path):
         for line in infile:
             line = line.strip()
             if not line:
-                continue  # salta righe vuote
-            # Dividi la riga in coppie di 2 caratteri
+                continue  # skip empty lines
+            # Split the line into pairs of 2 characters
             bytes_list = [line[i:i+2] for i in range(0, len(line), 2)]
-            # Scrivi ogni byte su una nuova riga
+            # Write each byte on a new line
             for byte in bytes_list:
                 outfile.write(byte + '\n')
 
-# Uso: formatta_exa_for_ROM.py <exe.hex> <exe_ROM.txt>
+# Usage: formatta_exa_for_ROM.py <exe.hex> <exe_ROM.txt>
 import sys
 split_hex_file(sys.argv[1], sys.argv[2])
 

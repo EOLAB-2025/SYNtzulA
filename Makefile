@@ -139,7 +139,7 @@ endif
 # loaded by the testbench (firmware/build/exe_ROM.txt) always matches what is being simulated.
 RISCV ?= /opt/riscv32/bin
 
-# cartella dell'applicazione in firmware/applications/
+# folder of the application in firmware/applications/
 FW_APP_emg  := sEMG
 FW_APP_ieeg := IEEG
 
@@ -184,7 +184,7 @@ simulate_quad_core: firmware sim_files_quad
 VCD ?= 0
 # POWER=1: run for the Genus power estimation. The testbench dumps to the VCD only the
 # interval holding the selected inference and idle windows, writes their instants to
-# sim/results/<app>/power_windows.txt and stops (see "FINESTRE DI POTENZA" in the testbench).
+# sim/results/<app>/power_windows.txt and stops (see "POWER WINDOWS" in the testbench).
 # WINDOW=N selects which occurrence (default 2).
 POWER  ?= 0
 WINDOW ?= 2

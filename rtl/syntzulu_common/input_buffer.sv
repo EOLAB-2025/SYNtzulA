@@ -22,7 +22,7 @@
 module input_buffer
 #(
 
-    parameter CHANNELS = 128      // numero massimo di canali (a 16 bit: una parola per canale)
+    parameter CHANNELS = 128      // maximum number of channels (at 16 bits: one word per channel)
 )
 (
 	input clk, rst,
@@ -40,34 +40,34 @@ module input_buffer
 
 	input enb_debug,
 
-	// handshake con l'encoding:
-	//   ready = il buffer e' pieno e ha ancora campioni da consegnare
-	//   next  = richiesta di un campione; il campione esce nel ciclo
-	//           successivo, con valid alto per un ciclo
-	// Con next fisso a 1 il comportamento e' quello originale (burst).
+	// handshake with the encoding:
+	//   ready = the buffer is full and still has samples to deliver
+	//   next  = request for a sample; the sample comes out in the next
+	//           cycle, with valid high for one cycle
+	// With next tied to 1 the behavior is the original one (burst).
 	output ready,
 	input next,
 
-	// ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+	// last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
 	input [clogb2(CHANNELS-1)-1:0] last_channel,
 
-	// larghezza dei campioni, scelta a runtime (va cambiata solo a buffer vuoto):
-	//   0 = 8 bit : ogni parola da 16 bit contiene due canali (delta modulation)
-	//   1 = 16 bit: ogni parola contiene un canale (spike detection)
+	// sample width, chosen at runtime (it must be changed only with the buffer empty):
+	//   0 = 8 bits : each 16-bit word contains two channels (delta modulation)
+	//   1 = 16 bits: each word contains one channel (spike detection)
 	input wide
     );
 
-	localparam CHANNELS_INT = CHANNELS;   // parole del buffer: una per canale nel caso a 16 bit
+	localparam CHANNELS_INT = CHANNELS;   // buffer words: one per channel in the 16-bit case
 
 	reg [clogb2(CHANNELS_INT-1)-1:0] pointer;
 
-	// ultima parola del buffer in uso (a 8 bit ogni parola contiene due canali)
+	// last word of the buffer in use (at 8 bits each word contains two channels)
 	wire [clogb2(CHANNELS_INT-1)-1:0] last_word;
 	assign last_word = wide ? last_channel : (last_channel >> 1);
 	reg read_flag;
 	
-	// a 8 bit seleziona quale dei due canali della parola esce; a 16 bit resta a 1,
-	// cosi' il puntatore avanza di una parola per ogni campione consegnato
+	// at 8 bits it selects which of the two channels of the word comes out; at 16 bits it stays at 1,
+	// so the pointer advances by one word for each delivered sample
 	reg byte_sel;
 	always @(posedge clk)
 		if (rst || wide)
@@ -138,7 +138,7 @@ module input_buffer
 
 	assign ready = read_flag;
 
-	// a 8 bit il canale esce esteso in segno su 16 bit
+	// at 8 bits the channel comes out sign-extended to 16 bits
 	wire [7:0] byte_out;
 	assign byte_out = slow_stream_out ? mem_out[15:8] : mem_out[7:0];
 	assign data_out = wide ? mem_out : {{8{byte_out[7]}}, byte_out};

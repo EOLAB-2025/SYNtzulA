@@ -35,7 +35,7 @@ module spike_binning
     output valid,
     output active_group_out,
 
-    // ultimo gruppo attivo = (numero di canali / 4) - 1, configurabile a runtime
+    // last active group = (number of channels / 4) - 1, configurable at runtime
     input [clogb2(CHANNELS/SPIKE-1)-1:0] last_group,
 
     // alto mentre si elabora l'ultimo campione della finestra di binning, cioe' quello

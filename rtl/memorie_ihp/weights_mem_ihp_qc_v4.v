@@ -147,8 +147,8 @@ module weights_mem_ihp_qc_v4 #(
 	);
 	
 	
-	// stessa correzione del wrapper dual core: la coppia di macro da cui prendere il dato e'
-	// quella letta nel ciclo precedente (confine alla parola 1024)
+	// same fix as the dual core wrapper: the pair of macros to take the data from is
+	// the one read in the previous cycle (boundary at word 1024)
 	reg rd_sel;
 	always @(posedge clk) rd_sel <= A_REN_0;
 

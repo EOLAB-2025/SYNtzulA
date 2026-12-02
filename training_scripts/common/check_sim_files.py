@@ -16,7 +16,7 @@ import syntzula_hw as hw_lib
 
 
 def defines(path):
-    """#define NOME valore -> dizionario (valori interi, anche nella forma (4096-42))."""
+    """#define NAME value -> dictionary (integer values, also in the form (4096-42))."""
     d = {}
     for name, val in re.findall(r'^#define\s+(\w+)\s+(.+?)\s*(?://.*)?$', open(path).read(), re.M):
         m = re.fullmatch(r'\(?\s*(\d+)\s*-\s*(\d+)\s*\)?', val)

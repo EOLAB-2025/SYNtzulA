@@ -28,7 +28,7 @@ module layer_lp
 	parameter WEIGHT_DEPTH = 8192
     )
     (
-	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	// decay and threshold of each layer: runtime values, from the registers written by the firmware
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
 
@@ -47,7 +47,7 @@ module layer_lp
 	output reg valid_potential,
 	output signed [WIDTH-1:0] neuron_lp_voltage,
 	output integrated_neuron,
-	// lettura del potenziale dal processore (vedi bram_fifo)
+	// read of the potential from the processor (see bram_fifo)
 	input clk_pot_rd, pot_ren,
 	input [7:0] pot_addr,
 	input pot_mark,

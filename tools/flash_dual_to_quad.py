@@ -1,38 +1,38 @@
 #!/usr/bin/env python3
-"""Converte un file flash del dual core (formato compatto) in quello del quad core.
+"""Converts a dual core flash file (compact format) into the quad core one.
 
-I pesi sono gli stessi, cambia solo come sono raggruppati nelle parole di memoria.
+The weights are the same, only the way they are grouped into the memory words changes.
 
-  dual : parola da 64 bit = 2 neuroni x 4 ingressi. 4 sezioni da 4096 parole a 16 bit:
-         A, B = neurone pari (ingressi 0-1, 2-3);  C, D = neurone dispari.
-  quad : parola da 128 bit = 4 neuroni x 4 ingressi. 4 sezioni, ognuna con due meta' da
-         2048 parole a 16 bit: la prima meta' contiene i neuroni 0 e 1 del gruppo di 4,
-         la seconda i neuroni 2 e 3. Dentro una meta' le sezioni sono come nel dual
-         (1, 2 = primo neurone; 3, 4 = secondo neurone).
+  dual : 64 bit word = 2 neurons x 4 inputs. 4 sections of 4096 16 bit words:
+         A, B = even neuron (inputs 0-1, 2-3);  C, D = odd neuron.
+  quad : 128 bit word = 4 neurons x 4 inputs. 4 sections, each with two halves of
+         2048 16 bit words: the first half contains neurons 0 and 1 of the group of 4,
+         the second one neurons 2 and 3. Inside a half the sections are as in the dual
+         (1, 2 = first neuron; 3, 4 = second neuron).
 
-In entrambi:  parola = base del layer + gruppo di neuroni * (ingressi/4) + gruppo di 4 ingressi
+In both:  word = layer base + neuron group * (inputs/4) + group of 4 inputs
 
-Uso: flash_dual_to_quad.py <flash dual> <flash quad> <ingressi> <neuroni L1> <L2> <L3> <L4>
+Usage: flash_dual_to_quad.py <flash dual> <flash quad> <inputs> <neurons L1> <L2> <L3> <L4>
 """
 import sys
 
 def dual_to_quad(data, topo):
-    """data: lista di byte del file dual; restituisce la lista di byte del file quad."""
-    DW, QW = 4096, 2048                                    # parole per sezione (dual) e per meta' (quad)
+    """data: list of bytes of the dual file; returns the list of bytes of the quad file."""
+    DW, QW = 4096, 2048                                    # words per section (dual) and per half (quad)
     nl = len(topo) - 1
-    assert all(topo[l + 1] % 4 == 0 and topo[l] % 4 == 0 for l in range(nl)), "ingressi e neuroni multipli di 4"
+    assert all(topo[l + 1] % 4 == 0 and topo[l] % 4 == 0 for l in range(nl)), "inputs and neurons multiples of 4"
     dsize = [(topo[l] // 4) * (topo[l + 1] // 2) for l in range(nl)]
     qsize = [(topo[l] // 4) * (topo[l + 1] // 4) for l in range(nl)]
-    assert sum(dsize) <= DW and sum(qsize) <= QW, "la rete non sta nella memoria dei pesi"
+    assert sum(dsize) <= DW and sum(qsize) <= QW, "the network does not fit in the weight memory"
     dbase = [sum(dsize[:l]) for l in range(nl)]
     qbase = [sum(qsize[:l]) for l in range(nl)]
     dsec = [data[s * DW * 2:(s + 1) * DW * 2] for s in range(4)]
-    assert not any(any(sec[2 * sum(dsize):]) for sec in dsec), "pesi oltre la fine della rete: topologia sbagliata?"
+    assert not any(any(sec[2 * sum(dsize):]) for sec in dsec), "weights beyond the end of the network: wrong topology?"
     qsec = [[0] * (2 * QW * 2) for _ in range(4)]
     for l in range(nl):
-        g = topo[l] // 4                                   # gruppi di 4 ingressi
-        for q in range(topo[l + 1] // 4):                  # gruppo di 4 neuroni
-            for half in range(2):                          # coppia di neuroni (2q + half nel dual)
+        g = topo[l] // 4                                   # groups of 4 inputs
+        for q in range(topo[l + 1] // 4):                  # group of 4 neurons
+            for half in range(2):                          # pair of neurons (2q + half in the dual)
                 for i in range(g):
                     dw = dbase[l] + (2 * q + half) * g + i
                     qw = half * QW + qbase[l] + q * g + i
@@ -49,4 +49,4 @@ if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]
     topo = [int(a) for a in sys.argv[3:]]
     write_flash(dst, dual_to_quad([int(t, 16) for t in open(src).read().split()], topo))
-    print("%s: scritto per la topologia %s" % (dst, topo))
+    print("%s: written for topology %s" % (dst, topo))

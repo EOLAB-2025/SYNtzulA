@@ -5,12 +5,12 @@
 #define NEURON_1 32
 #define NEURON_2 32
 #define NEURON_3 16
-#define NEURON_4 16      // 2 uscite reali, portate a 16 (multiplo di 4) con pesi a zero
-// uscite vere della rete: solo queste vanno sulla UART (i neuroni di riempimento valgono sempre 0)
+#define NEURON_4 16      // 2 real outputs, padded to 16 (multiple of 4) with zero weights
+// true outputs of the network: only these go on the UART (the padding neurons are always 0)
 #define OUTPUTS 2
 #define LAYERS 4
 
-// decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer
+// decay (multiplier, 4096 = no decay) and threshold of each layer
 #define VOLTAGE_DECAY_1 (4096-410)
 #define VOLTAGE_DECAY_2 (4096-410)
 #define VOLTAGE_DECAY_3 (4096-410)
@@ -18,7 +18,7 @@
 #define THRESHOLD_1 64
 #define THRESHOLD_2 64
 #define THRESHOLD_3 64
-// layer di uscita: soglia irraggiungibile (l'hardware la satura alla precisione del potenziale)
+// output layer: unreachable threshold (the hardware saturates it to the precision of the potential)
 #define THRESHOLD_4 0x7FFFFFFF
 
 #define WEIGHT_1_ADDR 1048576
@@ -27,5 +27,5 @@
 #define WEIGHT_4_ADDR WEIGHT_3_ADDR+WEIGHT_DEPTH
 #define SAMPLE_ADDR   WEIGHT_4_ADDR+WEIGHT_DEPTH
 
-// 0 = delta modulation, 1 = spike detection (vedi peripherals.h)
+// 0 = delta modulation, 1 = spike detection (see peripherals.h)
 #define ENCODING_TYPE 0

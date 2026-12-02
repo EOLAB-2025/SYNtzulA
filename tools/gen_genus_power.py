@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 """
-gen_genus_power.py - prepara il pacchetto per la stima di potenza con Genus.
+gen_genus_power.py - prepares the package for the power estimate with Genus.
 
-Adattato da SYNtzulu-Conv/scripts/gen_genus_power.py. Mette insieme cio' che serve a
-Genus per fare report_power sulla netlist post-layout, in un albero autoconsistente + zip:
+Adapted from SYNtzulu-Conv/scripts/gen_genus_power.py. It puts together what Genus
+needs to run report_power on the post-layout netlist, in a self-contained tree + zip:
 
-    SYNtzulA_<Dual|Quad>Core_<variante>/      <- stesso nome della cartella dei risultati ORFS
-        power_inference.tcl     <- script Genus, finestra di inferenza
-        power_idle.tcl          <- script Genus, finestra di idle (se misurata)
+    SYNtzulA_<Dual|Quad>Core_<variant>/       <- same name as the ORFS results folder
+        power_inference.tcl     <- Genus script, inference window
+        power_idle.tcl          <- Genus script, idle window (if measured)
         README.txt
-        lib/                    <- i .lib del corner scelto, solo quelli che servono
+        lib/                    <- the .lib files of the chosen corner, only the needed ones
         netlist/                <- 6_final.v / .sdc / .spef
-        vcd/                    <- il VCD della simulazione post-layout (tb_<core>_core_PL.vcd)
-        power_windows.txt       <- le finestre misurate dal testbench
+        vcd/                    <- the VCD of the post-layout simulation (tb_<core>_core_PL.vcd)
+        power_windows.txt       <- the windows measured by the testbench
 
-Le finestre arrivano da sim/results/<app>/power_windows.txt, scritto dal testbench
-(sim/tb/Ihp_chip_tb.v, sezione "FINESTRE DI POTENZA") durante la simulazione:
+The windows come from sim/results/<app>/power_windows.txt, written by the testbench
+(sim/tb/Ihp_chip_tb.v, "POWER WINDOWS" section) during the simulation:
 
     make simulate_service_ihp_quad_core_PostLayout POWER=1 SKIP_BOOT=1
     make genus_power CORE=quad
 
-UNITA' DI TEMPO. power_windows.txt e' in NANOSECONDI (il tb stampa con $realtime e
-`timescale 1ns/1ps). Il VCD invece ha "$timescale 1ps", e read_vcd -start_time/-end_time
-vuole le unita' del VCD. Quindi ns -> ps, x1000. Sbagliare questo fattore non da' nessun
-errore: Genus prende una finestra 1000 volte piu' corta e riporta una potenza plausibile
-ma senza significato.
+TIME UNITS. power_windows.txt is in NANOSECONDS (the tb prints with $realtime and
+`timescale 1ns/1ps). The VCD instead has "$timescale 1ps", and read_vcd -start_time/-end_time
+wants the units of the VCD. Hence ns -> ps, x1000. Getting this factor wrong gives no
+error: Genus takes a window 1000 times shorter and reports a plausible but
+meaningless power.
 """
 
 import argparse
@@ -43,14 +43,14 @@ PLATFORM_LIB = os.environ.get("PLATFORM_LIB", "/home/luca/OpenROAD-flow-scripts_
 
 DESIGN_TOP = "service_ihp_chip"        # DESIGN_NAME in ORFS_setup/config_*_core.mk
 
-# Scope del DUT dentro il VCD. Genus vuole il NOME DELL'ISTANZA, non il percorso
-# gerarchico completo: col percorso (servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip) non aggancia
-# nulla e - senza dare errore - annota lo 0% delle reti, calcolando la potenza su
-# attivita' di default. Il sintomo e' che idle e inference danno lo stesso numero.
+# Scope of the DUT inside the VCD. Genus wants the INSTANCE NAME, not the full
+# hierarchical path: with the path (servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip) it does not hook
+# anything and - without giving an error - annotates 0% of the nets, computing the power on
+# default activity. The symptom is that idle and inference give the same number.
 VCD_SCOPE = "service_ihp_chip"
 
-# Corner -> suffisso dei .lib. Le std cell, gli IO e le macro RAM hanno naming
-# diverso per tensione, quindi ogni famiglia ha il suo pattern.
+# Corner -> suffix of the .lib files. The std cells, the IOs and the RAM macros have a
+# different naming for the voltage, so each family has its own pattern.
 CORNERS = {
     "typ":  {"std": "typ_1p20V_25C",   "io": "typ_1p2V_3p3V_25C",   "ram": "typ_1p20V_25C"},
     "slow": {"std": "slow_1p08V_125C", "io": "slow_1p08V_3p0V_125C", "ram": "slow_1p08V_125C"},
@@ -59,24 +59,24 @@ CORNERS = {
 
 
 def die(msg):
-    print(f"[gen_genus_power] ERRORE: {msg}", file=sys.stderr)
+    print(f"[gen_genus_power] ERROR: {msg}", file=sys.stderr)
     sys.exit(1)
 
 
 def read_windows(path):
     """
-    power_windows_pl.txt -> dict nome -> nanosecondi come Decimal.
+    power_windows_pl.txt -> dict name -> nanoseconds as Decimal.
 
-    Decimal e non float di proposito. Il tb stampa con %0.3f, cioe' ns con tre
-    decimali = risoluzione al ps, e da qui si arriva agli interi in ps che
-    finiscono in read_vcd. Con Decimal la conversione e' esatta per costruzione:
-    non c'e' nessun caso in cui un .951 diventi .950999... e poi un ps di
-    differenza sull'istante di start. Con questi ordini di grandezza (1e10 ps,
-    11 cifre) anche il float basterebbe, ma qui l'esattezza costa zero.
+    Decimal and not float on purpose. The tb prints with %0.3f, i.e. ns with three
+    decimals = ps resolution, and from here one gets to the integers in ps that
+    end up in read_vcd. With Decimal the conversion is exact by construction:
+    there is no case in which a .951 becomes .950999... and then one ps of
+    difference on the start instant. With these orders of magnitude (1e10 ps,
+    11 digits) float would be enough too, but here exactness costs nothing.
     """
     if not os.path.exists(path):
-        die(f"{os.path.relpath(path, REPO)} non esiste.\n"
-            f"  Le finestre le scrive il testbench durante la simulazione post-layout:\n"
+        die(f"{os.path.relpath(path, REPO)} does not exist.\n"
+            f"  The windows are written by the testbench during the post-layout simulation:\n"
             f"      make simulate_service_ihp_<core>_core_PostLayout POWER=1 SKIP_BOOT=1")
 
     w = {}
@@ -87,53 +87,53 @@ def read_windows(path):
 
     for k in ("start_idle", "end_idle", "start_inference", "end_inference"):
         if k not in w:
-            die(f"{path}: manca la riga '{k}'")
-    # Il tb inizializza a -1 e sovrascrive solo quando la finestra si chiude davvero.
-    # L'inferenza deve esserci sempre; l'idle manca quando il firmware non usa il
-    # clock gating (applicazione iEEG): in quel caso si genera solo lo script di inferenza.
+            die(f"{path}: the '{k}' line is missing")
+    # The tb initializes to -1 and overwrites only when the window really closes.
+    # The inference must always be there; the idle is missing when the firmware does not use the
+    # clock gating (iEEG application): in that case only the inference script is generated.
     if w["start_inference"] < 0:
-        die("finestra di inferenza mai misurata: la simulazione si e' fermata troppo presto?")
+        die("inference window never measured: did the simulation stop too early?")
     w["has_idle"] = w["start_idle"] >= 0
     pairs = [("start_inference", "end_inference")] + ([("start_idle", "end_idle")] if w["has_idle"] else [])
     for a, b in pairs:
         if w[b] <= w[a]:
-            die(f"{a}={w[a]} >= {b}={w[b]}: finestra non valida")
+            die(f"{a}={w[a]} >= {b}={w[b]}: invalid window")
 
     return w
 
 
 def ns_to_ps(ns):
     """
-    ns -> ps INTERI, che sono le unita' del VCD ($timescale 1ps).
+    ns -> INTEGER ps, which are the units of the VCD ($timescale 1ps).
 
-    read_vcd non accetta un numero col punto decimale, e comunque un istante
-    frazionario non avrebbe senso: il ps e' gia' la risoluzione del dump. Il
-    ritorno e' un int, cosi' la f-string che compone lo script non puo'
-    reintrodurre un '.' per sbaglio.
+    read_vcd does not accept a number with the decimal point, and anyway a fractional
+    instant would make no sense: the ps is already the resolution of the dump. The
+    return value is an int, so the f-string that composes the script cannot
+    reintroduce a '.' by mistake.
     """
     ps = Decimal(ns) * 1000
     if ps != ps.to_integral_value():
-        die(f"{ns} ns = {ps} ps non e' intero: il VCD ha risoluzione al ps, "
-            f"un istante frazionario non e' rappresentabile")
+        die(f"{ns} ns = {ps} ps is not an integer: the VCD has ps resolution, "
+            f"a fractional instant cannot be represented")
     return int(ps)
 
 
 def collect_libs(netlist, corner):
     """
-    I .lib li ricavo dalle macro effettivamente istanziate nella netlist, non da
-    una lista fissa: se il design cambia memorie, il pacchetto segue da solo.
-    Un elenco hardcoded si sarebbe disallineato in silenzio, e Genus su una lib
-    mancante si limita a lasciare la cella senza modello di potenza.
+    I derive the .lib files from the macros actually instantiated in the netlist, not from
+    a fixed list: if the design changes memories, the package follows by itself.
+    A hardcoded list would have silently gone out of sync, and Genus on a missing
+    lib just leaves the cell without a power model.
     """
     sfx = CORNERS[corner]
 
-    # \w+ GREEDY, e il nome del modulo si prende per intero. Le macro si chiamano
-    # RM_IHPSG13_1P_1024x16_c2_bm_bist: una regex che si ancora al "_c<cifra>"
-    # taglia via il "_bm_bist" finale e costruisce path di lib inesistenti.
+    # \w+ GREEDY, and the module name is taken in full. The macros are called
+    # RM_IHPSG13_1P_1024x16_c2_bm_bist: a regex that anchors to the "_c<digit>"
+    # cuts off the trailing "_bm_bist" and builds paths of non-existent libs.
     #
-    # Una passata sola sul file, che qui e' da ~21 MB: le macro stanno all'inizio
-    # ma i pad del ring stanno in fondo, quindi leggerne solo un pezzo vuol dire
-    # perdersi gli IO e restare senza la loro lib.
+    # A single pass over the file, which here is ~21 MB: the macros are at the beginning
+    # but the pads of the ring are at the end, so reading only a piece of it means
+    # missing the IOs and being left without their lib.
     macro_re = re.compile(r"^\s*(RM_IHPSG13_\w+)\s")
     pad_re   = re.compile(r"^\s*sg13g2_IOPad\w*\s")
 
@@ -148,9 +148,9 @@ def collect_libs(netlist, corner):
 
     libs = [f"{PLATFORM_LIB}/sg13g2_stdcell_{sfx['std']}.lib"]
 
-    # Gli IO servono: la netlist post-layout include il pad ring (soc.v lo
-    # istanzia). Nota che LIB_FILES di ORFS NON contiene la lib degli IO, quindi
-    # questa non si puo' derivare dal config del flow.
+    # The IOs are needed: the post-layout netlist includes the pad ring (soc.v
+    # instantiates it). Note that the ORFS LIB_FILES does NOT contain the IO lib, so
+    # this one cannot be derived from the flow config.
     if has_pads:
         libs.append(f"{PLATFORM_LIB}/sg13g2_io_{sfx['io']}.lib")
 
@@ -159,26 +159,26 @@ def collect_libs(netlist, corner):
 
     missing = [l for l in libs if not os.path.exists(l)]
     if missing:
-        die("lib mancanti per il corner '%s':\n  %s" % (corner, "\n  ".join(missing)))
+        die("missing libs for corner '%s':\n  %s" % (corner, "\n  ".join(missing)))
 
     return libs
 
 
 def check_freshness(netlist, vcd, windows_file):
     """
-    Il modo piu' facile di sbagliare qui e' mescolare pezzi di run diverse: una
-    netlist risintetizzata dopo la simulazione, o un VCD di ieri con le finestre
-    di oggi. Nessuno dei due da' errore, danno numeri sbagliati. Quindi avviso.
+    The easiest way to get it wrong here is to mix pieces of different runs: a
+    netlist resynthesized after the simulation, or yesterday's VCD with today's
+    windows. Neither of the two gives an error, they give wrong numbers. So I warn.
     """
     warn = []
     t_net, t_vcd, t_win = (os.path.getmtime(p) for p in (netlist, vcd, windows_file))
 
     if t_net > t_vcd:
-        warn.append("la netlist e' PIU' RECENTE del VCD: il VCD viene da un'altra "
-                    "netlist, gli istanti non corrispondono")
+        warn.append("the netlist is MORE RECENT than the VCD: the VCD comes from another "
+                    "netlist, the instants do not match")
     if abs(t_vcd - t_win) > 3600:
-        warn.append("VCD e power_windows.txt distano piu' di un'ora: "
-                    "probabilmente sono di due simulazioni diverse")
+        warn.append("VCD and power_windows.txt are more than one hour apart: "
+                    "they probably belong to two different simulations")
     return warn
 
 
@@ -186,16 +186,16 @@ def genus_script(libs, vcd_name, scope, t0_ps, t1_ps, label, win_ns):
     lib_list = " ".join(f"lib/{os.path.basename(l)}" for l in libs)
     return f"""\
 # ---------------------------------------------------------------------------
-#  report_power - finestra di {label}
+#  report_power - {label} window
 #
-#  Finestra presa da sim/results/*/power_windows.txt:
+#  Window taken from sim/results/*/power_windows.txt:
 #      {win_ns[0]:.3f} ns .. {win_ns[1]:.3f} ns   ({win_ns[1] - win_ns[0]:.3f} ns)
-#  convertita nelle unita' del VCD ($timescale 1ps), quindi x1000.
+#  converted into the units of the VCD ($timescale 1ps), hence x1000.
 #
 #      genus -files power_{label}.tcl
 # ---------------------------------------------------------------------------
 
-#  Da incollare al prompt di Genus, dalla directory che contiene lib/ netlist/
+#  To be pasted at the Genus prompt, from the directory that contains lib/ netlist/
 #  vcd/ reports/.
 # ---------------------------------------------------------------------------
 
@@ -215,70 +215,70 @@ report_power > reports/power_{label}.rpt
 
 
 README = """\
-Pacchetto per la stima di potenza con Genus - {core} core, {app}, variante ORFS {variant}, corner {corner}.
+Package for the power estimate with Genus - {core} core, {app}, ORFS variant {variant}, corner {corner}.
 
     genus -files power_inference.tcl
-    genus -files power_idle.tcl        (presente solo se la finestra di idle e' stata misurata)
+    genus -files power_idle.tcl        (present only if the idle window has been measured)
     genus -files power_spi.tcl
     genus -files power_uart.tcl
 
-Vanno lanciati dalla radice di questo albero: i path dentro gli script sono
-relativi (lib/, netlist/, vcd/).
+They must be run from the root of this tree: the paths inside the scripts are
+relative (lib/, netlist/, vcd/).
 
-CONTENUTO
-    power_inference.tcl   finestra di inferenza: la rete, dal primo enable alle uscite scritte
-    power_idle.tcl        finestra col clock fermo (clock gating generale attivo)
-    power_spi.tcl         lettura del campione dalla flash (chip select basso)
-    power_uart.tcl        invio del risultato sulla UART
+CONTENTS
+    power_inference.tcl   inference window: the network, from the first enable to the outputs written
+    power_idle.tcl        window with the clock stopped (general clock gating active)
+    power_spi.tcl         reading of the sample from the flash (chip select low)
+    power_uart.tcl        sending of the result on the UART
     lib/                  {nlib} .lib, corner {corner}
     netlist/              6_final.v .sdc .spef  (post detailed route + fill)
     vcd/                  {vcd}
-    reports/              vuota: ci finiscono power_idle.rpt e power_inference.rpt
+    reports/              empty: power_idle.rpt and power_inference.rpt end up here
 
-Ogni script stampa report_power a schermo E lo scrive in reports/, cosi' le due
-finestre si confrontano dopo senza ripescare lo stdout della sessione.
+Each script prints report_power on screen AND writes it in reports/, so that the two
+windows can be compared afterwards without digging up the stdout of the session.
 
-FINESTRE (da sim/results/{app}/power_windows.txt)
+WINDOWS (from sim/results/{app}/power_windows.txt)
 {windows}
-    Negli script sono in ps, le unita' del VCD ($timescale 1ps): x1000.
+    In the scripts they are in ps, the units of the VCD ($timescale 1ps): x1000.
 
-    Inferenza: dal primo enable che arriva alla SNN (valid_bin, primo gruppo di spike
-    consegnato dall'encoding) all'ultimo impulso di output_buffer_wr_en_debug (uscite
-    scritte). E' il solo lavoro della rete: non comprende lettura del campione,
-    encoding e invio del risultato sulla UART.
-    Idle: gate_general = 0, cioe' clock fermo dal clock gating generale.
-    SPI: chip select della flash basso, l'ultima lettura prima dell'inferenza.
-    UART: dal primo bit di start alla fine dell'ultimo byte del risultato.
-    "active" e' riportata solo per riferimento: tutto il periodo a clock acceso tra
-    due idle (inferenza + invio sulla UART).
+    Inference: from the first enable that reaches the SNN (valid_bin, first group of spikes
+    delivered by the encoding) to the last pulse of output_buffer_wr_en_debug (outputs
+    written). It is the work of the network alone: it does not include reading of the sample,
+    encoding and sending of the result on the UART.
+    Idle: gate_general = 0, i.e. clock stopped by the general clock gating.
+    SPI: chip select of the flash low, the last read before the inference.
+    UART: from the first start bit to the end of the last byte of the result.
+    "active" is reported only for reference: the whole period with the clock on between
+    two idles (inference + sending on the UART).
 
-SCOPE DEL VCD
+VCD SCOPE
     {scope}
-    E' l'istanza del chip dentro il testbench, cioe' la gerarchia che
-    corrisponde al top '{top}' della netlist.
+    It is the instance of the chip inside the testbench, i.e. the hierarchy that
+    corresponds to the top '{top}' of the netlist.
 """
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Prepara il pacchetto Genus per report_power.")
-    # Obbligatoria, senza default: puntare alla variante sbagliata non produce
-    # un errore ma un pacchetto plausibile e sbagliato.
-    ap.add_argument("--variant", required=True, help="variante ORFS (obbligatoria)")
-    ap.add_argument("--core", required=True, choices=sorted(CORE_DIR), help="dual o quad (obbligatorio)")
-    ap.add_argument("--app", default="emg", help="applicazione (default emg)")
-    ap.add_argument("--corner", default="typ", choices=sorted(CORNERS), help="corner dei .lib")
-    ap.add_argument("--vcd", default=None, help="VCD post-layout (default tb_<core>_core_PL.vcd nella radice della repo)")
-    # Lo scope e' la cosa piu' facile da sbagliare qui, e sbagliandolo Genus NON
-    # da' errore: annota lo 0% delle reti e calcola la potenza su attivita' di
-    # default, cioe' due report identici per idle e inference. Parametrico cosi'
-    # si prova un'altra forma senza ritoccare i tcl a mano.
+    ap = argparse.ArgumentParser(description="Prepares the Genus package for report_power.")
+    # Mandatory, without default: pointing to the wrong variant does not produce
+    # an error but a plausible and wrong package.
+    ap.add_argument("--variant", required=True, help="ORFS variant (mandatory)")
+    ap.add_argument("--core", required=True, choices=sorted(CORE_DIR), help="dual or quad (mandatory)")
+    ap.add_argument("--app", default="emg", help="application (default emg)")
+    ap.add_argument("--corner", default="typ", choices=sorted(CORNERS), help="corner of the .lib files")
+    ap.add_argument("--vcd", default=None, help="post-layout VCD (default tb_<core>_core_PL.vcd in the root of the repo)")
+    # The scope is the easiest thing to get wrong here, and when it is wrong Genus does NOT
+    # give an error: it annotates 0% of the nets and computes the power on default
+    # activity, i.e. two identical reports for idle and inference. Parametric so that
+    # another form can be tried without touching up the tcl files by hand.
     ap.add_argument("--vcd-scope", default=VCD_SCOPE,
-                    help=f"scope del DUT dentro il VCD (default {VCD_SCOPE}); "
-                         f"se l'annotazione resta a 0%% prova il percorso completo "
+                    help=f"scope of the DUT inside the VCD (default {VCD_SCOPE}); "
+                         f"if the annotation stays at 0%% try the full path "
                          f"'servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip'")
-    ap.add_argument("--outdir", default=None, help="dove costruire l'albero (default tmp/, ignorata da git)")
-    ap.add_argument("--no-zip", action="store_true", help="non creare lo zip")
-    ap.add_argument("--zip-level", default="1", help="compressione zip 1..9 (default 1: i VCD sono enormi)")
+    ap.add_argument("--outdir", default=None, help="where to build the tree (default tmp/, ignored by git)")
+    ap.add_argument("--no-zip", action="store_true", help="do not create the zip")
+    ap.add_argument("--zip-level", default="1", help="zip compression 1..9 (default 1: the VCDs are huge)")
     args = ap.parse_args()
 
     res = os.path.join(ORFS_RESULTS, CORE_DIR[args.core], args.variant)
@@ -287,12 +287,12 @@ def main():
     spef    = os.path.join(res, "6_final.spef")
     for p in (netlist, sdc, spef):
         if not os.path.exists(p):
-            die(f"{p} non esiste: la variante {args.variant} non e' arrivata a 6_final.")
+            die(f"{p} does not exist: variant {args.variant} did not reach 6_final.")
 
     vcd = args.vcd or os.path.join(REPO, f"tb_{args.core}_core_PL.vcd")
     if not os.path.exists(vcd):
-        die(f"{vcd} non esiste.\n"
-            f"  Lo produce 'make simulate_service_ihp_{args.core}_core_PostLayout POWER=1'.")
+        die(f"{vcd} does not exist.\n"
+            f"  It is produced by 'make simulate_service_ihp_{args.core}_core_PostLayout POWER=1'.")
 
     win_file = os.path.join(REPO, "sim", "results", args.app, "power_windows.txt")
     w = read_windows(win_file)
@@ -305,14 +305,14 @@ def main():
     stage = os.path.join(outdir, f"{CORE_DIR[args.core]}_{args.variant}")
     if os.path.exists(stage):
         shutil.rmtree(stage)
-    # reports/ va creata qui: "report_power > reports/..." non crea la directory
-    # da solo e fallirebbe a fine run, cioe' dopo aver gia' speso tutto il tempo.
+    # reports/ must be created here: "report_power > reports/..." does not create the directory
+    # by itself and would fail at the end of the run, i.e. after having already spent all the time.
     for sub in ("lib", "netlist", "vcd", "reports"):
         os.makedirs(os.path.join(stage, sub))
 
-    # Symlink invece di copie: il VCD da solo pesa qualche GB e copiarlo per poi
-    # zipparlo vuol dire scriverne due volte. zip di default segue i link e
-    # archivia il contenuto, quindi lo zip resta autoconsistente.
+    # Symlinks instead of copies: the VCD alone weighs a few GB and copying it to then
+    # zip it means writing it twice. zip by default follows the links and
+    # archives the content, so the zip stays self-contained.
     for l in libs:
         os.symlink(l, os.path.join(stage, "lib", os.path.basename(l)))
     for p in (netlist, sdc, spef):
@@ -324,15 +324,15 @@ def main():
     if w["has_idle"]:
         specs.append(("idle", w["start_idle"], w["end_idle"]))
     else:
-        warns.append("finestra di idle non misurata (il firmware non usa il clock gating?): "
-                     "generato solo power_inference.tcl")
-    # SPI (lettura del campione) e UART (invio del risultato): presenti se misurate
+        warns.append("idle window not measured (does the firmware not use the clock gating?): "
+                     "only power_inference.tcl generated")
+    # SPI (reading of the sample) and UART (sending of the result): present if measured
     for label in ("spi", "uart"):
         t0, t1 = w.get(f"start_{label}", -1), w.get(f"end_{label}", -1)
         if t0 >= 0 and t1 > t0:
             specs.append((label, t0, t1))
         else:
-            warns.append(f"finestra {label} non misurata: power_{label}.tcl non generato")
+            warns.append(f"{label} window not measured: power_{label}.tcl not generated")
     for label, t0, t1 in specs:
         script = genus_script(libs, os.path.basename(vcd), args.vcd_scope,
                               ns_to_ps(t0), ns_to_ps(t1), label, (t0, t1))
@@ -340,12 +340,12 @@ def main():
 
     win_lines = ""
     for label, t0, t1 in specs + ([("active", w["start_active"], w["end_active"])] if w.get("start_active", -1) >= 0 else []):
-        win_lines += f"    {label:<10}  {t0:>16.3f} ns .. {t1:>16.3f} ns    durata {t1 - t0:>12.3f} ns\n"
+        win_lines += f"    {label:<10}  {t0:>16.3f} ns .. {t1:>16.3f} ns    duration {t1 - t0:>12.3f} ns\n"
     open(os.path.join(stage, "README.txt"), "w").write(README.format(
         core=args.core, app=args.app, variant=args.variant, corner=args.corner, nlib=len(libs),
         vcd=os.path.basename(vcd), scope=args.vcd_scope, top=DESIGN_TOP, windows=win_lines))
 
-    print(f"[gen_genus_power] albero: {os.path.relpath(stage, REPO)}")
+    print(f"[gen_genus_power] tree: {os.path.relpath(stage, REPO)}")
     print(f"  corner {args.corner}, {len(libs)} lib, top {DESIGN_TOP}, scope {args.vcd_scope}")
     for label, t0, t1 in specs:
         print(f"  {label:<10} {t0:16.3f} .. {t1:16.3f} ns  ->  "
@@ -353,7 +353,7 @@ def main():
     print(f"  VCD {os.path.basename(vcd)}  ({os.path.getsize(vcd) / 2**30:.1f} GiB)")
 
     for msg in warns:
-        print(f"  ATTENZIONE: {msg}")
+        print(f"  WARNING: {msg}")
 
     if args.no_zip:
         return
@@ -361,8 +361,8 @@ def main():
     zpath = stage + ".zip"
     if os.path.exists(zpath):
         os.remove(zpath)
-    print(f"[gen_genus_power] zip in corso ({os.path.basename(zpath)}), "
-          f"col VCD ci vuole qualche minuto...")
+    print(f"[gen_genus_power] zip in progress ({os.path.basename(zpath)}), "
+          f"with the VCD it takes a few minutes...")
     subprocess.run(["zip", f"-{args.zip_level}", "-r", os.path.basename(zpath),
                     os.path.basename(stage)],
                    cwd=outdir, check=True, stdout=subprocess.DEVNULL)

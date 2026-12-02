@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module SerialReceiver #(
-   parameter CLKS_PER_BIT = 87          // cicli di clock per bit ricevuto
+   parameter CLKS_PER_BIT = 87          // clock cycles per received bit
 )(
    input        i_Clock,
    input        i_Rx_Serial,

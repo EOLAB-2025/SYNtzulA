@@ -39,7 +39,7 @@ module neuron_lp#(parameter DEPTH = 256, parameter WIDTH = 25, parameter WEIGHT 
     output active_group,
     output voltage_ready,
     output [WIDTH-1:0] voltage,
-    // lettura del potenziale dal processore (vedi bram_fifo)
+    // read of the potential from the processor (see bram_fifo)
     input clk_pot_rd, pot_ren,
     input [7:0] pot_addr,
     input pot_mark,
@@ -75,8 +75,8 @@ wire spike_s;
     
 //integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Current_i (clk, rst, en, 1'b0, current_decay,synaptic_current_ext,threshold,current_ready,current_spike, current);   
 //integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, current_ready, 1'b1, voltage_decay,current,threshold,voltage_ready,spike_s,voltage);   
-// la corrente sinaptica (con segno) va portata alla larghezza del potenziale:
-// estensione di segno se WIDTH e' maggiore, troncamento altrimenti
+// the synaptic current (signed) must be brought to the width of the potential:
+// sign extension if WIDTH is larger, truncation otherwise
 wire signed [2*(WEIGHT+1)-1:0] synaptic_current_s;
 wire signed [WIDTH-1:0] stimolo;
 assign synaptic_current_s = synaptic_current;

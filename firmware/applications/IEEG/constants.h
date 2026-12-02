@@ -1,6 +1,6 @@
 #define WEIGHT_DEPTH 8192
 #define CHANNELS 96
-// campioni a 16 bit in spike detection: 2 byte per canale nella flash, il piu' significativo per primo
+// 16-bit samples in spike detection: 2 bytes per channel in the flash, the most significant one first
 #define SAMPLE_BYTES (2*CHANNELS)
 #define SAMPLES_PER_STEP 10
 #define ENCODING_TYPE 1
@@ -15,7 +15,7 @@
 #define NEURON_3 16
 #define NEURON_4 16
 
-// decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer
+// decay (multiplier, 4096 = no decay) and threshold of each layer
 #define VOLTAGE_DECAY_1 (4096-410)
 #define VOLTAGE_DECAY_2 (4096-410)
 #define VOLTAGE_DECAY_3 (4096-410)
@@ -23,7 +23,7 @@
 #define THRESHOLD_1 64
 #define THRESHOLD_2 64
 #define THRESHOLD_3 64
-// layer di uscita: soglia irraggiungibile (l'hardware la satura alla precisione del potenziale)
+// output layer: unreachable threshold (the hardware saturates it to the precision of the potential)
 #define THRESHOLD_4 0x7FFFFFFF
 
 #define WEIGHT_1_ADDR 1048576

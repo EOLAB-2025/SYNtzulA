@@ -1,11 +1,11 @@
 `default_nettype none
 
-// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
+// the network parameters (`INPUT_SPIKE_1, `NEURON_x) are in rtl/define.v
 
 module service_ihp_top #(
 	parameter SIM = 1,
 
-	// letto dal testbench per contare le uscite della rete
+	// read by the testbench to count the outputs of the network
 	parameter NEURON_4 = `NEURON_4,
 
 	parameter DOUBLE_CLOCK = 0, // if DOUBLE_CLOCK = 0 clk is generated from HFOSC, allowed freq are 48,24,12,6
@@ -54,7 +54,7 @@ module service_ihp_top #(
 		.o_rst      (wb_rst),
 		.o_rst_gfcm (rst_gfcm),
 		.bypass     (1'b0),
-		.low_power_mode(1'b1)  //mettere gate_general se si vuole il gating -- mettere 1'b1 se non si vuole il gating
+		.low_power_mode(1'b1)  //put gate_general if the gating is wanted -- put 1'b1 if the gating is not wanted
 	);
 	
 	wire timer_clk;

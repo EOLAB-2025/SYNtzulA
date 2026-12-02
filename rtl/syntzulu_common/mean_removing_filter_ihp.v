@@ -32,7 +32,7 @@ module mean_removing_filter_ihp #(
     output signed [DW-1:0] enhanced_data,
     output reg valid,
 
-    // sample_mem: memoria esterna al modulo
+    // sample_mem: memory external to the module
     output [clogb2(CHANNELS-1)-1:0] sample_mem_addra,
     output [clogb2(CHANNELS-1)-1:0] sample_mem_addrb,
     output [2*DW-1:0] sample_mem_dina,
@@ -41,7 +41,7 @@ module mean_removing_filter_ihp #(
     output sample_mem_enb,
     input  [2*DW-1:0] sample_mem_doutb,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel
 );
     
@@ -65,7 +65,7 @@ module mean_removing_filter_ihp #(
     wire signed [DW-1:0] data_1, data_2; // old samples
     
 
-    // sample_mem: stessi segnali dell'istanza originale, portati alle porte
+    // sample_mem: same signals as the original instance, brought out to the ports
     assign sample_mem_addra = r_channel_cnt;
     assign sample_mem_addrb = channel_cnt;
     assign sample_mem_dina  = {data_2, data_in_pipe[0]};

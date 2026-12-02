@@ -55,7 +55,7 @@ module RM_IHPSG13_1P_2048x64_c2_bm_bist #(parameter INIT_FILE="") (
     input [63:0] A_BIST_DIN;
     input [63:0] A_BIST_BM;
     
-    //inserito perchè openSTA nella report activity mette ad unknown data out perchè forse è a x all'inizio 
+    //inserted because openSTA in the report activity sets data out to unknown, perhaps because it is at x at the beginning
     initial begin
     	
     	$deposit(i_SRAM_1P_behavioral_bm_bist.A_DOUT, 64'b0);

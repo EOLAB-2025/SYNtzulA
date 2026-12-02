@@ -21,7 +21,7 @@ import numpy as np
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 # ----------------------------------------------------------------------------------
-# Applicazioni: nome nel firmware, cartella in sim/, tipo di encoding
+# Applications: name in the firmware, folder in sim/, encoding type
 # ----------------------------------------------------------------------------------
 APPS = {
     'sEMG': dict(sim='emg',  encoding='delta_modulation', encoding_type=0, init_file='delta.txt'),
@@ -29,7 +29,7 @@ APPS = {
 }
 
 # ----------------------------------------------------------------------------------
-# Parametri dell'hardware
+# Hardware parameters
 # ----------------------------------------------------------------------------------
 def hw_params(repo=REPO):
     """Parametri di rtl/define.v piu' quelli fissi nell'RTL."""
@@ -37,8 +37,8 @@ def hw_params(repo=REPO):
     for m in re.finditer(r'^`define\s+(\w+)\s+(\d+)\s*$', open(os.path.join(repo, 'rtl', 'define.v')).read(), re.M):
         p[m.group(1)] = int(m.group(2))
     p.update(dict(
-        MAX_INPUTS=p['INPUT_SPIKE_1'],    # ingressi della SNN e canali della spike detection
-        MAX_NEURONS=128,                  # neuroni per layer (MAX_NEURONS in service_ihp.v)
+        MAX_INPUTS=p['INPUT_SPIKE_1'],    # inputs of the SNN and channels of the spike detection
+        MAX_NEURONS=128,                  # neurons per layer (MAX_NEURONS in service_ihp.v)
         MAX_LAYERS=4,
         WEIGHT_DEPTH=8192,                # byte per sezione della flash = 4096 parole da 16 bit
         SD_DW=16, DM_DW=8,                # bit per campione (encoding_slot.sv)
@@ -118,22 +118,22 @@ def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10):
     d1 = np.zeros(ch, dtype=np.int64)          # x[n-2]
     d2 = np.zeros(ch, dtype=np.int64)          # x[n-1]
     thr = np.asarray(thr_init, dtype=np.int64).copy()
-    nex = np.zeros(ch, dtype=np.int64)         # soglia in costruzione
-    ref = np.zeros(ch, dtype=np.int64)         # contatore refrattario
-    t = 0                                      # contatore della finestra
+    nex = np.zeros(ch, dtype=np.int64)         # threshold being built
+    ref = np.zeros(ch, dtype=np.int64)         # refractory counter
+    t = 0                                      # window counter
     last = np.zeros(ch, dtype=bool)
     last[ch - 1] = True
 
     spikes = np.zeros((n_samples, ch), dtype=np.uint8)
     for n in range(n_samples):
         xn = x[n]
-        # filtro
+        # filter
         adder = d1 + d2
         mean = np.where(adder < 0, wrap_signed(-(np.abs(adder) >> 1), dw), adder >> 1)
         filtered = wrap_signed(xn - mean, dw)
         enh = np.where(filtered < 0, wrap_signed(-filtered, dw), filtered) & dw_mask
         d1, d2 = d2, xn
-        # soglia: l'ultimo canale vede il contatore della finestra gia' incrementato
+        # threshold: the last channel sees the window counter already incremented
         ct = np.where(last, (t + 1) % window, t)
         upd = np.where(ct == 0, enh, (nex + enh) & nex_mask)
         msb = (upd >> (dw + L - 1)) & 1
@@ -153,7 +153,7 @@ def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10):
 
 
 # ----------------------------------------------------------------------------------
-# Rete a interi (integrator.sv, snn_lp.sv)
+# Integer network (integrator.sv, snn_lp.sv)
 # ----------------------------------------------------------------------------------
 def right_shift(x, bits):
     """Scorrimento a destra del modulo, come l'hardware (arrotonda verso zero)."""
@@ -206,7 +206,7 @@ def spikes_to_groups(spikes):
 
 
 # ----------------------------------------------------------------------------------
-# Controllo della topologia contro i limiti dell'hardware
+# Check of the topology against the hardware limits
 # ----------------------------------------------------------------------------------
 def check_topology(topology, hw=None):
     """topology: [ingressi, neuroni L1, ..., neuroni Ln]. Restituisce la lista degli avvisi."""
@@ -228,7 +228,7 @@ def check_topology(topology, hw=None):
 
 
 # ----------------------------------------------------------------------------------
-# Flash: pesi nel formato compatto + campioni
+# Flash: weights in the compact format + samples
 # ----------------------------------------------------------------------------------
 def weights_to_flash(weights, hw=None):
     """Pesi interi -> byte delle 4 sezioni della flash del dual core.
@@ -325,7 +325,7 @@ def dual_to_quad(data, topology):
 
 
 # ----------------------------------------------------------------------------------
-# constants.h del firmware
+# firmware constants.h
 # ----------------------------------------------------------------------------------
 def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=10):
     """Testo di firmware/applications/<app>/constants.h.
@@ -388,7 +388,7 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
 
 
 # ----------------------------------------------------------------------------------
-# Esportazione completa
+# Complete export
 # ----------------------------------------------------------------------------------
 def export(app, weights, decay, threshold, raw, enc_init, out_dir, outputs=None, hw=None):
     """Genera tutti i file per la simulazione e restituisce un riepilogo.

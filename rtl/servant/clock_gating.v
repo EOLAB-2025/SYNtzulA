@@ -1,8 +1,8 @@
-// Clock gating di tutto il chip: l'unico punto in cui un clock viene fermato.
+// Clock gating of the whole chip: the only place where a clock is stopped.
 //
-//   clk     --> gating_general --> clk_gen   tutto il sistema
-//   clk_gen --> gating_serv    --> clk_serv  processore
-//   clk_gen --> gating_snn     --> clk_snn   rete (e scrittura delle memorie dei potenziali)
+//   clk     --> gating_general --> clk_gen   the whole system
+//   clk_gen --> gating_serv    --> clk_serv  processor
+//   clk_gen --> gating_snn     --> clk_snn   network (and write of the potential memories)
 //   clk_gen --> gating_enc     --> clk_enc   encoding
 //   clk_gen --> gating_pmem    --> clk_pmem  lettura delle memorie dei potenziali
 //
@@ -13,13 +13,15 @@
 //   enc       firmware (GATE_ENC)                       campione elaborato
 //   pmem      rete accesa, o il processore legge        negli altri cicli
 //
-// Tutti i gate sono aperti durante il reset: i reset sono sincroni e senza clock non agiscono.
-// Dopo il reset rete ed encoding restano accesi fino alla prima inferenza (caricamento dei
-// pesi e del primo campione).
+// All the gates are open during reset: the resets are synchronous and without a clock they have no effect.
+// After the reset the network and the encoding stay on until the first inference (loading of the
+// weights and of the first sample).
 //
-// Vincolo per il firmware: il lavoro di un periodo deve finire prima del timer successivo.
-// L'interrupt del timer e' un impulso (due colpi del clock lento) e il clock generale si
-// riaccende solo sul suo fronte: uno spegnimento chiesto dopo quel fronte dura un periodo intero.
+// Constraint for the firmware: the work of the processor in one period must finish before the
+// next timer. The timer interrupt is a pulse (two clock cycles of the slow clock) and the general
+// clock turns back on only on its edge: a turn-off requested after that edge lasts a whole period.
+// The encoding and the network may instead still be working at the next timer: the general clock
+// simply stays on, and a turn-off request still pending at the timer edge is dropped.
 module clock_gating (
 	input  wire clk,              // clock dal pad, mai fermato
 	input  wire rst,
@@ -45,15 +47,15 @@ module clock_gating (
 	output wire clk_enc,
 	output wire clk_pmem,
 
-	output wire general_on,       // 1 = clock generale acceso
-	output reg  general_woke,     // risveglio avvenuto: accelerator_if azzera la richiesta
-	output reg  cpu_sleep         // 1 = clock del processore fermo
+	output wire general_on,       // 1 = general clock on
+	output reg  general_woke,     // wake-up happened: accelerator_if clears the request
+	output reg  cpu_sleep         // 1 = processor clock stopped
 );
 
 	///////////////////////////////////////////////////////////////////////
-	// Clock generale
-	// timer_irq passa da un sincronizzatore a due flip-flop sul clock mai fermato, poi da un
-	// rilevatore di fronte: l'abilitazione del gate cambia sempre in modo sincrono con clk.
+	// General clock
+	// timer_irq goes through a two flip-flop synchronizer on the never stopped clock, then through an
+	// edge detector: the enable of the gate always changes synchronously with clk.
 	///////////////////////////////////////////////////////////////////////
 	reg [2:0] timer_sync;
 	always @(posedge clk)
@@ -100,7 +102,7 @@ module clock_gating (
 	OPENROAD_CLKGATE gating_serv (clk_gen, ~cpu_sleep | rst, clk_serv);
 
 	///////////////////////////////////////////////////////////////////////
-	// Clock della rete e della lettura delle memorie dei potenziali
+	// Clock of the network and of the read of the potential memories
 	///////////////////////////////////////////////////////////////////////
 	wire snn_on;
 	fsm_on_off       gating_snn_fsm (clk_gen, rst, snn_start, snn_done, snn_on);
@@ -108,10 +110,10 @@ module clock_gating (
 	OPENROAD_CLKGATE gating_pmem    (clk_gen, snn_on | pmem_rd | rst, clk_pmem);
 
 	///////////////////////////////////////////////////////////////////////
-	// Clock dell'encoding
-	// Si spegne quando l'input buffer ha consegnato tutto il campione (enc_ready scende) e
-	// poi l'encoding resta fermo per ENC_DRAIN cicli (svuotamento della pipeline e ultime
-	// scritture nelle memorie). Vale per ogni campione, anche quelli senza inferenza.
+	// Encoding clock
+	// It turns off when the input buffer has delivered the whole sample (enc_ready falls) and
+	// then the encoding stays idle for ENC_DRAIN cycles (draining of the pipeline and last
+	// writes into the memories). It applies to every sample, even those without inference.
 	///////////////////////////////////////////////////////////////////////
 	localparam ENC_DRAIN = 31;
 	reg        enc_on, enc_ready_d, enc_delivered;

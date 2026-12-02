@@ -44,7 +44,7 @@ static void read_sample_mem();
 static void send_inference();
 static void send_potentials(uint32_t n);
 
-// byte mandati sulla UART per ogni potenziale (2 o 4): impostato in main dal registro POTENTIAL_WIDTH
+// bytes sent on the UART for each potential (2 or 4): set in main from the POTENTIAL_WIDTH register
 volatile uint32_t potential_bytes = 2;
 
 // sample address
@@ -54,22 +54,22 @@ int main(void) {
 	// enable clocks	
 	DEV_WRITE(CLOCK_GATING, 0);     
 
-	// encoding e rete: encoding usato, canali dell'encoding, ingressi del primo layer della SNN
+	// encoding and network: encoding used, channels of the encoding, inputs of the first layer of the SNN
 	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
 	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
 	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
 
-	// byte per potenziale sulla UART, dalla precisione dell'hardware
+	// bytes per potential on the UART, from the hardware precision
 	potential_bytes = (DEV_READ(POTENTIAL_WIDTH_ADDR) > 16) ? 4 : 2;
 
-	// topologia della rete: neuroni per layer e numero di layer
+	// network topology: neurons per layer and number of layers
 	DEV_WRITE(NEURON_1_ADDR, NEURON_1);
 	DEV_WRITE(NEURON_2_ADDR, NEURON_2);
 	DEV_WRITE(NEURON_3_ADDR, NEURON_3);
 	DEV_WRITE(NEURON_4_ADDR, NEURON_4);
 	DEV_WRITE(LAYERS_ADDR,   LAYERS);
 
-	// neuroni: decay e soglia di ogni layer (il layer di uscita ha la soglia irraggiungibile)
+	// neurons: decay and threshold of each layer (the output layer has the unreachable threshold)
 	DEV_WRITE(VOLTAGE_DECAY_1_ADDR, VOLTAGE_DECAY_1);
 	DEV_WRITE(VOLTAGE_DECAY_2_ADDR, VOLTAGE_DECAY_2);
 	DEV_WRITE(VOLTAGE_DECAY_3_ADDR, VOLTAGE_DECAY_3);
@@ -101,8 +101,8 @@ int main(void) {
 	load_data(SAMPLE_ADDR,   5,  CHANNELS);
 	sample_addr = SAMPLE_ADDR + CHANNELS;
 
-	// Setup timer at every sample time. Prima dell'invio sulla UART: cosi' l'interrupt alto
-	// dal reset e' gia' sceso quando si abilitano gli interrupt, e il primo arriva col fronte.
+	// Setup timer at every sample time. Before the sending on the UART: this way the interrupt, high
+	// since reset, has already gone low when the interrupts are enabled, and the first one arrives with the edge.
 	mtimer_set_raw_time_cmp(TIME);
 
 	// tx first inference
@@ -117,16 +117,20 @@ int main(void) {
     return 0;
 }
 
-// Un periodo del timer:
-//   1. il timer riaccende il clock generale e il processore entra qui
-//   2. il processore avvia il caricamento del campione e si spegne (GATE_CPU):
-//      SPI, encoding e rete lavorano da soli
-//   3. a inferenza pronta l'hardware riaccende il processore, che manda i risultati sulla UART
-//   4. il processore spegne tutto il sistema: resta acceso solo il timer, che fa ripartire dal punto 1
+// One timer period:
+//   1. the timer turns the general clock back on and the processor enters here
+//   2. the processor starts the loading of the sample and turns itself off (GATE_CPU):
+//      SPI, encoding and network work on their own
+//   3. when the inference is ready the hardware turns the processor back on, which sends the results on the UART
+//   4. the processor turns off the whole system: only the timer stays on, which restarts from point 1
 static void irq_entry(void)  {	
 
-	// azzera le richieste di clock gating e accende l'encoding, che si spegne da solo
-	// dopo ogni campione: va fatto prima di avviare la lettura dalla flash
+	// Wakes up the encoding: this write turns its clock (clk_enc) back on.
+	// The encoding clock stops by itself at the end of every sample, so it must be restarted
+	// here, before the SPI read: the samples read from the flash are stored in the input
+	// buffer, which runs on that same clock.
+	// Writing only GATE_ENC also sets the other bits of the register to 0, which clears any
+	// turn-off request left from the previous sample.
 	DEV_WRITE(CLOCK_GATING, GATE_ENC);
 
 	// Load new samples
@@ -134,15 +138,15 @@ static void irq_entry(void)  {
         DEV_WRITE(SPI_START_ADDR, 1);
 	sample_addr += CHANNELS;
 
-	// spegne il processore: lo riaccende l'hardware quando VALID_INFERENCE va a 1.
-	// Se l'inferenza fosse gia' pronta la richiesta non avrebbe effetto.
+	// turns off the processor: the hardware turns it back on when VALID_INFERENCE goes to 1.
+	// If the inference were already ready the request would have no effect.
 	DEV_WRITE(CLOCK_GATING, GATE_CPU);
 
-	// controllo: al risveglio l'inferenza e' gia' pronta e il ciclo esce subito
+	// check: at wake-up the inference is already ready and the loop exits immediately
 	while(DEV_READ(VALID_INFERENCE) == 0); 
 
 	// tx inference via uart
-	// i potenziali delle uscite vere della rete (OUTPUTS), senza i neuroni di riempimento
+	// the potentials of the true outputs of the network (OUTPUTS), without the padding neurons
 	send_potentials(OUTPUTS);
 	DEV_WRITE(VALID_INFERENCE_RST, 1);		
 	DEV_WRITE(VALID_INFERENCE_RST, 0);
@@ -154,10 +158,10 @@ static void irq_entry(void)  {
    	
 }
 
-// Manda sulla UART i potenziali dei primi n neuroni del layer di uscita, ognuno dal byte
-// piu' significativo. Ogni lettura di V_INFERENCE + 4*k restituisce il potenziale del
-// neurone k esteso in segno a 32 bit. I byte per valore dipendono dalla precisione
-// dell'hardware (POTENTIAL_WIDTH in rtl/define.v): 2 fino a 16 bit, 4 oltre.
+// Sends on the UART the potentials of the first n neurons of the output layer, each one from the
+// most significant byte. Each read of V_INFERENCE + 4*k returns the potential of
+// neuron k sign-extended to 32 bits. The bytes per value depend on the hardware
+// precision (POTENTIAL_WIDTH in rtl/define.v): 2 up to 16 bits, 4 beyond.
 static void send_potentials(uint32_t n) {
 	uint32_t k;
 	int volatile potential;
@@ -217,10 +221,10 @@ static void read_sample_mem() {
 }
 
 static void send_inference() {
-	// spegne il processore fino a inferenza pronta (vedi irq_entry)
+	// turns off the processor until the inference is ready (see irq_entry)
 	DEV_WRITE(CLOCK_GATING, GATE_CPU);
 	while(DEV_READ(VALID_INFERENCE) == 0);
-	// i potenziali delle uscite vere della rete (OUTPUTS), senza i neuroni di riempimento
+	// the potentials of the true outputs of the network (OUTPUTS), without the padding neurons
 	send_potentials(OUTPUTS);
 	DEV_WRITE(VALID_INFERENCE_RST,1);		
 	DEV_WRITE(VALID_INFERENCE_RST,0);

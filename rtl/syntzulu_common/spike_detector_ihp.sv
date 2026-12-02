@@ -32,7 +32,7 @@ module spike_detector_ihp #(
     input clk, rst,
     input en,
     input signed [DW-1:0] data_in,
-    
+
     output [3:0] spike,
     output valid,
     output active_group,
@@ -45,25 +45,25 @@ module spike_detector_ihp #(
     input  ready,
     output next,
 
-    // Memoria 1 (single port): valori del filtro, una parola per canale
-    output [clogb2(CHANNELS-1)-1:0] mem1_addra,   // indirizzo di scrittura
-    output [clogb2(CHANNELS-1)-1:0] mem1_addrb,   // indirizzo di lettura
+    // Memory 1 (single port): filter values, one word per channel
+    output [clogb2(CHANNELS-1)-1:0] mem1_addra,   // write address
+    output [clogb2(CHANNELS-1)-1:0] mem1_addrb,   // read address
     output [2*DW-1:0] mem1_dina,
     output mem1_wea,
     output mem1_ena,
     output mem1_enb,
     input  [2*DW-1:0] mem1_doutb,
 
-    // Memoria 2 (single port): {REF_PERIOD, NEX_THR, THR}, una parola per canale
-    output [clogb2(CHANNELS-1)-1:0] mem2_addra,   // indirizzo di scrittura
-    output [clogb2(CHANNELS-1)-1:0] mem2_addrb,   // indirizzo di lettura
+    // Memory 2 (single port): {REF_PERIOD, NEX_THR, THR}, one word per channel
+    output [clogb2(CHANNELS-1)-1:0] mem2_addra,   // write address
+    output [clogb2(CHANNELS-1)-1:0] mem2_addrb,   // read address
     output [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_dina,
     output mem2_wea,
     output mem2_ena,
     output mem2_enb,
     input  [2*DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1) - 1:0] mem2_doutb,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel
     );
 
@@ -73,9 +73,9 @@ localparam NEX_W  = DW + clogb2(WINDOW-1);      // NEX_THR
 localparam REF_W  = clogb2(REF_PERIOD-1);       // REF_PERIOD
 
 ////////////////////////////////////////////////////
-// Handshake: un campione alla volta.
-// Il campione successivo viene richiesto solo dopo che quello in corso ha
-// completato la sua scrittura nella Memoria 2 (ultimo accesso della pipeline).
+// Handshake: one sample at a time.
+// The next sample is requested only after the current one has
+// completed its write into Memory 2 (last access of the pipeline).
 ////////////////////////////////////////////////////
 
 reg busy;
@@ -125,7 +125,7 @@ mean_removing_filter_i
         enhanced_data,
         valid_mean_removing_filter,
 
-        // Memoria 1: collegamento diretto, lettura e scrittura cadono gia' in cicli diversi
+        // Memory 1: direct connection, read and write already fall in different cycles
         mem1_addra,
         mem1_addrb,
         mem1_dina,
@@ -231,26 +231,26 @@ detector_i
 );
 
 ////////////////////////////////////////////////////
-// Memoria 2: THR, NEX_THR e REF_PERIOD nella stessa parola.
+// Memory 2: THR, NEX_THR and REF_PERIOD in the same word.
 //
-// Per ogni canale (T = ciclo in cui il canale entra nello stadio threshold):
-//   T   : una lettura della parola intera
-//   T+1 : THR e NEX_THR letti vengono usati; i nuovi valori sono pronti e
-//         vengono trattenuti in un registro
-//   T+2 : REF_PERIOD letto viene usato; anche il nuovo REF_PERIOD e' pronto,
-//         quindi una sola scrittura della parola intera
+// For each channel (T = cycle in which the channel enters the threshold stage):
+//   T   : one read of the whole word
+//   T+1 : the THR and NEX_THR that were read are used; the new values are ready and
+//         are held in a register
+//   T+2 : the REF_PERIOD that was read is used; the new REF_PERIOD is ready too,
+//         so a single write of the whole word
 //
-// Tra T e T+2 non ci sono altre letture, quindi l'uscita della memoria resta
-// ferma sulla parola letta a T.
+// Between T and T+2 there are no other reads, so the memory output stays
+// still on the word read at T.
 ////////////////////////////////////////////////////
 
-// lettura: indirizzo e strobe dello stadio threshold
+// read: address and strobe of the threshold stage
 assign mem2_addrb = thr_mem_addrb;
 assign mem2_enb   = thr_mem_enb;
 
 assign {ref_period_mem_doutb, new_threshold_mem_doutb, threshold_mem_doutb} = mem2_doutb;
 
-// nuovi THR e NEX_THR trattenuti finche' e' pronto anche REF_PERIOD
+// new THR and NEX_THR held until REF_PERIOD is ready too
 reg [THR_W-1:0] threshold_mem_dina_r;
 reg [NEX_W-1:0] new_threshold_mem_dina_r;
 reg mem2_wr;
@@ -267,8 +267,8 @@ always @(posedge clk)
         new_threshold_mem_dina_r <= new_threshold_mem_dina;
     end
 
-// scrittura unica. Se la detection non scrive (detect = 0) REF_PERIOD viene
-// riscritto com'era, come nell'originale dove ref_period_mem restava invariata.
+// single write. If the detection does not write (detect = 0) REF_PERIOD is
+// written back as it was, as in the original where ref_period_mem stayed unchanged.
 assign mem2_addra = ref_period_mem_addra;
 assign mem2_wea   = mem2_wr;
 assign mem2_ena   = mem2_wr;

@@ -55,10 +55,10 @@ module weights_mem_ihp_dc_v2 #(
 	
 	wire [63:0] A_DOUT_0, A_DOUT_1, doutb_tmp;
 	
-	// Il dato in uscita dalle macro appartiene all'indirizzo del ciclo precedente: la macro da
-	// cui prenderlo va scelta con la selezione di quel ciclo, non con l'indirizzo corrente.
-	// Altrimenti, quando due letture consecutive stanno a cavallo del confine tra le due macro
-	// (parola 2047 e parola 2048), la prima esce dalla macro sbagliata.
+	// The data coming out of the macros belongs to the address of the previous cycle: the macro to
+	// take it from must be chosen with the selection of that cycle, not with the current address.
+	// Otherwise, when two consecutive reads straddle the boundary between the two macros
+	// (word 2047 and word 2048), the first one comes out of the wrong macro.
 	reg rd_sel;
 	always @(posedge clk) rd_sel <= A_MEN;
 

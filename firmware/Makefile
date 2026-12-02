@@ -1,15 +1,16 @@
-# Firmware del processore serv.
+# Firmware of the serv processor.
 #
-#   applications/  le due applicazioni (sEMG, IEEG): main.c e constants.h
-#   common/        codice comune (avvio, timer, registri, linker script) e, in
-#                  common/bootloader/, il sorgente del bootloader in ROM (non compilato qui)
-#   scripts/       conversione del binario nei formati letti dal testbench
-#   build/         risultati della compilazione (non tracciati da git)
+#   applications/  the two applications (sEMG, IEEG): main.c and constants.h
+#                  (IEEG/irq_entry_reference.c is the interrupt routine in C, for reading only: not compiled)
+#   common/        shared code (startup, timer, registers, linker script) and, in
+#                  common/bootloader/, the source of the bootloader in ROM (not compiled here)
+#   scripts/       conversion of the binary into the formats read by the testbench
+#   build/         build results (not tracked by git)
 #
-# Uso:  make compile app=sEMG      oppure      make compile app=IEEG
-# Produce build/exe.elf, build/exe.hex e build/exe_ROM.txt (un byte per riga: e'
-# l'immagine che il testbench carica nel chip).
-# Le simulazioni del Makefile principale lo chiamano da sole con l'applicazione scelta.
+# Usage:  make compile app=sEMG      or      make compile app=IEEG
+# It produces build/exe.elf, build/exe.hex and build/exe_ROM.txt (one byte per line: it is
+# the image that the testbench loads into the chip).
+# The simulations of the main Makefile call it by themselves with the selected application.
 
 TOOLCHAIN_PREFIX = riscv32-unknown-elf-
 APPS  = sEMG IEEG
@@ -22,12 +23,12 @@ CFLAGS = -march=rv32i_zicsr -mabi=ilp32 -O3 -Icommon -I$(APPDIR)
 .PHONY: all compile clean
 
 all:
-	@echo "Uso: make compile app=<$(APPS)>"
+	@echo "Usage: make compile app=<$(APPS)>"
 
-# Ricompila sempre: cambiando applicazione i file oggetto vecchi non sono validi.
+# Always recompiles: when the application changes the old object files are not valid.
 compile:
 	@if [ -z "$(app)" ] || [ ! -f "$(APPDIR)/main.c" ]; then \
-		echo "Uso: make compile app=<applicazione>   (disponibili: $(APPS))"; \
+		echo "Usage: make compile app=<application>   (available: $(APPS))"; \
 		exit 1; \
 	fi
 	mkdir -p $(BUILD)

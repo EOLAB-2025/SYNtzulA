@@ -88,7 +88,7 @@ module rom_boot (
                 8'd77: A_DOUT <= 32'h00E7A023;
                 8'd78: A_DOUT <= 32'h00000513;
                 8'd79: A_DOUT <= 32'h00008067;
-                default: A_DOUT <= 32'h00000013; // NOP o reset-safe
+                default: A_DOUT <= 32'h00000013; // NOP or reset-safe
             endcase
         end
     end

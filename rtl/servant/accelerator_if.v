@@ -1,6 +1,6 @@
 `default_nettype none
 
-// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
+// the network parameters (`INPUT_SPIKE_1, `NEURON_x) are in rtl/define.v
 
 module accelerator_if #(
 	parameter WEIGHT_DEPTH_12 = 8192,
@@ -8,7 +8,7 @@ module accelerator_if #(
 	parameter CHANNELS = 16,
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
-	parameter POTENTIAL_WIDTH = 32      // bit del potenziale di membrana (16..32)
+	parameter POTENTIAL_WIDTH = 32      // bits of the membrane potential (16..32)
 )
 (
 	input wire 		   i_wb_clk,
@@ -75,15 +75,15 @@ module accelerator_if #(
 	// encoding bypass
 	output reg o_encoding_bypass,
 
-	// encoding select: 0 = delta modulation (valore di reset), 1 = spike detection
+	// encoding select: 0 = delta modulation (reset value), 1 = spike detection
 	output reg o_encoding_sel,
 
 	// decay e soglia dei neuroni, uno per layer
 	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output reg [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 
-	// numero di canali attivi dell'encoding, scritto dal firmware. Valore di reset: CHANNELS (16).
-	// Il massimo hardware e' INPUT_SPIKE_1 in spike detection, INPUT_SPIKE_1/2 in delta modulation.
+	// number of active channels of the encoding, written by the firmware. Reset value: CHANNELS (16).
+	// The hardware maximum is INPUT_SPIKE_1 in spike detection, INPUT_SPIKE_1/2 in delta modulation.
 	output reg [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
 
 	// gate clocks
@@ -148,7 +148,7 @@ module accelerator_if #(
 	//   GATE_SERV (bit 3) poi GATE_GENERAL (bit 4): spegne tutto fino al prossimo timer;
 	//                     la richiesta viene azzerata al risveglio (general_woke)
 	///////////////////////////////////////////////////////////////////////
-	reg snn_valid, snn_valid_rst;	// flag di inferenza pronta e suo azzeramento (logica piu' sotto)
+	reg snn_valid, snn_valid_rst;	// inference ready flag and its clearing (logic further below)
 	reg gate_cpu_req;
 	reg enc_on_req_r;
 
@@ -179,7 +179,7 @@ module accelerator_if #(
 				i_wb_adr_d <= 0;
 				
 				
-				//aggiunti dopo 
+				//added later
 				
 				spi_start <= 0;
 				
@@ -271,7 +271,7 @@ module accelerator_if #(
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
 			snn_input_channels  <= `INPUT_SPIKE_1;
-			// decay e soglie: nessun valore nel config, li scrive il firmware prima della prima inferenza
+			// decay and thresholds: no value in the config, the firmware writes them before the first inference
 			o_voltage_decay_1 <= 14'd0;
 			o_threshold_1     <= 0;
 			o_voltage_decay_2 <= 14'd0;
@@ -420,44 +420,44 @@ module accelerator_if #(
 			///////////////////////////////////////////////////////////////////////
 			
 			//////// SNN SETTINGS ///////
-			// Topologia della rete. Valori di reset: la rete definita in rtl/define.v.
-			// Massimi: MAX_SYNAPSES ingressi, MAX_NEURONS neuroni per layer, 4 layer.
+			// Network topology. Reset values: the network defined in rtl/define.v.
+			// Maximums: MAX_SYNAPSES inputs, MAX_NEURONS neurons per layer, 4 layers.
 			8'h07: begin			
 				case (i_wb_adr[19:16])
-					4'h0: begin									// ingressi della rete
+					4'h0: begin									// inputs of the network
 						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES)){1'b0}}, snn_input_channels};
 						if (i_wb_cyc & i_wb_we)
 							snn_input_channels <= i_wb_dat[clogb2(MAX_SYNAPSES)-1:0];			
 					end
 					`ifdef CONFIGURABILITY
-					4'h1: begin									// neuroni del layer 1
+					4'h1: begin									// neurons of layer 1
 						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_1};
 						if (i_wb_cyc & i_wb_we)
 							neuron_1 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h2: begin									// neuroni del layer 2
+					4'h2: begin									// neurons of layer 2
 						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_2};
 						if (i_wb_cyc & i_wb_we)
 							neuron_2 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h3: begin									// neuroni del layer 3
+					4'h3: begin									// neurons of layer 3
 						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_3};
 						if (i_wb_cyc & i_wb_we)
 							neuron_3 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
-					4'h4: begin									// neuroni del layer 4
+					4'h4: begin									// neurons of layer 4
 						o_wb_rdt <= {{(32-clogb2(MAX_NEURONS)){1'b0}}, neuron_4};
 						if (i_wb_cyc & i_wb_we)
 							neuron_4 <= i_wb_dat[clogb2(MAX_NEURONS)-1:0];			
 					end
 
-					4'h9: begin									// numero di layer
+					4'h9: begin									// number of layers
 						o_wb_rdt <= {29'h0, layers};
 						if (i_wb_cyc & i_wb_we)
 							layers <= i_wb_dat[2:0];			
 					end			
 					`endif
-					4'hA: begin									// bit del potenziale (sola lettura)
+					4'hA: begin									// bits of the potential (read only)
 						o_wb_rdt <= POTENTIAL_WIDTH;
 					end
 				endcase
@@ -480,55 +480,55 @@ module accelerator_if #(
 							enc_on_req_r <= i_wb_dat[2];	// GATE_ENC
 							gate_serv_armed = i_wb_dat[3];
 							gate_general_int <= i_wb_dat[4];
-							gate_cpu_req     <= i_wb_dat[5];	// GATE_CPU: vedi "CPU SLEEP"
+							gate_cpu_req     <= i_wb_dat[5];	// GATE_CPU: see "CPU SLEEP"
 					end
 			end			
 			`endif
 			
 			//////// NEURON SETTINGS ///////
-			// Decay e soglia di ogni layer. Valori di reset: zero, vanno scritti dal firmware.
-			//   decay  : moltiplicatore a 14 bit, V = (V * decay) >> 12 + ingresso   (4096 = nessun decadimento)
-			//   soglia : con segno, POTENTIAL_WIDTH bit. Il valore scritto (32 bit) viene saturato
-			//            alla precisione del potenziale: per il layer di uscita, che non deve
-			//            generare spike, il firmware scrive 0x7FFFFFFF a qualunque precisione
+			// Decay and threshold of each layer. Reset values: zero, they must be written by the firmware.
+			//   decay     : 14-bit multiplier, V = (V * decay) >> 12 + input   (4096 = no decay)
+			//   threshold : signed, POTENTIAL_WIDTH bits. The written value (32 bits) is saturated
+			//               to the precision of the potential: for the output layer, which must not
+			//               generate spikes, the firmware writes 0x7FFFFFFF at any precision
 			8'h09: begin
 				case (i_wb_adr[19:16])
-					4'h0: begin									// decay del layer 1
+					4'h0: begin									// decay of layer 1
 						o_wb_rdt <= {18'h0, o_voltage_decay_1};
 						if (i_wb_cyc & i_wb_we)
 							o_voltage_decay_1 <= i_wb_dat[13:0];
 					end
-					4'h1: begin									// decay del layer 2
+					4'h1: begin									// decay of layer 2
 						o_wb_rdt <= {18'h0, o_voltage_decay_2};
 						if (i_wb_cyc & i_wb_we)
 							o_voltage_decay_2 <= i_wb_dat[13:0];
 					end
-					4'h2: begin									// decay del layer 3
+					4'h2: begin									// decay of layer 3
 						o_wb_rdt <= {18'h0, o_voltage_decay_3};
 						if (i_wb_cyc & i_wb_we)
 							o_voltage_decay_3 <= i_wb_dat[13:0];
 					end
-					4'h3: begin									// decay del layer 4
+					4'h3: begin									// decay of layer 4
 						o_wb_rdt <= {18'h0, o_voltage_decay_4};
 						if (i_wb_cyc & i_wb_we)
 							o_voltage_decay_4 <= i_wb_dat[13:0];
 					end
-					4'h4: begin									// soglia del layer 1
+					4'h4: begin									// threshold of layer 1
 						o_wb_rdt <= $signed(o_threshold_1);
 						if (i_wb_cyc & i_wb_we)
 							o_threshold_1 <= sat_thr(i_wb_dat);
 					end
-					4'h5: begin									// soglia del layer 2
+					4'h5: begin									// threshold of layer 2
 						o_wb_rdt <= $signed(o_threshold_2);
 						if (i_wb_cyc & i_wb_we)
 							o_threshold_2 <= sat_thr(i_wb_dat);
 					end
-					4'h6: begin									// soglia del layer 3
+					4'h6: begin									// threshold of layer 3
 						o_wb_rdt <= $signed(o_threshold_3);
 						if (i_wb_cyc & i_wb_we)
 							o_threshold_3 <= sat_thr(i_wb_dat);
 					end
-					4'h7: begin									// soglia del layer 4
+					4'h7: begin									// threshold of layer 4
 						o_wb_rdt <= $signed(o_threshold_4);
 						if (i_wb_cyc & i_wb_we)
 							o_threshold_4 <= sat_thr(i_wb_dat);
@@ -577,7 +577,7 @@ module accelerator_if #(
 
 		endcase
 
-		// le richieste si azzerano al risveglio (precedenza sulla scrittura)
+		// the requests are cleared on wake-up (priority over the write)
 		if (snn_valid)
 			gate_cpu_req <= 1'b0;
 		if (general_woke)
@@ -656,7 +656,7 @@ module accelerator_if #(
 		.addr	(snn_adr)
 	);
 
-	// soglia scritta dal firmware (32 bit con segno) saturata a POTENTIAL_WIDTH bit con segno
+	// threshold written by the firmware (32 bits signed) saturated to POTENTIAL_WIDTH bits signed
 	function [POTENTIAL_WIDTH-1:0] sat_thr;
 		input [31:0] x;
 		reg signed [32:0] xs, vmax, vmin;

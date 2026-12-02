@@ -354,7 +354,7 @@ module accelerator_top #(
 	// cioe' circa 2 Mbaud con il clock a 22 MHz: il caricamento del firmware e l'invio dei
 	// risultati durano molto meno. Il testbench usa lo stesso define per i suoi tempi.
 `ifdef FAST_UART
-	localparam UART_TX_BAUD = 2020202;      // 22222222 / 11: esattamente 11 cicli per bit
+	localparam UART_TX_BAUD = 2020202;      // 22222222 / 11: exactly 11 cycles per bit
 	localparam UART_RX_CLKS_PER_BIT = 11;
 `else
 	localparam UART_TX_BAUD = `UART_TX_BAUD;

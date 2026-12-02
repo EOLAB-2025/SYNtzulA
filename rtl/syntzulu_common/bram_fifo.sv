@@ -27,9 +27,9 @@ input clk, rst,
 input [DATA_WIDTH-1:0] DI,
 input rden, wren,
 output [DATA_WIDTH-1:0] DO,
-// Lettura dal processore sulla porta B, a rete ferma. clk_rd e' il clock della porta B:
-// acceso quando lavora la rete o quando il processore legge. ext_addr e' relativo alla
-// prima parola dell'ultimo layer, memorizzata in rd_base quando arriva mark_base.
+// Read from the processor on port B, with the network stopped. clk_rd is the port B clock:
+// on when the network is working or when the processor reads. ext_addr is relative to the
+// first word of the last layer, stored in rd_base when mark_base arrives.
 input clk_rd,
 input ext_ren,
 input [7:0] ext_addr,
@@ -68,9 +68,9 @@ always @(posedge clk)
 		    else
 		        wr_cnt <= 0;
 
-// Stato dei neuroni nella macro dual port 256x32: scrittura sulla porta A, lettura sulla
-// porta B. Il dato e' salvato su 32 bit con estensione di segno; se ne usano DATA_WIDTH
-// (<= 32). DEPTH deve essere <= 256.
+// Neuron state in the 256x32 dual port macro: write on port A, read on
+// port B. The data is stored on 32 bits with sign extension; DATA_WIDTH of them are used
+// (<= 32). DEPTH must be <= 256.
 wire signed [DATA_WIDTH-1:0] di_s;
 wire signed [31:0] di_32;
 wire [31:0] do_32;
@@ -85,7 +85,7 @@ always @(posedge clk)
     else if (wren && mark_base)
         rd_base <= wr_cnt;
 
-// la rete ha la precedenza sulla porta B
+// the network has priority on port B
 wire [7:0] rd_addr;
 assign rd_addr = rden ? rd_cnt : rd_base + ext_addr;
 

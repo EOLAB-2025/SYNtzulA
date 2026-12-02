@@ -1,16 +1,16 @@
 `default_nettype none
 
-// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
+// the network parameters (`INPUT_SPIKE_1, `NEURON_x) are in rtl/define.v
 
 module service_ihp #(
-	// parametri della rete, da rtl/define.v
+	// network parameters, from rtl/define.v
 	parameter INPUT_SPIKE_1 = `INPUT_SPIKE_1,
 	parameter NEURON_1 = `NEURON_1,
 	parameter NEURON_2 = `NEURON_2,
 	parameter NEURON_3 = `NEURON_3,
 	parameter NEURON_4 = `NEURON_4,
 
-	parameter WIDTH = `POTENTIAL_WIDTH,   // bit del potenziale di membrana
+	parameter WIDTH = `POTENTIAL_WIDTH,   // bits of the membrane potential
 	parameter MAX_NEURONS = 128,
 	parameter MAX_SYNAPSES = 128,
 
@@ -25,7 +25,7 @@ module service_ihp #(
 	input wire  i_flash_miso,
 	output wire o_txd,
 	
-	//input di servant_clk_gen   
+	//inputs of servant_clk_gen
 	input wire wb_clk,   
 	input wire wb_rst,
 	
@@ -264,8 +264,8 @@ module service_ihp #(
 // 																					 //
 ///////////////////////////////////////////////////////////////////////////////////////
 
-    // dimensioni della rete da rtl/define.v;
-    // decay e soglie arrivano solo dai registri, scritti dal firmware
+    // network sizes from rtl/define.v;
+    // decay and thresholds come only from the registers, written by the firmware
     Syntzulu #(
 	.WIDTH(WIDTH),
 	.INPUT_SPIKE_1(INPUT_SPIKE_1),

@@ -33,14 +33,14 @@ module encoding_slot_emg
     output valid_bin,
     output active_group_out_bin,
 
-    // handshake con l'input buffer
+    // handshake with the input buffer
     input  ready,
     output next,
 
-    // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+    // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
     input [clogb2(CHANNELS-1)-1:0] last_channel,
 
-    // Memoria 1 (single port, esterna): campione precedente
+    // Memory 1 (single port, external): previous sample
     output [clogb2(CHANNELS-1)-1:0] mem1_addra,
     output [clogb2(CHANNELS-1)-1:0] mem1_addrb,
     output [DW-1:0] mem1_dina,
@@ -49,7 +49,7 @@ module encoding_slot_emg
     output mem1_enb,
     input  [DW-1:0] mem1_doutb,
 
-    // Memoria 2 (single port, esterna): delta, sola lettura
+    // Memory 2 (single port, external): delta, read only
     output [clogb2(CHANNELS-1)-1:0] mem2_addrb,
     output mem2_enb,
     input  [DW-1:0] mem2_doutb

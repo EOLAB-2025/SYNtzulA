@@ -30,7 +30,7 @@ module integrator_and_fifo #(parameter DEPTH = 256, parameter WIDTH = 25)
     output valid,
     output spike,
     output [WIDTH-1:0] output_new,
-    // lettura del potenziale dal processore (vedi bram_fifo)
+    // read of the potential from the processor (see bram_fifo)
     input clk_rd, ext_ren,
     input [7:0] ext_addr,
     input mark_base,

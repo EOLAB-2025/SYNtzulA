@@ -1,13 +1,13 @@
-// Unico file di configurazione dell'hardware.
-// E' il primo file della lista sia in simulazione (Makefile) sia in sintesi
-// (VERILOG_FILES in ORFS_setup), quindi le sue macro valgono per tutti i file che seguono.
+// Single hardware configuration file.
+// It is the first file of the list both in simulation (Makefile) and in synthesis
+// (VERILOG_FILES in ORFS_setup), so its macros apply to all the files that follow.
 
 // ---------------------------------------------------------------------------------
-// Parametri della rete
-// INPUT_SPIKE_1 e' il massimo hardware di ingressi della SNN e di canali dell'encoding.
-// NEURON_1..4 sono i valori di reset dei registri della topologia (il firmware puo'
-// riscriverli; il massimo hardware e' MAX_NEURONS = 128 per layer).
-// Decay e soglie non sono qui: li scrive il firmware nei registri.
+// Network parameters
+// INPUT_SPIKE_1 is the hardware maximum of SNN inputs and of encoding channels.
+// NEURON_1..4 are the reset values of the topology registers (the firmware can
+// rewrite them; the hardware maximum is MAX_NEURONS = 128 per layer).
+// Decay and thresholds are not here: the firmware writes them into the registers.
 // ---------------------------------------------------------------------------------
 `define INPUT_SPIKE_1 128
 `define NEURON_1 64
@@ -15,10 +15,10 @@
 `define NEURON_3 64
 `define NEURON_4 16
 
-// Bit di precisione del potenziale di membrana (con segno), da 16 a 32.
-// Lo stato dei neuroni e le uscite della rete sono salvati in memorie da 32 bit per
-// neurone: questo parametro decide quanti bit vengono usati dall'aritmetica.
-// Il firmware lo legge dal registro POTENTIAL_WIDTH (0x407A0000).
+// Precision bits of the membrane potential (signed), from 16 to 32.
+// The neuron state and the network outputs are stored in memories of 32 bits per
+// neuron: this parameter decides how many bits are used by the arithmetic.
+// The firmware reads it from the POTENTIAL_WIDTH register (0x407A0000).
 `define POTENTIAL_WIDTH 32
 
 // Baud rate di trasmissione della UART sul chip (clock a 22,2 MHz: 96 cicli per bit).
@@ -27,16 +27,16 @@
 `define UART_TX_BAUD 230400
 
 // ---------------------------------------------------------------------------------
-// Funzioni incluse nell'hardware
+// Features included in the hardware
 // ---------------------------------------------------------------------------------
-`define CONFIGURABILITY       // topologia della rete dai registri (ingressi, neuroni per layer, numero di layer)
+`define CONFIGURABILITY       // network topology from the registers (inputs, neurons per layer, number of layers)
 `define ACCESSIBILITY
 //`define UART_HP
 `define LOW_POWER
 
 // ---------------------------------------------------------------------------------
-// Solo testbench: cartella dei file dell'applicazione (sim/mem, sim/target, sim/results).
-// Si sceglie l'iEEG con -D IEEG sulla riga di comando, altrimenti sEMG.
+// Testbench only: folder of the application files (sim/mem, sim/target, sim/results).
+// The iEEG is selected with -D IEEG on the command line, otherwise sEMG.
 // ---------------------------------------------------------------------------------
 `ifdef IEEG
 	`define PATH "ieeg"

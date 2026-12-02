@@ -1,8 +1,8 @@
-// Va messo sulla riga di comando subito PRIMA di una netlist (sintesi o finale).
+// It must be put on the command line right BEFORE a netlist (synthesis or final).
 //
-// I file del testbench e di rtl/servant impostano `default_nettype none, che vale anche
-// per i file compilati dopo. La netlist finale scritta da OpenROAD usa alcune reti senza
-// dichiararle (gli anelli di alimentazione del pad ring, es.
-// \IO_CORNER_NORTH_WEST_INST.iovss_RING , collegati ai bondpad): con "none" la
-// compilazione si ferma su quelle. Qui si torna al comportamento standard del Verilog.
+// The testbench and rtl/servant files set `default_nettype none, which also applies
+// to the files compiled afterwards. The final netlist written by OpenROAD uses some nets without
+// declaring them (the power rings of the pad ring, e.g.
+// \IO_CORNER_NORTH_WEST_INST.iovss_RING , connected to the bondpads): with "none" the
+// compilation stops on those. Here we go back to the standard Verilog behaviour.
 `default_nettype wire

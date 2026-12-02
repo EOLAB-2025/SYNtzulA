@@ -43,7 +43,7 @@ module servant_sim
 				.i_rxd(i_rxd)
 			); 	
 
-   // change con service interface
+   // change with service interface
 
    //assign pc_adr = dut.wb_ibus_adr;
    //assign pc_vld = dut.wb_ibus_ack;

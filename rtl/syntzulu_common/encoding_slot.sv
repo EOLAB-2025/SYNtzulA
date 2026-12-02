@@ -23,8 +23,8 @@
 module encoding_slot
 #(
     parameter BYPASS = 0,
-    parameter CHANNELS = 128,        // numero MASSIMO di canali: spike detection fino a CHANNELS,
-                                     // delta modulation fino a CHANNELS/2 (ogni canale produce 2 spike)
+    parameter CHANNELS = 128,        // MAXIMUM number of channels: spike detection up to CHANNELS,
+                                     // delta modulation up to CHANNELS/2 (each channel produces 2 spikes)
     parameter ORDER = 2,
     parameter WINDOW = 8192,
     parameter REF_PERIOD = 10,
@@ -55,13 +55,13 @@ module encoding_slot
 
 	output wire input_buffer_valid,
 
-	// selezione dell'encoding: 0 = delta modulation, 1 = spike detection.
-	// Va cambiata solo a encoding fermo (nessun campione in elaborazione).
+	// encoding selection: 0 = delta modulation, 1 = spike detection.
+	// It must be changed only with the encoding stopped (no sample being processed).
 	input wire enc_sel,
 
-	// numero di canali attivi, multiplo di 4: da 4 a CHANNELS in spike detection,
-	// da 4 a CHANNELS/2 in delta modulation.
-	// Va cambiato solo a encoding fermo.
+	// number of active channels, multiple of 4: from 4 to CHANNELS in spike detection,
+	// from 4 to CHANNELS/2 in delta modulation.
+	// It must be changed only with the encoding stopped.
 	input wire [clogb2(CHANNELS)-1:0] n_channels,
 
 	// consenso ad accendere il clock della rete quando l'input buffer comincia a
@@ -72,24 +72,24 @@ module encoding_slot
 	//     l'encoding e la rete resta spenta.
 	output wire snn_wake,
 
-	// attivita' dell'encoding, per il gating del suo clock (Syntzulu.sv):
-	//   enc_ready  = l'input buffer e' pieno e sta consegnando il campione
-	//   enc_active = c'e' un dato in consegna o uno spike in uscita
+	// encoding activity, for the gating of its clock (Syntzulu.sv):
+	//   enc_ready  = the input buffer is full and is delivering the sample
+	//   enc_active = there is a data item being delivered or a spike on the output
 	output wire enc_ready,
 	output wire enc_active
     );
 
 localparam ADDR_W = clogb2(CHANNELS-1);
-localparam DM_CHANNELS = CHANNELS/2;                                      // massimo hardware della delta modulation
+localparam DM_CHANNELS = CHANNELS/2;                                      // hardware maximum of the delta modulation
 localparam DM_ADDR_W   = clogb2(DM_CHANNELS-1);
 localparam MEM1_W = 2*SD_DW;                                              // caso peggiore: filtro dello SD
 localparam MEM2_W = 2*SD_DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // caso peggiore: {REF_PERIOD, NEX_THR, THR}
 
-// ultimo canale attivo, distribuito a input buffer ed encoding
+// last active channel, distributed to input buffer and encoding
 wire [ADDR_W-1:0] last_channel;
 assign last_channel = n_channels - 1'b1;
 
-wire signed [15:0] data_out_buffer;   // 16 bit; a 8 bit il campione e' esteso in segno
+wire signed [15:0] data_out_buffer;   // 16 bits; at 8 bits the sample is sign-extended
 wire input_buffer_ready;
 wire input_buffer_next;
 
@@ -120,7 +120,7 @@ input_buffer_i
 
 	.last_channel(last_channel),
 
-	// campioni a 16 bit quando e' selezionata la spike detection, a 8 bit altrimenti
+	// 16-bit samples when spike detection is selected, 8-bit otherwise
 	.wide(enc_sel)
 	);
 
@@ -129,10 +129,10 @@ wire valid_bin_int;
 wire active_group_out_bin_int;
 
 ///////////////////////////////////////////////////////////////////////
-// Selezione dell'encoding.
-// Solo l'encoding selezionato vede ready ed en: l'altro resta fermo e
-// non puo' accedere alle memorie. In bypass i campioni escono a burst
-// come nell'originale e nessuno dei due encoding lavora.
+// Encoding selection.
+// Only the selected encoding sees ready and en: the other one stays idle and
+// cannot access the memories. In bypass the samples come out in bursts
+// as in the original and neither of the two encodings works.
 ///////////////////////////////////////////////////////////////////////
 
 wire bypass_on;
@@ -157,7 +157,7 @@ assign spike_bin_int            = enc_sel ? spike_bin_sd            : spike_bin_
 assign valid_bin_int            = enc_sel ? valid_bin_sd            : valid_bin_dm;
 assign active_group_out_bin_int = enc_sel ? active_group_out_bin_sd : active_group_out_bin_dm;
 
-// porte di memoria dei due encoding
+// memory ports of the two encodings
 wire [DM_ADDR_W-1:0] dm_mem1_addra, dm_mem1_addrb, dm_mem2_addrb;
 wire [DM_DW-1:0]  dm_mem1_dina;
 wire dm_mem1_wea, dm_mem1_ena, dm_mem1_enb, dm_mem2_enb;
@@ -167,7 +167,7 @@ wire [MEM1_W-1:0] sd_mem1_dina;
 wire [MEM2_W-1:0] sd_mem2_dina;
 wire sd_mem1_wea, sd_mem1_ena, sd_mem1_enb, sd_mem2_wea, sd_mem2_ena, sd_mem2_enb;
 
-// uscite delle due memorie condivise
+// outputs of the two shared memories
 wire [MEM1_W-1:0] mem1_doutb;
 wire [MEM2_W-1:0] mem2_doutb;
 
@@ -263,7 +263,7 @@ wire [MEM2_W-1:0] mem2_doutb;
 		);
 
 ///////////////////////////////////////////////////////////////////////
-// Memorie IHP single port, condivise tra i due encoding
+// IHP single port memories, shared between the two encodings
 //
 //                      delta modulation        spike detection
 //   mem1  (macro 48)   campione precedente     valori del filtro           (2*SD_DW bit)
@@ -275,11 +275,11 @@ wire [MEM2_W-1:0] mem2_doutb;
 // Le istanze si chiamano come la macro (mem48, mem64): sono gli stessi due blocchi
 // fisici di prima, quindi il placement non cambia.
 //
-// Una parola per canale. L'instradamento segue enc_sel: l'encoding non
-// selezionato non arriva alle memorie.
+// One word per channel. The routing follows enc_sel: the non-selected
+// encoding does not reach the memories.
 ///////////////////////////////////////////////////////////////////////
 
-// adattamento alle larghezze fisse delle macro (indirizzo 8 bit, dato 48/64 bit)
+// adaptation to the fixed widths of the macros (8-bit address, 48/64-bit data)
 wire [7:0]  mem1_addra_8, mem1_addrb_8, mem2_addra_8, mem2_addrb_8;
 wire [47:0] mem1_dina_48, mem1_doutb_48;
 wire [63:0] mem2_dina_64, mem2_doutb_64;

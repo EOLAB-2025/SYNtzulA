@@ -23,7 +23,7 @@ module servant_tb;
 
 	reg i_Rx_Serial;
 	reg clk;
-	wire ready_next; // deve essere collegato al tuo uart_decoder
+	wire ready_next; // must be connected to your uart_decoder
 	reg rst_ready_next;
 
   integer fd;
@@ -33,8 +33,8 @@ module servant_tb;
   integer fw_bytes;
   reg [15:0] fw_words;
 
-  // avvio rapido (-D SKIP_BOOT): percorsi della RAM del processore e del registro di fine boot,
-  // nell'RTL e nella netlist (dove i nomi gerarchici sono identificatori con escape)
+  // fast boot (-D SKIP_BOOT): paths of the processor RAM and of the end-of-boot register,
+  // in the RTL and in the netlist (where the hierarchical names are escaped identifiers)
   integer    boot_k;
   reg [31:0] boot_word;
 `ifdef PS
@@ -56,12 +56,12 @@ module servant_tb;
 	initial begin
 		i_Rx_Serial = 1; // UART idle high
 
-		// dimensione del codice in parole da 32 bit, ricavata da exe_ROM.txt
-		// (un byte per riga), cosi' segue il firmware quando viene ricompilato
+		// code size in 32-bit words, derived from exe_ROM.txt
+		// (one byte per line), so it follows the firmware when it is recompiled
 		fw_bytes = 0;
 		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		if (fd == 0) begin
-			$display("Errore: impossibile aprire 'exe_ROM.txt'");
+			$display("Error: cannot open 'exe_ROM.txt'");
 		end
 		while (!$feof(fd)) begin
 			code = $fscanf(fd, "%h\n", byte);
@@ -69,16 +69,16 @@ module servant_tb;
 		end
 		$fclose(fd);
 		fw_words = fw_bytes / 4;
-		$display("firmware: %0d byte, %0d parole", fw_bytes, fw_words);
+		$display("firmware: %0d bytes, %0d words", fw_bytes, fw_words);
 
 `ifdef SKIP_BOOT
-		// Avvio rapido (solo simulazione): il firmware viene scritto direttamente nella RAM
-		// del processore e il chip parte come se il caricamento via UART fosse gia' finito.
-		// Il bootloader in ROM non viene eseguito, quindi questa modalita' non lo verifica.
-		//   - parola k della RAM = 4 byte consecutivi di exe_ROM.txt, il primo nel byte piu'
-		//     significativo: e' l'ordine con cui il bootloader li assembla
-		//   - finish_boot forzato a 1: il processore legge la RAM invece della ROM di avvio
-		#1;   // dopo l'azzeramento iniziale del modello della memoria, prima della fine del reset
+		// Fast boot (simulation only): the firmware is written directly into the processor
+		// RAM and the chip starts as if the upload via UART had already finished.
+		// The bootloader in ROM is not executed, so this mode does not verify it.
+		//   - word k of the RAM = 4 consecutive bytes of exe_ROM.txt, the first one in the most
+		//     significant byte: it is the order in which the bootloader assembles them
+		//   - finish_boot forced to 1: the processor reads the RAM instead of the boot ROM
+		#1;   // after the initial clearing of the memory model, before the end of the reset
 		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		boot_k = 0;
 		while (!$feof(fd)) begin
@@ -94,30 +94,30 @@ module servant_tb;
 		end
 		$fclose(fd);
 		force `TB_FINISH_BOOT = 1'b1;
-		$display("SKIP_BOOT: %0d parole scritte direttamente in RAM, caricamento via UART saltato", boot_k);
+		$display("SKIP_BOOT: %0d words written directly into RAM, upload via UART skipped", boot_k);
 `else
-		//invio dimensione del codice: byte alto, poi byte basso
+		//send the code size: high byte, then low byte
 		@(posedge ready_next);
 		send_uart_byte(fw_words[15:8]);
 
 		@(posedge ready_next);
 		send_uart_byte(fw_words[7:0]);
 
-		// Apri il file
+		// Open the file
 		fd = $fopen("firmware/build/exe_ROM.txt", "r");
 		if (fd == 0) begin
-			$display("Errore: impossibile aprire 'exe_ROM.txt'");
+			$display("Error: cannot open 'exe_ROM.txt'");
 		end
 
 		while (!$feof(fd)) begin
-			code = $fscanf(fd, "%h\n", byte); // legge un byte esadecimale
+			code = $fscanf(fd, "%h\n", byte); // reads one hexadecimal byte
 			if (code == 1) begin
-				// Attendi segnale di pronto
-				@(posedge ready_next); // aspetta che ready_next vada alto
+				// Wait for the ready signal
+				@(posedge ready_next); // waits for ready_next to go high
 				
 				send_uart_byte(byte);
 				byte_n = byte_n + 1;
-				$display("invio %d\n", byte_n);
+				$display("sending %d\n", byte_n);
 			end
 		end
 `endif
@@ -224,8 +224,8 @@ initial begin
 	`endif 	
 
 	$dumpvars(0, servant_tb); 
-	// +power: il VCD serve solo per la stima di potenza, quindi si registra soltanto
-	// l'intervallo che contiene le finestre scelte (vedi "FINESTRE DI POTENZA" piu' sotto)
+	// +power: the VCD is only needed for the power estimation, so only the interval
+	// that contains the selected windows is recorded (see "POWER WINDOWS" further below)
 	if ($test$plusargs("power")) $dumpoff;
 	
 
@@ -267,7 +267,7 @@ end
 	integer errors_snn_inference = 0; integer n;
 	integer dummy;
 
-	// potenziali dei primi due neuroni di uscita, alla precisione dell'hardware (rtl/define.v)
+	// potentials of the first two output neurons, at the hardware precision (rtl/define.v)
 	wire signed [`POTENTIAL_WIDTH-1:0] p1;
 	wire signed [`POTENTIAL_WIDTH-1:0] p2;
 	wire valid_snn;
@@ -285,12 +285,12 @@ end
 	assign p1        = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.p1;
 	assign p2        = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.p2;
 `else
-	// Sulle netlist i nomi p1/p2 non sono affidabili: sono reti combinatorie e spariscono
-	// quando i buffer vengono tolti o rifatti (REMOVE_ABC_BUFFERS, ottimizzazioni di OpenROAD).
-	// Si legge quindi l'uscita del registro del potenziale (integrator.comparator_in), che
-	// conserva il nome in ogni netlist. Nell'ultimo layer il neurone non genera spike, quindi
-	// quel registro coincide con il potenziale scritto nell'output buffer.
-	// p1 = neurone del primo core (layer_lp_l1_i), p2 = neurone del secondo (layer_lp_l2_i).
+	// On the netlists the names p1/p2 are not reliable: they are combinational nets and disappear
+	// when the buffers are removed or rebuilt (REMOVE_ABC_BUFFERS, OpenROAD optimizations).
+	// So the output of the potential register (integrator.comparator_in) is read instead, which
+	// keeps its name in every netlist. In the last layer the neuron does not generate spikes, so
+	// that register coincides with the potential written into the output buffer.
+	// p1 = neuron of the first core (layer_lp_l1_i), p2 = neuron of the second one (layer_lp_l2_i).
 	generate
 	if (`POTENTIAL_WIDTH > 0) begin : p_bit0
 		assign p1[0] = servant_sim_i.service_ihp_top.service_ihp_chip. \service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.integrator_i.comparator_in[0] ;
@@ -425,47 +425,47 @@ end
 
 
 	// ==========================================================================
-	//  FINESTRE DI POTENZA : start_inference / end_inference / start_idle / end_idle
+	//  POWER WINDOWS : start_inference / end_inference / start_idle / end_idle
 	//
-	//  Istanti da dare a Genus (read_vcd -start_time/-end_time) per stimare la potenza
-	//  su due intervalli. Le sonde esistono con lo stesso nome nell'RTL, nella netlist di
-	//  sintesi e in quella finale (pin del chip, reti del livello top, pin di una macro):
+	//  Instants to give to Genus (read_vcd -start_time/-end_time) to estimate the power
+	//  over two intervals. The probes exist with the same name in the RTL, in the synthesis
+	//  netlist and in the final one (chip pins, top-level nets, pins of a macro):
 	//
-	//    INFERENCE  dal primo enable che arriva alla SNN, cioe' il primo gruppo di spike che
-	//               l'encoding le consegna (valid_bin, uscita registrata dell'encoding
-	//               collegata all'ingresso en della rete), a quando l'ultimo gruppo di
-	//               neuroni del layer di uscita e' stato scritto (N4-esimo impulso di
+	//    INFERENCE  from the first enable that reaches the SNN, i.e. the first group of spikes
+	//               that the encoding delivers to it (valid_bin, registered output of the
+	//               encoding connected to the en input of the network), to when the last group
+	//               of neurons of the output layer has been written (N4-th pulse of
 	//               output_buffer_wr_en_debug).
-	//               E' il solo lavoro della rete: NON comprende la lettura del campione
-	//               dalla flash, l'encoding del campione (in iEEG: dei campioni del passo,
-	//               gli spike escono dopo l'ultimo) ne' l'invio del risultato sulla UART.
-	//    IDLE       clock fermo: gate_general = 0, cioe' il clock gating generale e' attivo
-	//               (il firmware sEMG lo attiva dopo ogni inferenza, il timer lo toglie).
-	//               Il firmware iEEG non usa il gating: li' l'idle non esiste.
-	//    SPI        lettura del campione dalla flash: chip select basso, l'ultima lettura
-	//               prima dell'inferenza scelta.
-	//    UART       invio del risultato dell'inferenza scelta: dal primo bit di start alla
-	//               fine dell'ultimo byte.
-	//    ACTIVE     per riferimento, tutto il periodo a clock acceso tra due idle
-	//               (inferenza + invio sulla UART).
+	//               It is the work of the network alone: it does NOT include the reading of the sample
+	//               from the flash, the encoding of the sample (in iEEG: of the samples of the step,
+	//               the spikes come out after the last one) nor the sending of the result on the UART.
+	//    IDLE       clock stopped: gate_general = 0, i.e. the general clock gating is active
+	//               (the sEMG firmware activates it after every inference, the timer removes it).
+	//               The iEEG firmware does not use the gating: there the idle does not exist.
+	//    SPI        reading of the sample from the flash: chip select low, the last read
+	//               before the selected inference.
+	//    UART       sending of the result of the selected inference: from the first start bit
+	//               to the end of the last byte.
+	//    ACTIVE     for reference, the whole period with the clock on between two idles
+	//               (inference + sending on the UART).
 	//
-	//  Si campiona su wb_clk del testbench, che non viene mai fermato.
+	//  Sampling is done on the testbench wb_clk, which is never stopped.
 	//
-	//  +window=N  quale occorrenza riportare (default 2: la prima inferenza comprende il
-	//             caricamento dei pesi e non e' rappresentativa)
-	//  +power     registra nel VCD solo l'intervallo delle finestre scelte e chiude la
-	//             simulazione appena sono state misurate entrambe
+	//  +window=N  which occurrence to report (default 2: the first inference includes the
+	//             loading of the weights and is not representative)
+	//  +power     records in the VCD only the interval of the selected windows and ends the
+	//             simulation as soon as both have been measured
 	// ==========================================================================
 	parameter POWER_WINDOW_FILE = {"sim/results/",`PATH,"/power_windows.txt"};
 
-	// 1 = clock generale acceso. Sulle netlist si legge il registro general_off di
-	// clock_gating.v: il filo gate_general non ha carichi e la sintesi lo elimina.
+	// 1 = general clock on. On the netlists the general_off register of
+	// clock_gating.v is read: the gate_general wire has no loads and synthesis removes it.
 `ifdef PS
 	wire gate_general_probe = ~servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.general_off ;
 `else
 	wire gate_general_probe = servant_sim_i.service_ihp_top.service_ihp_chip.gate_general;
 `endif
-	// primo enable alla SNN = valid_bin dell'encoding (un flip-flop: il nome resta nelle netlist)
+	// first enable to the SNN = valid_bin of the encoding (a flip-flop: the name stays in the netlists)
 `ifdef PS
 	wire snn_en_probe = servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin ;
 `else
@@ -487,13 +487,13 @@ end
 	reg  idle_open = 1'b0, infer_open = 1'b0, active_open = 1'b0, pw_dumping = 1'b0;
 	reg  gate_q = 1'b1, idle_sel = 1'b0;
 
-	wire spi_ss_probe = servant_sim_i.SPI_SS;   // chip select della flash, attivo basso
+	wire spi_ss_probe = servant_sim_i.SPI_SS;   // chip select of the flash, active low
 	localparam real UART_BIT_NS = 1.0e9 / TX_BAUD;
 	real start_spi = -1.0, end_spi = -1.0, start_uart = -1.0, end_uart = -1.0;
 	real t_ss_fall = -1.0, t_ss_rise = -1.0;
 	reg  ss_q = 1'b1, uart_done = 1'b0;
 
-	// UART: un byte dura 10 bit dal fronte di discesa dello start
+	// UART: one byte lasts 10 bits from the falling edge of the start bit
 	initial forever begin
 		@(negedge q);
 		if (infer_n == window_sel && !uart_done) begin
@@ -507,14 +507,14 @@ end
 		if (power_mode && !pw_dumping) begin
 			$dumpon;
 			pw_dumping = 1'b1;
-			$display("#[POWER     t=%0.3f ns  inizio registrazione VCD]", $realtime);
+			$display("#[POWER     t=%0.3f ns  VCD recording start]", $realtime);
 		end
 	endtask
 
 	always @(posedge wb_clk) begin
 		gate_q <= gate_general_probe;
 
-		// ---- SPI: chip select basso; vale l'ultima lettura prima dell'inferenza scelta ----
+		// ---- SPI: chip select low; the last read before the selected inference is the one that counts ----
 		ss_q <= spi_ss_probe;
 		if (ss_q === 1'b1 && spi_ss_probe === 1'b0) begin
 			t_ss_fall = $realtime;
@@ -524,15 +524,15 @@ end
 			t_ss_rise = $realtime;
 			if (start_spi >= 0.0 && end_spi < 0.0) end_spi = $realtime;
 		end
-		// la finestra UART si chiude quando il sistema si ferma o riparte un'inferenza
+		// the UART window closes when the system stops or an inference starts again
 		if (start_uart >= 0.0 && ((gate_q === 1'b1 && gate_general_probe === 1'b0) || (!infer_open && snn_en_probe === 1'b1)))
 			uart_done = 1'b1;
 
-		// ---- IDLE: clock fermo, delimitato dai fronti di gate_general ----
+		// ---- IDLE: clock stopped, delimited by the edges of gate_general ----
 		if (gate_q === 1'b1 && gate_general_probe === 1'b0) begin
 			t_idle_open = $realtime;
 			idle_open   = 1'b1;
-			// l'idle scelto e' il primo dopo l'inferenza scelta (stesso periodo)
+			// the selected idle is the first one after the selected inference (same period)
 			idle_sel    = (infer_n == window_sel) && (start_idle < 0.0);
 			if (active_open) begin
 				active_open = 1'b0;
@@ -571,12 +571,12 @@ end
 			end
 		end
 
-		// ---- con +power: chiude quando le finestre scelte sono state misurate ----
-		// (se dopo l'inferenza scelta il clock non viene mai fermato, come in iEEG,
-		//  si chiude alla fine dell'inferenza successiva: l'idle non esiste)
+		// ---- with +power: ends when the selected windows have been measured ----
+		// (if after the selected inference the clock is never stopped, as in iEEG,
+		//  it ends at the end of the next inference: the idle does not exist)
 		if (power_mode && start_inference >= 0.0 && (start_idle >= 0.0 || (infer_n > window_sel && idle_n == 0 && !idle_open))) begin
 			report_power_windows;
-			// niente $dumpoff: scriverebbe i real come NaN, che Genus non accetta
+			// no $dumpoff: it would write the reals as NaN, which Genus does not accept
 			$finish;
 		end
 	end
@@ -584,16 +584,16 @@ end
 	task report_power_windows;
 		begin
 			$display("");
-			$display("=== FINESTRE DI POTENZA (occorrenza #%0d) ===", window_sel);
-			if (start_inference < 0.0) $display("inference = n/d   (inferenze complete viste: %0d)", infer_n);
-			else $display("start_inference = %0.3f ns   end_inference = %0.3f ns   durata %0.3f ns", start_inference, end_inference, end_inference - start_inference);
-			if (start_idle < 0.0) $display("idle      = n/d   (finestre di idle viste: %0d: il firmware usa il clock gating?)", idle_n);
-			else $display("start_idle      = %0.3f ns   end_idle      = %0.3f ns   durata %0.3f ns", start_idle, end_idle, end_idle - start_idle);
-			if (start_spi >= 0.0 && end_spi >= 0.0) $display("start_spi       = %0.3f ns   end_spi       = %0.3f ns   durata %0.3f ns", start_spi, end_spi, end_spi - start_spi);
-			else $display("spi       = n/d");
-			if (start_uart >= 0.0) $display("start_uart      = %0.3f ns   end_uart      = %0.3f ns   durata %0.3f ns", start_uart, end_uart, end_uart - start_uart);
-			else $display("uart      = n/d");
-			if (start_active >= 0.0) $display("start_active    = %0.3f ns   end_active    = %0.3f ns   durata %0.3f ns", start_active, end_active, end_active - start_active);
+			$display("=== POWER WINDOWS (occurrence #%0d) ===", window_sel);
+			if (start_inference < 0.0) $display("inference = n/a   (complete inferences seen: %0d)", infer_n);
+			else $display("start_inference = %0.3f ns   end_inference = %0.3f ns   duration %0.3f ns", start_inference, end_inference, end_inference - start_inference);
+			if (start_idle < 0.0) $display("idle      = n/a   (idle windows seen: %0d: does the firmware use the clock gating?)", idle_n);
+			else $display("start_idle      = %0.3f ns   end_idle      = %0.3f ns   duration %0.3f ns", start_idle, end_idle, end_idle - start_idle);
+			if (start_spi >= 0.0 && end_spi >= 0.0) $display("start_spi       = %0.3f ns   end_spi       = %0.3f ns   duration %0.3f ns", start_spi, end_spi, end_spi - start_spi);
+			else $display("spi       = n/a");
+			if (start_uart >= 0.0) $display("start_uart      = %0.3f ns   end_uart      = %0.3f ns   duration %0.3f ns", start_uart, end_uart, end_uart - start_uart);
+			else $display("uart      = n/a");
+			if (start_active >= 0.0) $display("start_active    = %0.3f ns   end_active    = %0.3f ns   duration %0.3f ns", start_active, end_active, end_active - start_active);
 			f_win = $fopen(POWER_WINDOW_FILE, "w");
 			if (f_win) begin
 				$fwrite(f_win, "start_inference %0.3f\n", start_inference);
@@ -607,7 +607,7 @@ end
 				$fwrite(f_win, "start_uart      %0.3f\n", start_uart);
 				$fwrite(f_win, "end_uart        %0.3f\n", end_uart);
 				$fclose(f_win);
-				$display("scritte in %0s", POWER_WINDOW_FILE);
+				$display("written to %0s", POWER_WINDOW_FILE);
 			end
 		end
 	endtask

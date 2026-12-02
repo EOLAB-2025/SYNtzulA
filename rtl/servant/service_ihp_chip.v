@@ -2,7 +2,7 @@
 
 `define OPENROAD_CLKGATE
 
-// i parametri della rete (`INPUT_SPIKE_1, `NEURON_x) sono in rtl/define.v
+// the network parameters (`INPUT_SPIKE_1, `NEURON_x) are in rtl/define.v
 
 module service_ihp_chip
 (
@@ -14,7 +14,7 @@ module service_ihp_chip
 	output wire o_flash_mosi,    
 	input wire  i_flash_miso,
 	
-	//input di servant_clk_gen   
+	//inputs of servant_clk_gen
 	input wire wb_clk,              
 	input wire wb_rst,              
 	
@@ -68,7 +68,7 @@ module service_ihp_chip
 
     
 
-	// il clock gating e' tutto in clock_gating.v (dentro service_ihp)
+	// the clock gating is all in clock_gating.v (inside service_ihp)
 	wire gate_general;
 	
 

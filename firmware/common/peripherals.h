@@ -36,7 +36,7 @@
 #define NEURON_7_ADDR   	(0x40770000)
 #define NEURON_8_ADDR   	(0x40780000)
 #define LAYERS_ADDR   		(0x40790000)
-// sola lettura: bit di precisione del potenziale di membrana (POTENTIAL_WIDTH in rtl/define.v)
+// read only: precision bits of the membrane potential (POTENTIAL_WIDTH in rtl/define.v)
 #define POTENTIAL_WIDTH_ADDR	(0x407A0000)
 // decay e soglia dei neuroni, uno per layer
 #define VOLTAGE_DECAY_1_ADDR	(0x40900000)
@@ -53,8 +53,8 @@
 #define GATE_ENC			(0x00000004)
 #define GATE_SERV			(0x00000008)
 #define GATE_GENERAL		(0x00000010)
-// ferma il clock del solo processore fino alla fine dell'inferenza (VALID_INFERENCE = 1).
-// Se l'inferenza e' gia' pronta non ha effetto. Si azzera da solo al risveglio.
+// stops the clock of the processor alone until the end of the inference (VALID_INFERENCE = 1).
+// If the inference is already ready it has no effect. It clears itself at wake-up.
 #define GATE_CPU			(0x00000020)
 
 #define UART_RX_FULL (0x41000000)

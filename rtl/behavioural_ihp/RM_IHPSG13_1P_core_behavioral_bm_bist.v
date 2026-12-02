@@ -16,7 +16,7 @@
 //
 ////////////////////////////////////////////////////////////////////////
 
-//aggiunto da me, di default non lo aveva aggiunto
+//added by me, by default it had not added it
 
 module SRAM_1P_behavioral_bm_bist (
 

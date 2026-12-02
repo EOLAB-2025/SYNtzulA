@@ -19,8 +19,8 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-// rtl/define.v non viene incluso qui: e' il primo file della lista, sia in simulazione
-// (Makefile) sia in sintesi (VERILOG_FILES nei config di ORFS_setup)
+// rtl/define.v is not included here: it is the first file of the list, both in simulation
+// (Makefile) and in synthesis (VERILOG_FILES in the ORFS_setup configs)
 
 
 module Syntzulu
@@ -57,13 +57,13 @@ module Syntzulu
 	parameter WEIGHT_DEPTH_34 = 8192
 )
 (
-	// decay e soglia di ogni layer: valori a runtime, dai registri scritti dal firmware
+	// decay and threshold of each layer: runtime values, from the registers written by the firmware
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
 
     input rst,
     input en,
-	// clock gia' pronti e segnali di stato per clock_gating.v
+	// ready-made clocks and status signals for clock_gating.v
 	input clk_snn, clk_enc, clk_pot_rd,
 	output snn_start, snn_done,
 	output enc_ready, enc_active,
@@ -152,11 +152,11 @@ module Syntzulu
     
  wire [SPIKE-1:0] spike_bin;
  wire valid_bin;
- wire snn_wake;      // consenso ad accendere il clock della rete (vedi encoding_slot)
+ wire snn_wake;      // permission to turn on the network clock (see encoding_slot)
  wire active_group_out_bin;
 
-// massimo hardware dell'encoding = massimo di ingressi della SNN (INPUT_SPIKE_1):
-// spike detection fino a INPUT_SPIKE_1 canali, delta modulation fino a INPUT_SPIKE_1/2
+// hardware maximum of the encoding = maximum number of inputs of the SNN (INPUT_SPIKE_1):
+// spike detection up to INPUT_SPIKE_1 channels, delta modulation up to INPUT_SPIKE_1/2
 encoding_slot #(
 	.BYPASS(ENCODING_BYPASS),    
 	.CHANNELS(INPUT_SPIKE_1),
@@ -164,7 +164,7 @@ encoding_slot #(
     .WINDOW(WINDOW),
     .REF_PERIOD(REF_PERIOD)
 `ifdef IEEG
-	// solo simulazione: soglie iniziali della spike detection (il default e' il file dei delta sEMG)
+	// simulation only: initial thresholds of the spike detection (the default is the sEMG delta file)
 	, .MEM2_INIT_FILE("./sim/mem/ieeg/thr.txt")
 `endif
 )
@@ -378,10 +378,10 @@ wire valid_spike;
 
 `endif
 
-    // Il clock gating e' in clock_gating.v (service_ihp): qui escono solo i segnali di stato.
-    // La rete si accende quando l'input buffer comincia a consegnare un campione che portera'
-    // a un'inferenza (in spike detection snn_wake limita l'accensione all'ultimo campione
-    // della finestra di binning) e si spegne a uscite pronte.
+    // The clock gating is in clock_gating.v (service_ihp): only the status signals come out of here.
+    // The network turns on when the input buffer starts delivering a sample that will lead
+    // to an inference (in spike detection snn_wake limits the turn-on to the last sample
+    // of the binning window) and turns off once the outputs are ready.
     assign snn_start = input_buffer_valid && snn_wake;
     assign snn_done  = valid_potential;
 

@@ -32,26 +32,26 @@ module delta_modulator_multichannel_ihp #(
   output reg pos_spike, neg_spike,     // Delta modulation output
   output reg valid,
 
-  // handshake con la sorgente dei campioni (input buffer):
-  //   ready = c'e' almeno un campione disponibile
-  //   next  = richiesta di un campione; la sorgente risponde nel ciclo
-  //           successivo con en = 1 e samples valido per un ciclo
+  // handshake with the sample source (input buffer):
+  //   ready = at least one sample is available
+  //   next  = request for a sample; the source answers in the next
+  //           cycle with en = 1 and samples valid for one cycle
   input  wire ready,
   output wire next,
 
-  // ultimo canale attivo = numero di canali - 1, configurabile a runtime (<= CHANNELS-1)
+  // last active channel = number of channels - 1, configurable at runtime (<= CHANNELS-1)
   input wire [clogb2(CHANNELS-1)-1:0] last_channel,
 
-  // Memoria 1 (single port): campione precedente, una parola per canale
-  output wire [clogb2(CHANNELS-1)-1:0] mem1_addra,   // indirizzo di scrittura
-  output wire [clogb2(CHANNELS-1)-1:0] mem1_addrb,   // indirizzo di lettura
+  // Memory 1 (single port): previous sample, one word per channel
+  output wire [clogb2(CHANNELS-1)-1:0] mem1_addra,   // write address
+  output wire [clogb2(CHANNELS-1)-1:0] mem1_addrb,   // read address
   output wire [WIDTH-1:0] mem1_dina,
   output wire mem1_wea,
   output wire mem1_ena,
   output wire mem1_enb,
   input  wire [WIDTH-1:0] mem1_doutb,
 
-  // Memoria 2 (single port): delta, una parola per canale, sola lettura
+  // Memory 2 (single port): delta, one word per channel, read only
   output wire [clogb2(CHANNELS-1)-1:0] mem2_addrb,
   output wire mem2_enb,
   input  wire [WIDTH-1:0] mem2_doutb
@@ -79,7 +79,7 @@ module delta_modulator_multichannel_ihp #(
   reg signed [WIDTH-1:0] prev_sample;    // next value to store
   reg en_d, en_dd;
 
-    // sample_mem: stessi segnali dell'istanza originale, portati alle porte
+    // sample_mem: same signals as the original instance, brought out to the ports
     assign mem1_addra = rr_channel_cnt;
     assign mem1_addrb = channel_cnt;
     assign mem1_dina  = prev_sample;
@@ -88,7 +88,7 @@ module delta_modulator_multichannel_ihp #(
     assign mem1_enb   = en;
     assign data_old   = mem1_doutb;
 
-    // delta_mem: stessi segnali dell'istanza originale, portati alle porte
+    // delta_mem: same signals as the original instance, brought out to the ports
     assign mem2_addrb = channel_cnt;
     assign mem2_enb   = en;
     assign delta      = mem2_doutb;
@@ -128,9 +128,9 @@ module delta_modulator_multichannel_ihp #(
         	valid <= en_d;
 		end
 
-  // Handshake: un campione alla volta.
-  // Il campione successivo viene richiesto solo dopo che quello in corso ha
-  // scritto il suo nuovo valore nella Memoria 1 (ultimo accesso della pipeline).
+  // Handshake: one sample at a time.
+  // The next sample is requested only after the current one has
+  // written its new value into Memory 1 (last access of the pipeline).
   reg busy;
   assign next = ready && !busy;
 
