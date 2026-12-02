@@ -2,7 +2,11 @@
 #define CHANNELS 96
 // 16-bit samples in spike detection: 2 bytes per channel in the flash, the most significant one first
 #define SAMPLE_BYTES (2*CHANNELS)
-#define SAMPLES_PER_STEP 10
+// spike detection settings (SD_BIN_SIZE_ADDR, SD_THR_GAIN_ADDR, SD_REF_PERIOD_ADDR registers):
+// samples per bin = per inference, threshold gain, refractory period in samples
+#define SAMPLES_PER_STEP 12
+#define SD_THR_GAIN 5
+#define SD_REF_PERIOD 12
 #define ENCODING_TYPE 1
 // un interrupt del timer per campione: i campioni arrivano a 1 kHz, quindi la rete fa
 // un'inferenza ogni SAMPLES_PER_STEP periodi (10 ms).

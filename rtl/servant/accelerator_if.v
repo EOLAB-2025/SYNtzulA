@@ -78,6 +78,12 @@ module accelerator_if #(
 	// encoding select: 0 = delta modulation (reset value), 1 = spike detection
 	output reg o_encoding_sel,
 
+	// spike detection settings. Reset values: the ones of the previous fixed hardware.
+	// The hardware maxima (16 samples) are REF_PERIOD and MAX_BIN in Syntzulu.sv.
+	output reg [3:0] o_sd_thr_gain,      // SD_THR_GAIN_ADDR   (0x40630000): threshold gain, 1..15 (reset 4)
+	output reg [4:0] o_sd_ref_period,    // SD_REF_PERIOD_ADDR (0x40640000): refractory period in samples, 1..16 (reset 10)
+	output reg [4:0] o_sd_bin_size,      // SD_BIN_SIZE_ADDR   (0x40650000): samples per bin, 1..16 (reset 10)
+
 	// reset of the membrane potential after a spike, NEURON_RESET_ADDR (0x407B0000):
 	// 0 = back to zero (reset value), 1 = the threshold is subtracted
 	output reg o_neuron_reset_sub,
@@ -273,6 +279,9 @@ module accelerator_if #(
 			finish_boot      <= 0;
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
+			o_sd_thr_gain    <= 4'd4;
+			o_sd_ref_period  <= 5'd10;
+			o_sd_bin_size    <= 5'd10;
 			o_neuron_reset_sub <= 1'b0;
 			snn_input_channels  <= `INPUT_SPIKE_1;
 			// decay and thresholds: no value in the config, the firmware writes them before the first inference
@@ -414,6 +423,21 @@ module accelerator_if #(
 						o_wb_rdt <= {{(32-clogb2(MAX_SYNAPSES)){1'b0}}, o_encoding_channels};
 						if (i_wb_cyc & i_wb_we) 			// encoding channels
 							o_encoding_channels <= i_wb_dat[clogb2(MAX_SYNAPSES)-1:0];
+					end
+					4'h3: begin
+						o_wb_rdt <= {28'h0, o_sd_thr_gain};
+						if (i_wb_cyc & i_wb_we) 			// spike detection: threshold gain
+							o_sd_thr_gain <= i_wb_dat[3:0];
+					end
+					4'h4: begin
+						o_wb_rdt <= {27'h0, o_sd_ref_period};
+						if (i_wb_cyc & i_wb_we) 			// spike detection: refractory period
+							o_sd_ref_period <= i_wb_dat[4:0];
+					end
+					4'h5: begin
+						o_wb_rdt <= {27'h0, o_sd_bin_size};
+						if (i_wb_cyc & i_wb_we) 			// spike detection: samples per bin
+							o_sd_bin_size <= i_wb_dat[4:0];
 					end
 				endcase
 			end

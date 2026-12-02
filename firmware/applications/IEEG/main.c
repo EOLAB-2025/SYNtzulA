@@ -50,6 +50,12 @@ int main(void) {
 	// encoding and network: encoding used, channels of the encoding, inputs of the first layer of the SNN
 	DEV_WRITE(ENCODING_SELECT,    ENCODING_TYPE);
 	DEV_WRITE(ENCODING_CHANNELS,  CHANNELS);
+	// spike detection: threshold gain, refractory period and samples per bin.
+	// The hardware counts the samples of a bin: the firmware does not know which sample
+	// starts an inference.
+	DEV_WRITE(SD_THR_GAIN_ADDR,   SD_THR_GAIN);
+	DEV_WRITE(SD_REF_PERIOD_ADDR, SD_REF_PERIOD);
+	DEV_WRITE(SD_BIN_SIZE_ADDR,   SAMPLES_PER_STEP);
 	DEV_WRITE(SNN_INPUT_CHANNELS, INPUT_CHANNELS);
 
 	// bytes per potential on the UART, from the hardware precision
@@ -126,7 +132,9 @@ int main(void) {
     return 0;
 }
 
-// Un periodo del timer = un campione. Un passo della rete = SAMPLES_PER_STEP campioni.
+// One timer period = one sample. One network step = SAMPLES_PER_STEP samples, counted by the
+// hardware (SD_BIN_SIZE register): after the last sample of a step the spikes go to the
+// network and the inference starts on its own.
 //
 //   campioni 1 .. SAMPLES_PER_STEP-1
 //     il timer riaccende il clock generale -> carica il campione -> aspetta la fine della

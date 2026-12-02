@@ -24,7 +24,7 @@ module spike_detector_ihp #(
     parameter CHANNELS = 128,
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 10,
+    parameter REF_PERIOD = 16,       // MAXIMUM refractory period in samples (see detection_ihp)
     parameter DW = 15
 )
 
@@ -38,10 +38,14 @@ module spike_detector_ihp #(
     output active_group,
     input detect,
 
-    // handshake con la sorgente dei campioni (input buffer):
-    //   ready = c'e' almeno un campione disponibile
-    //   next  = richiesta di un campione; la sorgente risponde nel ciclo
-    //           successivo con en = 1 e data_in valido per un ciclo
+    // runtime settings of the detection (see detection_ihp)
+    input [3:0] thr_gain,
+    input [clogb2(REF_PERIOD)-1:0] ref_period,
+
+    // handshake with the sample source (input buffer):
+    //   ready = at least one sample is available
+    //   next  = request for a sample; the source answers in the next
+    //           cycle with en = 1 and data_in valid for one cycle
     input  ready,
     output next,
 
@@ -215,6 +219,9 @@ detector_i
     r_enhanced_data,
     threshold,
     detect,
+
+    thr_gain,
+    ref_period,
 
     s_spike,
     detection_valid,

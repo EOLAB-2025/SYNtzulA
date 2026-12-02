@@ -27,10 +27,11 @@ module encoding_slot
                                      // delta modulation up to CHANNELS/2 (each channel produces 2 spikes)
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 10,
-    parameter SD_DW = 16,            // bit per campione in spike detection
-    parameter DM_DW = 8,             // bit per campione in delta modulation
-    parameter MEM2_INIT_FILE = "./sim/mem/emg/delta.txt"   // solo simulazione: contenuto iniziale della Memoria 2
+    parameter REF_PERIOD = 16,       // MAXIMUM refractory period of the spike detection, in samples
+    parameter MAX_BIN = 16,          // MAXIMUM samples per bin of the spike detection
+    parameter SD_DW = 16,            // bits per sample in spike detection
+    parameter DM_DW = 8,             // bits per sample in delta modulation
+    parameter MEM2_INIT_FILE = "./sim/mem/emg/delta.txt"   // simulation only: initial contents of Memory 2
 )
 (
     input clk, rst,
@@ -64,12 +65,18 @@ module encoding_slot
 	// It must be changed only with the encoding stopped.
 	input wire [clogb2(CHANNELS)-1:0] n_channels,
 
-	// consenso ad accendere il clock della rete quando l'input buffer comincia a
-	// consegnare un campione:
-	//   - delta modulation e bypass: sempre, ogni campione produce un'inferenza
-	//   - spike detection: solo sull'ultimo campione della finestra di binning, l'unico
-	//     dopo il quale gli spike vanno alla rete. Negli altri campioni lavora solo
-	//     l'encoding e la rete resta spenta.
+	// spike detection settings, written by the firmware (SD_THR_GAIN, SD_REF_PERIOD,
+	// SD_BIN_SIZE registers). They must be changed only with the encoding stopped.
+	input wire [3:0] sd_thr_gain,                        // threshold gain, 1..15
+	input wire [clogb2(REF_PERIOD)-1:0] sd_ref_period,   // refractory period in samples, 1..REF_PERIOD
+	input wire [clogb2(MAX_BIN)-1:0] sd_bin_size,        // samples per bin, 1..MAX_BIN
+
+	// permission to turn on the network clock when the input buffer starts
+	// delivering a sample:
+	//   - delta modulation and bypass: always, each sample produces an inference
+	//   - spike detection: only on the last sample of the binning window, the only one
+	//     after which the spikes go to the network. On the other samples only the
+	//     encoding works and the network stays off.
 	output wire snn_wake,
 
 	// encoding activity, for the gating of its clock (Syntzulu.sv):
@@ -82,8 +89,8 @@ module encoding_slot
 localparam ADDR_W = clogb2(CHANNELS-1);
 localparam DM_CHANNELS = CHANNELS/2;                                      // hardware maximum of the delta modulation
 localparam DM_ADDR_W   = clogb2(DM_CHANNELS-1);
-localparam MEM1_W = 2*SD_DW;                                              // caso peggiore: filtro dello SD
-localparam MEM2_W = 2*SD_DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // caso peggiore: {REF_PERIOD, NEX_THR, THR}
+localparam MEM1_W = 2*SD_DW;                                              // worst case: SD filter
+localparam MEM2_W = 2*SD_DW + clogb2(WINDOW-1) + clogb2(REF_PERIOD-1);       // worst case: {REF_PERIOD, NEX_THR, THR}
 
 // last active channel, distributed to input buffer and encoding
 wire [ADDR_W-1:0] last_channel;
@@ -191,6 +198,7 @@ wire [MEM2_W-1:0] mem2_doutb;
 		.ORDER(ORDER),
 		.WINDOW(WINDOW),
 		.REF_PERIOD(REF_PERIOD),
+		.MAX_BIN(MAX_BIN),
 		.DW(SD_DW)
 	)
 	encoding_slot_ieeg_i
@@ -199,6 +207,10 @@ wire [MEM2_W-1:0] mem2_doutb;
 		input_buffer_valid && sd_sel,
 		data_out_buffer[SD_DW-1:0],
 		detect,
+
+		sd_thr_gain,
+		sd_ref_period,
+		sd_bin_size,
 
 		spike_bin_sd,
 		valid_bin_sd,
@@ -266,14 +278,14 @@ wire [MEM2_W-1:0] mem2_doutb;
 // IHP single port memories, shared between the two encodings
 //
 //                      delta modulation        spike detection
-//   mem1  (macro 48)   campione precedente     valori del filtro           (2*SD_DW bit)
-//   mem2  (macro 64)   delta (sola lettura)    {REF_PERIOD, NEX_THR, THR}  (2*SD_DW + 17 bit)
+//   mem1  (macro 48)   previous sample         filter values               (2*SD_DW bits)
+//   mem2  (macro 64)   delta (read only)       {REF_PERIOD, NEX_THR, THR}  (2*SD_DW + 17 bits)
 //
-// La parola piu' larga (mem2) sta nella macro da 64 bit e quella del filtro nella
-// macro da 48: con SD_DW = 16 servono 32 bit in mem1 (<= 48) e 49 bit in mem2 (<= 64).
-// La delta modulation usa solo i DM_DW bit bassi delle due parole.
-// Le istanze si chiamano come la macro (mem48, mem64): sono gli stessi due blocchi
-// fisici di prima, quindi il placement non cambia.
+// The widest word (mem2) fits in the 64-bit macro and the filter one in the
+// 48-bit macro: with SD_DW = 16, 32 bits are needed in mem1 (<= 48) and 49 bits in mem2 (<= 64).
+// The delta modulation uses only the low DM_DW bits of the two words.
+// The instances are named after the macro (mem48, mem64): they are the same two physical
+// blocks as before, so the placement does not change.
 //
 // One word per channel. The routing follows enc_sel: the non-selected
 // encoding does not reach the memories.

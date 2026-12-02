@@ -23,7 +23,8 @@
 module spike_binning
 #(
     parameter CHANNELS = 128,
-    parameter SPIKE = 4
+    parameter SPIKE = 4,
+    parameter MAX_BIN = 16          // MAXIMUM samples per bin: it sizes the step counter
 )
     (
     input clk, rst,
@@ -38,14 +39,21 @@ module spike_binning
     // last active group = (number of channels / 4) - 1, configurable at runtime
     input [clogb2(CHANNELS/SPIKE-1)-1:0] last_group,
 
-    // alto mentre si elabora l'ultimo campione della finestra di binning, cioe' quello
-    // alla fine del quale gli spike vengono consegnati alla rete. Serve ad accendere il
-    // clock della rete solo per quel campione (vedi gating_snn_fsm in Syntzulu.sv).
+    // samples per bin, i.e. per network step (SD_BIN_SIZE register, 1..MAX_BIN).
+    // It must be changed only with the encoding stopped.
+    input [clogb2(MAX_BIN)-1:0] bin_size,
+
+    // high while the last sample of the binning window is being processed, i.e. the one
+    // at the end of which the spikes are delivered to the network. It is used to turn on the
+    // network clock only for that sample (see gating_snn_fsm in Syntzulu.sv).
     output last_step
     );
  
  localparam DEPTH = CHANNELS/SPIKE;
- localparam FREQUENCY_RATIO = 10; // Electrode signal frequency is 10 Khz (0.1 ms), binning is 1 ms period
+
+ // last step of the bin: the spikes of bin_size consecutive samples are ORed together
+ wire [clogb2(MAX_BIN-1)-1:0] bin_last;
+ assign bin_last = bin_size - 1'b1;
 
  /////////////////////////////////////////////
  //                                         //
@@ -85,7 +93,7 @@ module spike_binning
  integer i;
  wire [clogb2(DEPTH-1)-1:0] spike_out_rd_addr;
  wire [4:0] spike_out_ag;
- reg [clogb2(FREQUENCY_RATIO-1)-1:0] step_counter;
+ reg [clogb2(MAX_BIN-1)-1:0] step_counter;
   
  always @(posedge clk)
     if(rst)
@@ -114,19 +122,19 @@ module spike_binning
     if(rst)
         step_counter <= 0;
     else if( (ch_counter == last_group) && en)
-            if(step_counter < FREQUENCY_RATIO-1)
+            if(step_counter < bin_last)
                 step_counter <= step_counter + 1'b1;
             else
                 step_counter <= 0;
  
- assign last_step = (step_counter == FREQUENCY_RATIO-1);
+ assign last_step = (step_counter == bin_last);
 
  reg stream_out;   
  always @(posedge clk)
     if(rst)
            stream_out <= 0;
     else
-        stream_out <= (step_counter == (FREQUENCY_RATIO-1)) && (ch_counter == last_group) && en;
+        stream_out <= (step_counter == bin_last) && (ch_counter == last_group) && en;
  
  ///////////////////////////////////////////////////////////
  //      _                                          _     //

@@ -92,6 +92,8 @@ module service_ihp #(
 	wire [15:0] i_sample_mem_dat; 
 	wire encoding_bypass;
 	wire encoding_sel;
+	wire [3:0] sd_thr_gain;
+	wire [4:0] sd_ref_period, sd_bin_size;
 	wire neuron_reset_sub;
 	wire [13:0] reg_voltage_decay_1, reg_voltage_decay_2, reg_voltage_decay_3, reg_voltage_decay_4;
 	wire [WIDTH-1:0] reg_threshold_1, reg_threshold_2, reg_threshold_3, reg_threshold_4;
@@ -227,6 +229,7 @@ module service_ihp #(
 	.o_sample_mem_dat(i_sample_mem_dat),
 	.o_encoding_bypass(encoding_bypass),
 	.o_encoding_sel(encoding_sel),
+	.o_sd_thr_gain(sd_thr_gain), .o_sd_ref_period(sd_ref_period), .o_sd_bin_size(sd_bin_size),
 	.o_neuron_reset_sub(neuron_reset_sub),
 	.o_voltage_decay_1(reg_voltage_decay_1), .o_voltage_decay_2(reg_voltage_decay_2), .o_voltage_decay_3(reg_voltage_decay_3), .o_voltage_decay_4(reg_voltage_decay_4),
 	.o_threshold_1(reg_threshold_1), .o_threshold_2(reg_threshold_2), .o_threshold_3(reg_threshold_3), .o_threshold_4(reg_threshold_4),
@@ -291,6 +294,7 @@ module service_ihp #(
 
 	.encoding_bypass(1'b0),
 	.encoding_sel(encoding_sel),
+	.sd_thr_gain(sd_thr_gain), .sd_ref_period(sd_ref_period), .sd_bin_size(sd_bin_size),
 	.neuron_reset_sub(neuron_reset_sub),
 	.voltage_decay_1(reg_voltage_decay_1), .voltage_decay_2(reg_voltage_decay_2), .voltage_decay_3(reg_voltage_decay_3), .voltage_decay_4(reg_voltage_decay_4),
 	.threshold_1(reg_threshold_1), .threshold_2(reg_threshold_2), .threshold_3(reg_threshold_3), .threshold_4(reg_threshold_4),

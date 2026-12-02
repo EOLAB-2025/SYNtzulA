@@ -25,7 +25,8 @@ module encoding_slot_ieeg
     parameter CHANNELS = 128,
     parameter ORDER = 2,
     parameter WINDOW = 8192,
-    parameter REF_PERIOD = 10,
+    parameter REF_PERIOD = 16,       // MAXIMUM refractory period in samples
+    parameter MAX_BIN = 16,          // MAXIMUM samples per bin
     parameter DW = 15
 )
 (
@@ -33,6 +34,11 @@ module encoding_slot_ieeg
     input en,
     input signed [DW-1:0] data_in,
     input detect,
+
+    // runtime settings (SD_THR_GAIN, SD_REF_PERIOD, SD_BIN_SIZE registers)
+    input [3:0] thr_gain,
+    input [clogb2(REF_PERIOD)-1:0] ref_period,
+    input [clogb2(MAX_BIN)-1:0] bin_size,
     
     output [3:0] spike_bin,
     output valid_bin,
@@ -105,6 +111,9 @@ spike_detector_i
     active_group_sd,
     detect,
 
+    thr_gain,
+    ref_period,
+
     ready,
     next,
 
@@ -145,7 +154,8 @@ spike_detector_i
 spike_binning
 #(
     .CHANNELS(CHANNELS),
-    .SPIKE(SPIKE)
+    .SPIKE(SPIKE),
+    .MAX_BIN(MAX_BIN)
 )
 spike_binning_i
     (
@@ -158,7 +168,9 @@ spike_binning_i
     valid_bin,
     active_group_out_bin,
 
-    last_channel[clogb2(CHANNELS-1)-1:2],    // ultimo gruppo da 4 canali
+    last_channel[clogb2(CHANNELS-1)-1:2],    // last group of 4 channels
+
+    bin_size,
 
     last_step
     );

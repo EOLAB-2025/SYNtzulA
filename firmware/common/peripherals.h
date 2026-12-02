@@ -23,7 +23,11 @@
 #define SAMPLE_MEM          (0x40500000)
 #define ENCODING_BYPASS     (0x40600000)
 #define ENCODING_SELECT     (0x40610000)   // 0 = delta modulation, 1 = spike detection
-#define ENCODING_CHANNELS   (0x40620000)   // canali attivi dell'encoding
+#define ENCODING_CHANNELS   (0x40620000)   // active channels of the encoding
+// spike detection settings (change them only with the encoding stopped)
+#define SD_THR_GAIN_ADDR    (0x40630000)   // threshold gain, 1..15 (reset 4)
+#define SD_REF_PERIOD_ADDR  (0x40640000)   // refractory period in samples, 1..16 (reset 10)
+#define SD_BIN_SIZE_ADDR    (0x40650000)   // samples per bin = per inference, 1..16 (reset 10)
 #define ENCODING_DM         (0)
 #define ENCODING_SD         (1)
 #define SNN_INPUT_CHANNELS  (0x40700000)

@@ -29,7 +29,8 @@ module Syntzulu
 	parameter ENCODING_BYPASS = 0,
 	parameter ORDER = 2,
 	parameter WINDOW = 8192,
-	parameter REF_PERIOD = 10,       // periodo refrattario della spike detection, in campioni
+	parameter REF_PERIOD = 16,       // MAXIMUM refractory period of the spike detection, in samples
+	parameter MAX_BIN = 16,          // MAXIMUM samples per bin of the spike detection
 
 	// neuron arithmetic
 	parameter WIDTH = 16,
@@ -72,7 +73,11 @@ module Syntzulu
     input detect,
     input encoding_bypass,
     input encoding_sel,                                           // 0 = delta modulation, 1 = spike detection
-    input [clogb2(MAX_SYNAPSES)-1:0] encoding_channels,         // canali attivi dell'encoding
+    input [clogb2(MAX_SYNAPSES)-1:0] encoding_channels,         // active channels of the encoding
+    // spike detection settings, from the registers written by the firmware (see encoding_slot)
+    input [3:0] sd_thr_gain,
+    input [clogb2(REF_PERIOD)-1:0] sd_ref_period,
+    input [clogb2(MAX_BIN)-1:0] sd_bin_size,
 
     output valid,
     output signed [WIDTH-1:0] v,
@@ -163,7 +168,8 @@ encoding_slot #(
 	.CHANNELS(INPUT_SPIKE_1),
     .ORDER(ORDER),
     .WINDOW(WINDOW),
-    .REF_PERIOD(REF_PERIOD)
+    .REF_PERIOD(REF_PERIOD),
+	.MAX_BIN(MAX_BIN)
 `ifdef IEEG
 	// simulation only: initial thresholds of the spike detection (the default is the sEMG delta file)
 	, .MEM2_INIT_FILE("./sim/mem/ieeg/thr.txt")
@@ -195,6 +201,9 @@ encoding_slot_i
 
 	encoding_sel,
 	encoding_channels[clogb2(INPUT_SPIKE_1)-1:0],
+	sd_thr_gain,
+	sd_ref_period,
+	sd_bin_size,
 
 	snn_wake,
 	enc_ready,

@@ -61,6 +61,8 @@ module accelerator_top #(
 
 	output wire o_encoding_bypass,
 	output wire o_encoding_sel,
+	output wire [3:0] o_sd_thr_gain,
+	output wire [4:0] o_sd_ref_period, o_sd_bin_size,
 	output wire o_neuron_reset_sub,
 	output wire [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output wire [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
@@ -248,6 +250,7 @@ module accelerator_top #(
 
 	.o_encoding_bypass(o_encoding_bypass),
 	.o_encoding_sel(o_encoding_sel),
+	.o_sd_thr_gain(o_sd_thr_gain), .o_sd_ref_period(o_sd_ref_period), .o_sd_bin_size(o_sd_bin_size),
 	.o_neuron_reset_sub(o_neuron_reset_sub),
 	.o_voltage_decay_1(o_voltage_decay_1), .o_voltage_decay_2(o_voltage_decay_2), .o_voltage_decay_3(o_voltage_decay_3), .o_voltage_decay_4(o_voltage_decay_4),
 	.o_threshold_1(o_threshold_1), .o_threshold_2(o_threshold_2), .o_threshold_3(o_threshold_3), .o_threshold_4(o_threshold_4),
