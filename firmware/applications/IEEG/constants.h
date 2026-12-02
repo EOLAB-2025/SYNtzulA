@@ -13,9 +13,9 @@
 #define TIME 6
 #define LAYERS 4
 #define INPUT_CHANNELS 96
-#define NEURON_1 32
-#define NEURON_2 32
-#define NEURON_3 16
+#define NEURON_1 64
+#define NEURON_2 128
+#define NEURON_3 64
 #define NEURON_4 16
 
 // decay (multiplier, 4096 = no decay) and threshold of each layer
