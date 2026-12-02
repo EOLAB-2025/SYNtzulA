@@ -87,7 +87,8 @@ module accelerator_if #(
 	// reset of the membrane potential after a spike, NEURON_RESET_ADDR (0x407B0000):
 	// 0 = back to zero (reset value), 1 = the threshold is subtracted
 	output reg o_neuron_reset_sub,
-	// decay e soglia dei neuroni, uno per layer
+
+	// decay and threshold of the neurons, one per layer
 	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output reg [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 

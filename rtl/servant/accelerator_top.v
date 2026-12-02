@@ -353,11 +353,11 @@ module accelerator_top #(
 `endif
 
 //////// UART ///////	
-	// Velocita' della UART. Valori del chip: trasmissione a `UART_TX_BAUD (rtl/define.v), ricezione
-	// a 87 cicli per bit.
-	// Con FAST_UART (solo simulazione, passato dal Makefile) entrambe vanno a 11 cicli per bit,
-	// cioe' circa 2 Mbaud con il clock a 22 MHz: il caricamento del firmware e l'invio dei
-	// risultati durano molto meno. Il testbench usa lo stesso define per i suoi tempi.
+	// UART speed. Chip values: transmission at `UART_TX_BAUD (rtl/define.v), reception
+	// at 87 cycles per bit.
+	// With FAST_UART (simulation only, passed by the Makefile) both run at 11 cycles per bit,
+	// i.e. about 2 Mbaud with the 22 MHz clock: the loading of the firmware and the sending of the
+	// results take much less. The testbench uses the same define for its timings.
 `ifdef FAST_UART
 	localparam UART_TX_BAUD = 2020202;      // 22222222 / 11: exactly 11 cycles per bit
 	localparam UART_RX_CLKS_PER_BIT = 11;

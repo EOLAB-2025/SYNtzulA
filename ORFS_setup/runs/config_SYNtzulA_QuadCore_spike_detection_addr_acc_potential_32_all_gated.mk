@@ -54,7 +54,7 @@ export PLACE_DENSITY = 0.7
 export REMOVE_ABC_BUFFERS = 1
 
 export  HOLD_SLACK_MARGIN = 0.2 
-export SETUP_SLACK_MARGIN = 3 #aggiunto in p6
+export SETUP_SLACK_MARGIN = 3 #added in p6
 
 # ---------------------------------------------------------------------------
 #  Flow fixes ported from SYNtzulu-Conv (scripts in ORFS_setup/common, each one

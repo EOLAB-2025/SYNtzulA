@@ -63,8 +63,8 @@ export SETUP_SLACK_MARGIN = 1
 
 # ---------------------------------------------------------------------------
 #  Flow fixes ported from SYNtzulu-Conv (scripts in ORFS_setup/common, each one
-#  documents its reason). ENABLED: pad nets do-not-touch and max wire length.
-#  Still disabled: PDN check, slew/cap margin, Metal3 wire RC.
+#  documents its reason). ENABLED: pad nets do-not-touch, slew/cap margin,
+#  max wire length, Metal3 wire RC. Disabled: PDN check.
 # ---------------------------------------------------------------------------
 # Keep the resizer from inserting cells between a pad and the chip pin.
 export POST_FLOORPLAN_TCL = ./designs/$(PLATFORM)/SYNtzulA/common/pad_nets_dont_touch.tcl

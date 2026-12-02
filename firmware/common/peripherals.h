@@ -43,7 +43,7 @@
 // read only: precision bits of the membrane potential (POTENTIAL_WIDTH in rtl/define.v)
 #define POTENTIAL_WIDTH_ADDR	(0x407A0000)
 #define NEURON_RESET_ADDR	(0x407B0000)   // reset after a spike: 0 = to zero (reset value), 1 = subtraction of the threshold
-// decay e soglia dei neuroni, uno per layer
+// decay and threshold of the neurons, one per layer
 #define VOLTAGE_DECAY_1_ADDR	(0x40900000)
 #define VOLTAGE_DECAY_2_ADDR	(0x40910000)
 #define VOLTAGE_DECAY_3_ADDR	(0x40920000)

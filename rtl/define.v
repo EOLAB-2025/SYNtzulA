@@ -21,9 +21,9 @@
 // The firmware reads it from the POTENTIAL_WIDTH register (0x407A0000).
 `define POTENTIAL_WIDTH 32
 
-// Baud rate di trasmissione della UART sul chip (clock a 22,2 MHz: 96 cicli per bit).
-// A 230400 baud i 16 potenziali da 32 bit dell'sEMG (64 byte) escono in circa 2,8 ms.
-// La ricezione non dipende da questo valore (87 cicli per bit, vedi accelerator_top.v).
+// Transmission baud rate of the UART on the chip (22.2 MHz clock: 96 cycles per bit).
+// At 230400 baud the 16 32-bit potentials of the sEMG (64 bytes) come out in about 2.8 ms.
+// The reception does not depend on this value (87 cycles per bit, see accelerator_top.v).
 `define UART_TX_BAUD 230400
 
 // ---------------------------------------------------------------------------------

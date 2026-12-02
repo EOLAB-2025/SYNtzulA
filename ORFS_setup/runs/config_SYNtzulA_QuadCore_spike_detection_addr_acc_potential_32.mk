@@ -47,7 +47,7 @@ export       PDN_TCL = $(DESIGN_HOME)/$(PLATFORM)/SYNtzulA/quad_core/pdn_quad_co
 export PLACE_DENSITY = 0.7
 
 export  HOLD_SLACK_MARGIN = 0.2 
-export SETUP_SLACK_MARGIN = 3 #aggiunto in p6
+export SETUP_SLACK_MARGIN = 3 #added in p6
 
 # ---------------------------------------------------------------------------
 #  Flow fixes ported from SYNtzulu-Conv (scripts in ORFS_setup/common, each one

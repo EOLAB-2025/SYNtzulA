@@ -134,7 +134,7 @@ add_pdn_stripe -grid {core_grid} \
                -snap_to_grid \
 	       -number_of_straps 10 
 	       
-#baseline era 7 per la quad core 
+#baseline was 7 for the quad core
 
 # "The add_pdn_connect command is used to define which layers in the power grid are to be connected together. 
 #  During power grid generation, vias will be added for overlapping power nets and overlapping ground nets."
