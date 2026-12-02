@@ -25,6 +25,8 @@
 #define THRESHOLD_3 64
 // output layer: unreachable threshold (the hardware saturates it to the precision of the potential)
 #define THRESHOLD_4 0x7FFFFFFF
+// reset after a spike (NEURON_RESET_ADDR register): 0 = to zero, 1 = subtraction of the threshold
+#define NEURON_RESET 1
 
 #define WEIGHT_1_ADDR 1048576
 #define WEIGHT_2_ADDR WEIGHT_1_ADDR+WEIGHT_DEPTH

@@ -61,6 +61,8 @@ int main(void) {
 	DEV_WRITE(NEURON_3_ADDR, NEURON_3);
 	DEV_WRITE(NEURON_4_ADDR, NEURON_4);
 	DEV_WRITE(LAYERS_ADDR,   LAYERS);
+	// reset of the neurons after a spike: to zero or subtraction of the threshold
+	DEV_WRITE(NEURON_RESET_ADDR, NEURON_RESET);
 
 	// neurons: decay and threshold of each layer (the output layer has the unreachable threshold)
 	DEV_WRITE(VOLTAGE_DECAY_1_ADDR, VOLTAGE_DECAY_1);

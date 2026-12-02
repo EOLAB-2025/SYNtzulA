@@ -61,6 +61,7 @@ module accelerator_top #(
 
 	output wire o_encoding_bypass,
 	output wire o_encoding_sel,
+	output wire o_neuron_reset_sub,
 	output wire [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output wire [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
 	output wire [clogb2(MAX_SYNAPSES)-1:0] o_encoding_channels,
@@ -247,6 +248,7 @@ module accelerator_top #(
 
 	.o_encoding_bypass(o_encoding_bypass),
 	.o_encoding_sel(o_encoding_sel),
+	.o_neuron_reset_sub(o_neuron_reset_sub),
 	.o_voltage_decay_1(o_voltage_decay_1), .o_voltage_decay_2(o_voltage_decay_2), .o_voltage_decay_3(o_voltage_decay_3), .o_voltage_decay_4(o_voltage_decay_4),
 	.o_threshold_1(o_threshold_1), .o_threshold_2(o_threshold_2), .o_threshold_3(o_threshold_3), .o_threshold_4(o_threshold_4),
 	.o_encoding_channels(o_encoding_channels),

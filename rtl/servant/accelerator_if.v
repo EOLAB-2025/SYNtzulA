@@ -78,6 +78,9 @@ module accelerator_if #(
 	// encoding select: 0 = delta modulation (reset value), 1 = spike detection
 	output reg o_encoding_sel,
 
+	// reset of the membrane potential after a spike, NEURON_RESET_ADDR (0x407B0000):
+	// 0 = back to zero (reset value), 1 = the threshold is subtracted
+	output reg o_neuron_reset_sub,
 	// decay e soglia dei neuroni, uno per layer
 	output reg [13:0] o_voltage_decay_1, o_voltage_decay_2, o_voltage_decay_3, o_voltage_decay_4,
 	output reg [POTENTIAL_WIDTH-1:0] o_threshold_1, o_threshold_2, o_threshold_3, o_threshold_4,
@@ -270,6 +273,7 @@ module accelerator_if #(
 			finish_boot      <= 0;
 			o_encoding_sel   <= 0;
 			o_encoding_channels <= CHANNELS;
+			o_neuron_reset_sub <= 1'b0;
 			snn_input_channels  <= `INPUT_SPIKE_1;
 			// decay and thresholds: no value in the config, the firmware writes them before the first inference
 			o_voltage_decay_1 <= 14'd0;
@@ -459,6 +463,11 @@ module accelerator_if #(
 					`endif
 					4'hA: begin									// bits of the potential (read only)
 						o_wb_rdt <= POTENTIAL_WIDTH;
+					end
+					4'hB: begin									// reset of the neuron after a spike
+						o_wb_rdt <= {31'h0, o_neuron_reset_sub};
+						if (i_wb_cyc & i_wb_we)
+							o_neuron_reset_sub <= i_wb_dat[0];
 					end
 				endcase
 			end

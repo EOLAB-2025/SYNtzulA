@@ -31,6 +31,7 @@ module neuron_lp#(parameter DEPTH = 256, parameter WIDTH = 25, parameter WEIGHT 
     input [WIDTH-1:0] threshold_3,
     input [13:0] voltage_decay_4,
     input [WIDTH-1:0] threshold_4,
+    input reset_sub,                 // reset after a spike: 0 = to zero, 1 = subtraction
     input [2*(WEIGHT+1)-1:0] synaptic_current,
     input [clogb2(LAYERS-1)-1:0] layer_id,
     
@@ -82,7 +83,7 @@ wire signed [WIDTH-1:0] stimolo;
 assign synaptic_current_s = synaptic_current;
 assign stimolo = synaptic_current_s;
 
-integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,stimolo,threshold,voltage_ready,spike_s,voltage, clk_pot_rd, pot_ren, pot_addr, pot_mark, pot_out `ifdef CONFIGURABILITY , clear_counter `endif);   
+integrator_and_fifo #(.DEPTH(DEPTH), .WIDTH(WIDTH)) Voltage_i (clk, rst, en, 1'b1, voltage_decay,stimolo,threshold,reset_sub,voltage_ready,spike_s,voltage, clk_pot_rd, pot_ren, pot_addr, pot_mark, pot_out `ifdef CONFIGURABILITY , clear_counter `endif);   
 s2p #(2) s2p_i (clk, rst, voltage_ready, spike_s, spike_p, valid, active_group);    
    
 ////////////////////////////

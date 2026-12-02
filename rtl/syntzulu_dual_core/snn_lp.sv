@@ -52,6 +52,7 @@ module snn_lp
 	// decay and threshold of each layer: runtime values, from the registers written by the firmware
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
+	input reset_sub,                 // reset after a spike: 0 = to zero, 1 = subtraction
 
 	// input
 	input clk, clk_pot_rd, rst,
@@ -192,7 +193,7 @@ layer_lp
 layer_lp_l1_i
     (
 	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
-	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
+	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4), .reset_sub(reset_sub),
 	.clk(clk), .rst(rst),
 	.en(layer_enable_dd),
 	.spike_in(spike_mem_out),
@@ -233,7 +234,7 @@ layer_lp
 layer_lp_l2_i
     (
 	.voltage_decay_1(voltage_decay_1), .voltage_decay_2(voltage_decay_2), .voltage_decay_3(voltage_decay_3), .voltage_decay_4(voltage_decay_4),
-	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4),
+	.threshold_1(threshold_1), .threshold_2(threshold_2), .threshold_3(threshold_3), .threshold_4(threshold_4), .reset_sub(reset_sub),
 	.clk(clk), .rst(rst),
 	.en(layer_enable_dd),
 	.spike_in(spike_mem_out),

@@ -26,6 +26,7 @@ module integrator_and_fifo #(parameter DEPTH = 256, parameter WIDTH = 25)
     input [13:0] decay,
     input [WIDTH-1:0] stimolo,
     input [WIDTH-1:0] threshold,
+    input reset_sub,                 // reset after a spike: 0 = to zero, 1 = subtraction (see integrator)
     
     output valid,
     output spike,
@@ -59,7 +60,7 @@ module integrator_and_fifo #(parameter DEPTH = 256, parameter WIDTH = 25)
                 stimolo_d <= stimolo;
         end
     // INTEGRATOR
-    integrator #(.WIDTH(WIDTH)) integrator_i (clk, rst, en_d, detection,output_old,decay,stimolo_d,threshold,valid,spike,output_new);
+    integrator #(.WIDTH(WIDTH)) integrator_i (clk, rst, en_d, detection,output_old,decay,stimolo_d,threshold,valid,spike,output_new,reset_sub);
     
 
     endmodule

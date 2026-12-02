@@ -31,6 +31,7 @@ module layer_lp
 	// decay and threshold of each layer: runtime values, from the registers written by the firmware
 	input [13:0] voltage_decay_1, voltage_decay_2, voltage_decay_3, voltage_decay_4,
 	input [WIDTH-1:0] threshold_1, threshold_2, threshold_3, threshold_4,
+	input reset_sub,                 // reset after a spike: 0 = to zero, 1 = subtraction
 
 	input clk, rst,
 	input en,
@@ -154,7 +155,7 @@ neuron_lp
 	.voltage_decay_1(voltage_decay_1), .threshold_1(threshold_1),
 	.voltage_decay_2(voltage_decay_2), .threshold_2(threshold_2),
 	.voltage_decay_3(voltage_decay_3), .threshold_3(threshold_3),
-	.voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4),    
+	.voltage_decay_4(voltage_decay_4), .threshold_4(threshold_4), .reset_sub(reset_sub),    
 	.synaptic_current(stimulus),
 	.layer_id(layer_id),
 

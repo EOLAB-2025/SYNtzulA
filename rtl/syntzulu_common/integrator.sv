@@ -30,7 +30,11 @@ module integrator #(parameter WIDTH = 16)
     
     output valid,
     output spike,
-    output [WIDTH-1:0] output_new
+    output [WIDTH-1:0] output_new,
+
+    // reset after a spike (NEURON_RESET register, static):
+    // 0 = the potential goes back to zero, 1 = the threshold is subtracted from it
+    input reset_sub
     );
 
 localparam P_SIZE = WIDTH+13;
@@ -92,7 +96,9 @@ always @(posedge clk)
     end
 
 assign spike = (comparator_in >= r_threshold[3]) & detection? 1'b1 : 1'b0; 
-assign output_new = spike? 0 : comparator_in;     
+assign output_new = !spike    ? comparator_in :
+                    reset_sub ? comparator_in - r_threshold[3] :
+                                {WIDTH{1'b0}};
 assign valid = en_shift[3];
     
 endmodule
