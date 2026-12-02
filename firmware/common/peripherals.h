@@ -56,7 +56,6 @@
 #define GATE_SPI			(0x00000001)
 #define GATE_SNN			(0x00000002)
 #define GATE_ENC			(0x00000004)
-#define GATE_SERV			(0x00000008)
 #define GATE_GENERAL		(0x00000010)
 // stops the clock of the processor alone until the end of the inference (VALID_INFERENCE = 1).
 // If the inference is already ready it has no effect. It clears itself at wake-up.
