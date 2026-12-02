@@ -509,6 +509,28 @@ end
 	localparam real UART_BIT_NS = 1.0e9 / TX_BAUD;
 	real start_spi = -1.0, end_spi = -1.0, start_uart = -1.0, end_uart = -1.0;
 	real t_ss_fall = -1.0, t_ss_rise = -1.0;
+
+	// ---- REAL TIME CHECK ----
+	// Two conditions, both needed:
+	//
+	//   1. The inference must end before the encoding sends the spikes of the next step to the
+	//      network (next burst of valid_bin). An inference may last longer than a timer period:
+	//      the following samples are loaded and encoded while the network works, and this is
+	//      not a violation. It is one when valid_bin goes high for a sample loaded after the
+	//      start of the inference while the inference is still running.
+	//        rt_overlap : inferences still running when the spikes of the next step arrived
+	//
+	//   2. One sample per timer period. If the processor does not finish its work before the
+	//      next timer edge, the system sleeps a whole extra period and a sample is loaded late.
+	//      Measured on the loads of the samples (falling edges of the chip select of the flash),
+	//      from the first inference on, so that the loading of the weights is left out.
+	//        rt_min / rt_max : shortest / longest interval between two sample loads; the
+	//                          shortest is the timer period, unless every sample misses it
+	//                          (compare it with the period expected from TIME and TIMER_KHZ)
+	//        rt_miss         : intervals longer than 1.5 times the shortest one seen so far
+	real t_load_prev = -1.0, rt_dt = 0.0, rt_min = -1.0, rt_max = -1.0;
+	integer rt_n = 0, rt_miss = 0, rt_overlap = 0;
+	reg  rt_overlap_seen = 1'b0;
 	reg  ss_q = 1'b1, uart_done = 1'b0;
 
 	// UART: one byte lasts 10 bits from the falling edge of the start bit
@@ -536,6 +558,21 @@ end
 		ss_q <= spi_ss_probe;
 		if (ss_q === 1'b1 && spi_ss_probe === 1'b0) begin
 			t_ss_fall = $realtime;
+			// real time check 2: interval since the previous sample load
+			if (infer_n > 0 || infer_open) begin
+				if (t_load_prev >= 0.0) begin
+					rt_dt = $realtime - t_load_prev;
+					rt_n  = rt_n + 1;
+					if (rt_min < 0.0 || rt_dt < rt_min) rt_min = rt_dt;
+					if (rt_dt > rt_max) rt_max = rt_dt;
+					if (rt_dt > 1.5 * rt_min) begin
+						rt_miss = rt_miss + 1;
+						$display("#[REAL TIME VIOLATED: sample loaded %0.3f us after the previous one, the timer period is %0.3f us  (late sample #%0d)]",
+						         rt_dt / 1000.0, rt_min / 1000.0, rt_miss);
+					end
+				end
+				t_load_prev = $realtime;
+			end
 			if (infer_n + 1 == window_sel && !infer_open) pw_dump_on;
 		end
 		if (ss_q === 1'b0 && spi_ss_probe === 1'b1) begin
@@ -568,10 +605,20 @@ end
 			end
 		end
 
-		// ---- INFERENCE: primo enable alla SNN -> uscite scritte ----
+		// real time check 1: spikes of a sample loaded after the start of the inference reach the
+		// network while the inference is still running
+		if (infer_open && snn_en_probe === 1'b1 && t_ss_fall > t_infer_open && !rt_overlap_seen) begin
+			rt_overlap_seen = 1'b1;
+			rt_overlap      = rt_overlap + 1;
+			$display("#[REAL TIME VIOLATED: the spikes of the next step reached the network %0.3f us after the start of inference #%0d, which was still running  (overlap #%0d)]",
+			         ($realtime - t_infer_open) / 1000.0, infer_n + 1, rt_overlap);
+		end
+
+		// ---- INFERENCE: first enable to the SNN -> outputs written ----
 		if (!infer_open && snn_en_probe === 1'b1) begin
 			t_infer_open = $realtime;
 			infer_open   = 1'b1;
+			rt_overlap_seen = 1'b0;
 			infer_pulses = 0;
 			if (infer_n + 1 == window_sel) begin
 				pw_dump_on;
@@ -585,6 +632,8 @@ end
 				infer_open = 1'b0;
 				infer_n    = infer_n + 1;
 				$display("#[INFERENCE #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", infer_n, t_infer_open, $realtime, $realtime - t_infer_open);
+				if (rt_n > 0)
+					$display("#[REAL TIME %s  samples=%0d  timer period=%0.3f us  longest interval=%0.3f us  late samples=%0d  overlapped inferences=%0d]", (rt_miss == 0 && rt_overlap == 0) ? "OK" : "VIOLATED", rt_n + 1, rt_min / 1000.0, rt_max / 1000.0, rt_miss, rt_overlap);
 				if (infer_n == window_sel) begin start_inference = t_infer_open; end_inference = $realtime; end
 			end
 		end
