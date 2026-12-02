@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Controlla che i file di simulazione del repo siano coerenti con i modelli Python.
+"""Checks that the simulation files of the repo are consistent with the Python models.
 
-Per ogni applicazione legge flash, file iniziale dell'encoding e constants.h, ricostruisce
-pesi e campioni, rifa' encoding e rete con i modelli di syntzula_hw.py e confronta con le
-uscite attese in sim/target. Poi riscrive flash e constants.h e controlla che coincidano
-con quelli del repo. E' la verifica dei modelli e dei formati, senza simulare il chip.
+For each application it reads flash, initial file of the encoding and constants.h, rebuilds
+weights and samples, redoes encoding and network with the models of syntzula_hw.py and compares with the
+expected outputs in sim/target. Then it rewrites flash and constants.h and checks that they match
+those of the repo. It is the verification of the models and of the formats, without simulating the chip.
 
-Uso: python3 check_sim_files.py [sEMG] [IEEG]
+Usage: python3 check_sim_files.py [sEMG] [IEEG]
 """
 import os
 import re
@@ -45,54 +45,61 @@ def check(app):
     def report(name, good, detail=''):
         nonlocal ok
         ok &= bool(good)
-        print('   %-52s %s %s' % (name, 'OK' if good else 'DIVERSO', detail))
+        print('   %-52s %s %s' % (name, 'OK' if good else 'DIFFERENT', detail))
 
-    print(f'{app}: topologia {topology}, decay {decay}, soglie {threshold}')
+    print(f'{app}: topology {topology}, decay {decay}, thresholds {threshold}')
     flash = hw_lib.read_flash(os.path.join(mem, 'flash_dual_core.txt'))
     weights = hw_lib.flash_to_weights(flash, topology, hw)
     channels = c['CHANNELS']
     raw = hw_lib.flash_to_samples(flash, channels, cfg['encoding'], hw)
     init = np.array([int(v, 16) for v in open(os.path.join(mem, cfg['init_file'])).read().split()][:channels])
 
+    # spike detection settings written by the firmware (reset values of the registers if absent)
+    ratio = c.get('SAMPLES_PER_STEP', hw['SD_RATIO'])
+    gain = c.get('SD_THR_GAIN', hw['SD_THR_GAIN'])
+    ref_period = c.get('SD_REF_PERIOD', hw['SD_REF_PERIOD'])
+    reset_sub = c.get('NEURON_RESET', hw['NEURON_RESET'])
     if cfg['encoding'] == 'delta_modulation':
         spikes_in = hw_lib.delta_modulation(raw, init, dw=hw['DM_DW'])
     else:
         spikes_in, _ = hw_lib.spike_detection(raw, init, dw=hw['SD_DW'], window=hw['SD_WINDOW'],
-                                              ref_period=hw['SD_REF_PERIOD'], ratio=hw['SD_RATIO'])
-    volt, spk, overflow = hw_lib.snn_int(spikes_in, weights, decay, threshold + [(1 << (width - 1)) - 1], width)
+                                              ref_period=ref_period, ratio=ratio,
+                                              gain=gain, ref_max=hw['SD_REF_MAX'])
+    volt, spk, overflow = hw_lib.snn_int(spikes_in, weights, decay, threshold + [(1 << (width - 1)) - 1], width,
+                                         reset_sub=reset_sub)
     v = volt[-1]
-    print(f'   campioni {raw.shape[0]}, inferenze {spikes_in.shape[0]}, spike in ingresso {int(spikes_in.sum())}, '
-          f'spike per layer {[int(s.sum()) for s in spk[:-1]]}')
+    print(f'   samples {raw.shape[0]}, inferences {spikes_in.shape[0]}, input spikes {int(spikes_in.sum())}, '
+          f'spikes per layer {[int(s.sum()) for s in spk[:-1]]}')
 
     # encoding
     exp = [l.split() for l in open(os.path.join(tgt, 'encoded_input.txt')).read().strip().split('\n')]
     got = [[format(int(x), '04b') for x in g] for g in hw_lib.spikes_to_groups(spikes_in)]
-    report('encoding  = sim/target/.../encoded_input.txt', exp == got, f'({len(got)} passi)')
-    # rete
+    report('encoding  = sim/target/.../encoded_input.txt', exp == got, f'({len(got)} steps)')
+    # network
     exp = [int(x) for x in open(os.path.join(tgt, 'snn_inference.txt')).read().split()]
     got = [int(x) for x in v[layers - 1:, 0]]
-    report('rete      = sim/target/.../snn_inference.txt', exp == got, f'({len(got)} inferenze)')
+    report('network   = sim/target/.../snn_inference.txt', exp == got, f'({len(got)} inferences)')
     xy = os.path.join(tgt, 'snn_inference_xy.txt')
     if os.path.exists(xy):
         exp = [[int(a) for a in l.split()] for l in open(xy).read().strip().split('\n')]
         got = [[int(a), int(b)] for a, b in v[layers - 1:, :2]]
-        report('rete      = sim/target/.../snn_inference_xy.txt', exp == got)
-    report(f'potenziali entro {width} bit', not overflow)
-    # flash: riscrittura
+        report('network   = sim/target/.../snn_inference_xy.txt', exp == got)
+    report(f'potentials within {width} bits', not overflow)
+    # flash: rewrite
     again = hw_lib.weights_to_flash(weights, hw) + hw_lib.samples_to_flash(raw, cfg['encoding'])
-    report('flash dual riscritta = flash_dual_core.txt', again == flash, f'({len(flash)} byte)')
+    report('flash dual rewritten = flash_dual_core.txt', again == flash, f'({len(flash)} bytes)')
     quad_path = os.path.join(mem, 'flash_quad_core.txt')
     if os.path.exists(quad_path):
-        report('flash quad riscritta = flash_quad_core.txt', hw_lib.dual_to_quad(again, topology) == hw_lib.read_flash(quad_path))
+        report('flash quad rewritten = flash_quad_core.txt', hw_lib.dual_to_quad(again, topology) == hw_lib.read_flash(quad_path))
     # constants.h
     text = hw_lib.constants_h(app, topology, decay, threshold, outputs=c.get('OUTPUTS'), time=c.get('TIME'),
-                              ratio=c.get('SAMPLES_PER_STEP', hw['SD_RATIO']))
-    report('constants.h rigenerato = quello del firmware', text == open(const_path).read())
+                              ratio=ratio, gain=gain, ref_period=ref_period, reset_sub=reset_sub)
+    report('constants.h regenerated = the firmware one', text == open(const_path).read())
     return ok
 
 
 if __name__ == '__main__':
     apps = sys.argv[1:] or list(hw_lib.APPS)
     res = [check(a) for a in apps]
-    print('RISULTATO:', 'tutto coerente' if all(res) else 'ci sono differenze')
+    print('RESULT:', 'everything consistent' if all(res) else 'there are differences')
     sys.exit(0 if all(res) else 1)

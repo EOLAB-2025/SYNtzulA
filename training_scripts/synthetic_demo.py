@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""SYNtzulA: esempio completo con dati sintetici.
+"""SYNtzulA: complete example with synthetic data.
 
-Percorre tutto il flusso che porta da un dataset ai file usati dalla simulazione del chip,
-usando dati generati qui dentro: non serve nessun dataset esterno.
+It goes through the whole flow that leads from a dataset to the files used by the chip simulation,
+using data generated in here: no external dataset is needed.
 
-  1. dati sintetici   campioni grezzi, come quelli che il chip legge dalla flash
-  2. encoding         il modello Python dell'encoding del chip
-  3. training         una rete spiking piccola, allenata per una sola epoca (mezzo minuto su CPU)
-  4. esportazione     pesi interi, decay, soglie, campioni e uscite attese
-  5. installazione    i file vengono copiati dove li leggono il testbench e il firmware
+  1. synthetic data   raw samples, like those the chip reads from the flash
+  2. encoding         the Python model of the chip encoding
+  3. training         a small spiking network, trained for a single epoch (half a minute on a CPU)
+  4. export           integer weights, decays, thresholds, samples and expected outputs
+  5. installation     the files are copied to where the testbench and the firmware read them
 
-Uso:
-    python3 synthetic_demo.py sEMG        delta modulation, campioni a 8 bit, un'inferenza per campione
-    python3 synthetic_demo.py IEEG        spike detection, campioni a 16 bit, un'inferenza ogni 10 campioni
-    python3 synthetic_demo.py sEMG --no-install      genera i file senza copiarli in sim/ e firmware/
+Usage:
+    python3 synthetic_demo.py sEMG        delta modulation, 8-bit samples, one inference per sample
+    python3 synthetic_demo.py IEEG        spike detection, 16-bit samples, one inference every SD_BIN samples
+    python3 synthetic_demo.py sEMG --no-install      generates the files without copying them to sim/ and firmware/
+    python3 synthetic_demo.py IEEG --channels=38     number of real channels of the sensor (default: 16 sEMG, 23 IEEG)
+    python3 synthetic_demo.py IEEG --no-train        no training: random weights, quantized and exported as they are
+                                                     (enough to exercise the chip; the outputs estimate nothing)
 
-Senza argomenti usa il valore di APP scritto qui sotto.
-Servono numpy e torch; matplotlib e' facoltativo (salva i grafici in out/synthetic_<APP>/).
+With no arguments it uses the value of APP written below.
+numpy and torch are needed; matplotlib is optional (it saves the plots in out/synthetic_<APP>/).
 """
 
 #======================================================================================
@@ -29,17 +32,32 @@ import sys
 APP = 'IEEG'            # 'sEMG' = delta modulation, 'IEEG' = spike detection
 if len(sys.argv) > 1 and not sys.argv[1].startswith('-'):
     APP = sys.argv[1]
-assert APP in ('sEMG', 'IEEG'), "applicazione sconosciuta: usare sEMG oppure IEEG"
+assert APP in ('sEMG', 'IEEG'), "unknown application: use sEMG or IEEG"
 
 
 
 
 
-CHANNELS    = 16 if APP == 'sEMG' else 96   # canali dell'encoding (multiplo di 4)
-HIDDEN      = [32, 32, 16]                  # neuroni dei tre layer nascosti (multipli di 4)
-N_OUT       = 2                             # uscite vere della rete
-N_OUT_HW    = 16                            # neuroni dell'ultimo layer nell'hardware (uscite vere + zeri)
+CHANNELS_USED = 16 if APP == 'sEMG' else 23   # real channels of the sensor
+for arg in sys.argv[1:]:
+    if arg.startswith('--channels='):
+        CHANNELS_USED = int(arg.split('=', 1)[1])
+# channels of the encoding: the hardware wants a multiple of 4, so the real channels are padded
+# with channels that are always zero (samples at 0: they never generate a spike)
+CHANNELS    = -(-CHANNELS_USED // 4) * 4
+# neurons of the three hidden layers (multiples of 4). IEEG: the hidden layers of the paper
+# (64 -> 128 -> 64 -> 2 outputs), here with 23 channels (24 inputs with the padding).
+HIDDEN      = [32, 32, 16] if APP == 'sEMG' else [64, 128, 64]
+N_OUT       = 2                             # real outputs of the network
+N_OUT_HW    = 16                            # neurons of the last layer in the hardware (real outputs + zeros)
 
+# Settings written by the firmware in the registers of the chip (None = reset value of the register).
+# IEEG: the values of the paper. Threshold gain 5, refractory period and bin of 12 samples
+# (about 1 ms at 12.2 kHz), reset of the neurons by subtraction of the threshold.
+SD_GAIN     = None if APP == 'sEMG' else 5     # spike detection: spike if e > SD_GAIN * threshold
+SD_REF      = None if APP == 'sEMG' else 12    # spike detection: refractory period in samples
+SD_BIN      = None if APP == 'sEMG' else 12    # spike detection: samples per bin, i.e. per inference
+RESET_SUB   = 0    if APP == 'sEMG' else 1     # neurons after a spike: 0 = to zero, 1 = threshold subtracted
 
 
 TRAIN_STEPS  = 10000    # steps (inferences) used for the training
@@ -49,7 +67,10 @@ FIRST_WINDOW = 8        # initial inferences looked at to choose the start
 EPOCHS       = 1        # a single epoch
 SEED         = 1
 
-INSTALL = '--no-install' not in sys.argv   # copia i file generati in sim/ e firmware/ (sovrascrive quelli dell'applicazione)
+TRAIN   = '--no-train' not in sys.argv     # False: the network keeps its random initial weights
+if not TRAIN:
+    TRAIN_STEPS = 1000  # the data are only used to compute the initial thresholds of the encoding
+INSTALL = '--no-install' not in sys.argv   # copies the generated files to sim/ and firmware/ (overwrites those of the application)
 
 import os
 import numpy as np
@@ -66,8 +87,12 @@ sys.path.insert(0, os.path.join(HERE, 'common'))
 import syntzula_hw as hw_lib
 
 hw = hw_lib.hw_params()
+# the settings chosen above replace the reset values of the registers
+for key, val in (('SD_THR_GAIN', SD_GAIN), ('SD_REF_PERIOD', SD_REF), ('SD_RATIO', SD_BIN), ('NEURON_RESET', RESET_SUB)):
+    if val is not None:
+        hw[key] = val
 cfg = hw_lib.APPS[APP]
-RATIO = hw['SD_RATIO'] if cfg['encoding'] == 'spike_detection' else 1   # campioni per inferenza
+RATIO = hw['SD_RATIO'] if cfg['encoding'] == 'spike_detection' else 1   # samples per inference
 N_IN = 2 * CHANNELS if cfg['encoding'] == 'delta_modulation' else CHANNELS
 OUT_DIR = os.path.join(HERE, 'out', 'synthetic_' + APP)
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -79,9 +104,10 @@ def save_plot(name):
 
 rng = np.random.default_rng(SEED)
 torch.manual_seed(SEED)
-print(f"{APP}: {cfg['encoding']}, {CHANNELS} canali -> {N_IN} ingressi della rete, potenziale a {hw['POTENTIAL_WIDTH']} bit")
+print(f"{APP}: {cfg['encoding']}, {CHANNELS_USED} channels ({CHANNELS} in the hardware) -> {N_IN} network inputs, "
+      f"potential on {hw['POTENTIAL_WIDTH']} bits")
 if N_OUT_HW != hw['NEURON_4']:
-    print(f"ATTENZIONE: il testbench conta le uscite con NEURON_4 di rtl/define.v ({hw['NEURON_4']}): N_OUT_HW dovrebbe avere lo stesso valore")
+    print(f"WARNING: the testbench counts the outputs with NEURON_4 of rtl/define.v ({hw['NEURON_4']}): N_OUT_HW should have the same value")
 
 #======================================================================================
 # 1. Synthetic data
@@ -93,12 +119,12 @@ if N_OUT_HW != hw['NEURON_4']:
 # - IEEG: background noise plus short peaks, the more frequent the higher the combination is, like the spikes of an electrode. 16-bit samples.
 
 def smooth_signal(n, width):
-    """Segnale casuale lento, normalizzato tra -1 e 1."""
+    """Slow random signal, normalized between -1 and 1."""
     x = np.convolve(rng.standard_normal(n + width), np.ones(width) / width, mode='valid')[:n]
     return x / np.abs(x).max()
 
 def make_data(steps):
-    """Restituisce i campioni grezzi (steps * RATIO, CHANNELS) e i due segnali da stimare (steps, 2)."""
+    """Returns the raw samples (steps * RATIO, CHANNELS) and the two signals to estimate (steps, 2)."""
     y = np.stack([smooth_signal(steps, 60), smooth_signal(steps, 90)], axis=1)
     drive = np.maximum(y @ GAINS.T, 0)                       # (steps, channels), >= 0
     if cfg['encoding'] == 'delta_modulation':
@@ -111,6 +137,7 @@ def make_data(steps):
         s, c = np.nonzero(fire)
         raw[s * RATIO + rng.integers(0, RATIO, size=len(s)), c] += PEAK
         raw = np.clip(raw, -32768, 32767)
+    raw[:, CHANNELS_USED:] = 0                               # padding channels: always zero
     return raw.astype(np.int64), y
 
 GAINS = rng.uniform(-1, 1, size=(CHANNELS, 2))               # how much each channel depends on y1 and y2
@@ -118,14 +145,14 @@ NOISE, PEAK = 20, 600                                        # iEEG: noise +-NOI
 
 raw_train, y_train = make_data(TRAIN_STEPS)
 raw_test,  y_test  = make_data(EXPORT_STEPS)
-print('campioni di training', raw_train.shape, ' campioni esportati', raw_test.shape,
-      ' valori tra', raw_train.min(), 'e', raw_train.max())
+print('training samples', raw_train.shape, ' exported samples', raw_test.shape,
+      ' values between', raw_train.min(), 'and', raw_train.max())
 
 if plt:
     fig, ax = plt.subplots(2, 1, figsize=(10, 4), sharex=False)
     n = 200 * RATIO
-    ax[0].plot(raw_test[:n, :4]); ax[0].set_title('campioni grezzi, primi 4 canali'); ax[0].set_xlabel('campione')
-    ax[1].plot(y_test[:200]); ax[1].set_title('segnali da stimare'); ax[1].set_xlabel('passo')
+    ax[0].plot(raw_test[:n, :4]); ax[0].set_title('raw samples, first 4 channels'); ax[0].set_xlabel('sample')
+    ax[1].plot(y_test[:200]); ax[1].set_title('signals to estimate'); ax[1].set_xlabel('step')
     save_plot('1_dati.png')
 
 #======================================================================================
@@ -147,17 +174,19 @@ else:
     e = np.abs(raw_train[2:] - (raw_train[1:-1] + raw_train[:-2]) // 2)
     enc_init = np.clip(e.mean(axis=0).astype(np.int64), 1, 32767)
     encode = lambda raw: hw_lib.spike_detection(raw, enc_init, dw=hw['SD_DW'], window=hw['SD_WINDOW'],
-                                                ref_period=hw['SD_REF_PERIOD'], ratio=RATIO)[0]
+                                                ref_period=hw['SD_REF_PERIOD'], ratio=RATIO,
+                                                gain=hw['SD_THR_GAIN'], ref_max=hw['SD_REF_MAX'])[0]
 
-spk_train = encode(raw_train)
 spk_test  = encode(raw_test)
-print('parametro dell\'encoding per canale:', enc_init)
-print('spike di training', spk_train.shape, ' frazione di ingressi attivi %.3f' % spk_train.mean())
+print('encoding parameter per channel:', enc_init)
+if TRAIN:
+    spk_train = encode(raw_train)
+    print('training spikes', spk_train.shape, ' fraction of active inputs %.3f' % spk_train.mean())
 
 if plt:
     plt.figure(figsize=(10, 3))
     t, c = np.nonzero(spk_test[:200])
-    plt.scatter(t, c, s=4); plt.xlabel('passo'); plt.ylabel('ingresso della rete'); plt.title('spike dopo l\'encoding')
+    plt.scatter(t, c, s=4); plt.xlabel('step'); plt.ylabel('network input'); plt.title('spikes after the encoding')
     save_plot('2_encoding.png')
 
 #======================================================================================
@@ -168,7 +197,8 @@ if plt:
 #
 # For each neuron, at every step:
 #
-# V = beta * V + somma dei pesi degli ingressi attivi; se V >= soglia il neurone genera uno spike e V torna a zero.
+# V = beta * V + sum of the weights of the active inputs; if V >= threshold the neuron generates a spike and V goes back to zero
+# (RESET_SUB = 0) or the threshold is subtracted from it (RESET_SUB = 1), as selected in the chip by the NEURON_RESET register.
 #
 # Between a layer and the next one there is one step of delay, as in the hardware. There are no biases.
 #
@@ -186,7 +216,7 @@ DECAY = [int(round((1 - b) * 4096)) for b in BETA]
 torch.set_default_dtype(torch.float64)     # with 64 bits the integer computations are exact
 
 class SpikeFn(torch.autograd.Function):
-    """Spike a gradino, con derivata surrogata (fast sigmoid)."""
+    """Step spike, with surrogate derivative (fast sigmoid)."""
     @staticmethod
     def forward(ctx, v):
         ctx.save_for_backward(v)
@@ -200,15 +230,18 @@ class SNN(torch.nn.Module):
     def __init__(self, sizes):
         super().__init__()
         self.fc = torch.nn.ModuleList(torch.nn.Linear(a, b, bias=False) for a, b in zip(sizes[:-1], sizes[1:]))
+        # without training the weights are drawn twice as large: with the default spread few spikes
+        # reach the last layers and the outputs of the chip would hardly move
+        gain = 1.0 if TRAIN else 2.0
         for f in self.fc:
-            torch.nn.init.normal_(f.weight, std=1.0 / np.sqrt(f.in_features))
+            torch.nn.init.normal_(f.weight, std=gain / np.sqrt(f.in_features))
 
     def weights_int(self, k):
-        """Pesi del layer k come interi a 8 bit."""
+        """Weights of layer k as 8-bit integers."""
         return torch.round(self.fc[k].weight * SCALE).clamp(-127, 127)
 
     def forward(self, x):
-        """x: (batch, passi, ingressi). Restituisce il potenziale del layer di uscita (batch, passi, uscite)."""
+        """x: (batch, steps, inputs). Returns the potential of the output layer (batch, steps, outputs)."""
         B, T, _ = x.shape
         L = len(self.fc)
         # quantized weights in the forward computation, gradient towards the continuous weights
@@ -225,7 +258,10 @@ class SNN(torch.nn.Module):
                 v[k] = soft + (hard - soft).detach() + inp @ W[k].T
                 if k < L - 1:
                     s = SpikeFn.apply(v[k] - THR)
-                    v[k] = v[k] * (1 - s)                              # reset a zero
+                    if RESET_SUB:
+                        v[k] = v[k] - s.detach() * THR                 # subtraction of the threshold
+                    else:
+                        v[k] = v[k] * (1 - s)                          # reset to zero
                     new.append(s)
                     inp = prev[k]                                      # the next layer sees the spike at the following step
             prev[:L - 1] = new
@@ -234,13 +270,16 @@ class SNN(torch.nn.Module):
 
 net = SNN([N_IN] + HIDDEN + [N_OUT])
 
-WINDOW, BATCH = 100, 32                  # finestre di 100 passi, una per ogni passo di partenza
-starts = np.arange(0, TRAIN_STEPS - WINDOW)
-X = torch.tensor(spk_train, dtype=torch.float64)
-Y = torch.tensor(y_train, dtype=torch.float64)
-opt = torch.optim.Adam(net.parameters(), lr=5e-3)
+WINDOW, BATCH = 100, 32                  # windows of 100 steps, one for each starting step
+if TRAIN:
+    starts = np.arange(0, TRAIN_STEPS - WINDOW)
+    X = torch.tensor(spk_train, dtype=torch.float64)
+    Y = torch.tensor(y_train, dtype=torch.float64)
+    opt = torch.optim.Adam(net.parameters(), lr=5e-3)
+else:
+    print('no training (--no-train): the random initial weights are quantized and exported')
 
-for epoch in range(EPOCHS):
+for epoch in range(EPOCHS if TRAIN else 0):
     order = rng.permutation(starts)
     losses = []
     for i in range(0, len(order), BATCH):
@@ -250,8 +289,8 @@ for epoch in range(EPOCHS):
         loss = torch.nn.functional.mse_loss(net(xb)[:, 30:], yb[:, 30:])   # the first steps are the transient
         opt.zero_grad(); loss.backward(); opt.step()
         losses.append(loss.item())
-    print(f'epoca {epoch + 1}: {len(losses)} aggiornamenti, errore iniziale {np.mean(losses[:10]):.4f}, '
-          f'finale {np.mean(losses[-10:]):.4f}  (varianza del segnale da stimare {y_train.var():.4f})')
+    print(f'epoch {epoch + 1}: {len(losses)} updates, initial error {np.mean(losses[:10]):.4f}, '
+          f'final {np.mean(losses[-10:]):.4f}  (variance of the signal to estimate {y_train.var():.4f})')
 
 #======================================================================================
 # 4. Export to the hardware
@@ -269,6 +308,9 @@ for epoch in range(EPOCHS):
 
 w_int = [net.weights_int(k).detach().numpy().astype(np.int64) for k in range(len(net.fc))]
 w_int[-1] = np.vstack([w_int[-1], np.zeros((N_OUT_HW - N_OUT, w_int[-1].shape[1]), dtype=np.int64)])
+# inputs of the padding channels: they never spike, so their weights were never trained; exported as zero
+n_used = 2 * CHANNELS_USED if cfg['encoding'] == 'delta_modulation' else CHANNELS_USED
+w_int[0][:, n_used:] = 0
 threshold = [int(THR * SCALE)] * len(HIDDEN)
 
 # --- Start of the exported data ---
@@ -284,26 +326,26 @@ thr_all = list(threshold) + [(1 << (hw['POTENTIAL_WIDTH'] - 1)) - 1]
 best, best_score = 0, None
 for o in range(SEARCH_STEPS):
     spk_o = encode(raw_pool[o * RATIO:(o + FIRST_WINDOW + LAT) * RATIO])
-    nz = hw_lib.snn_int(spk_o, w_int, DECAY, thr_all, hw['POTENTIAL_WIDTH'])[0][-1][LAT:, 0] != 0
+    nz = hw_lib.snn_int(spk_o, w_int, DECAY, thr_all, hw['POTENTIAL_WIDTH'], reset_sub=hw['NEURON_RESET'])[0][-1][LAT:, 0] != 0
     score = (int(np.argmax(nz)) if nz.any() else FIRST_WINDOW, -int(nz.sum()))
     if best_score is None or score < best_score:
         best, best_score = o, score
 raw_test = raw_pool[best * RATIO:(best + EXPORT_STEPS) * RATIO]
 y_test   = y_pool[best:best + EXPORT_STEPS]
 spk_test = encode(raw_test)
-print(f'inizio dei dati esportati: passo {best} di {SEARCH_STEPS}; inferenze a zero prima della prima non nulla: {best_score[0]}, '
-      f'non nulle tra le prime {FIRST_WINDOW}: {-best_score[1]}')
+print(f'start of the exported data: step {best} of {SEARCH_STEPS}; inferences at zero before the first non-zero one: {best_score[0]}, '
+      f'non-zero among the first {FIRST_WINDOW}: {-best_score[1]}')
 
-res = hw_lib.export(APP, w_int, DECAY, threshold, raw_test, enc_init, OUT_DIR, outputs=N_OUT)
+res = hw_lib.export(APP, w_int, DECAY, threshold, raw_test, enc_init, OUT_DIR, outputs=N_OUT, hw=hw)
 
-print('topologia hardware:', ' -> '.join(str(v) for v in res['topology']))
+print('hardware topology:', ' -> '.join(str(v) for v in res['topology']))
 for k in range(len(w_int)):
-    print(f'layer {k + 1}: pesi interi tra {w_int[k].min()} e {w_int[k].max()}, decay {DECAY[k]}'
-          + (f', soglia {threshold[k]}' if k < len(threshold) else ', nessuno spike'))
-print(f"inferenze esportate: {res['steps']} ({res['samples']} campioni); spike in ingresso {res['input_spikes']}, "
-      f"spike dei layer nascosti {res['layer_spikes']}")
+    print(f'layer {k + 1}: integer weights between {w_int[k].min()} and {w_int[k].max()}, decay {DECAY[k]}'
+          + (f', threshold {threshold[k]}' if k < len(threshold) else ', no spikes'))
+print(f"exported inferences: {res['steps']} ({res['samples']} samples); input spikes {res['input_spikes']}, "
+      f"spikes of the hidden layers {res['layer_spikes']}")
 for w in res['warnings']:
-    print('ATTENZIONE:', w)
+    print('WARNING:', w)
 
 # --- Check: trained network and chip model ---
 #
@@ -313,17 +355,20 @@ with torch.no_grad():
     v_float = net(torch.tensor(spk_test, dtype=torch.float64)[None])[0].numpy()
 v_hw = res['v_out'][:, :N_OUT] / SCALE              # chip potential brought back to the scale of the network
 
-print('differenza massima tra rete allenata e modello del chip:', np.abs(v_float - v_hw).max())
+print('maximum difference between trained network and chip model:', np.abs(v_float - v_hw).max())
 for k in range(N_OUT):
-    print(f'uscita {k + 1}: correlazione con il segnale da stimare {np.corrcoef(y_test[50:, k], v_hw[50:, k])[0, 1]:.3f}')
+    if TRAIN:
+        print(f'output {k + 1}: correlation with the signal to estimate {np.corrcoef(y_test[50:, k], v_hw[50:, k])[0, 1]:.3f}')
+    else:
+        print(f'output {k + 1}: potential between {v_hw[:, k].min():.2f} and {v_hw[:, k].max():.2f} (random weights: it estimates nothing)')
 
 if plt:
     fig, ax = plt.subplots(N_OUT, 1, figsize=(10, 2.2 * N_OUT), sharex=True)
     for k in range(N_OUT):
-        ax[k].plot(y_test[:, k], label='segnale da stimare')
-        ax[k].plot(v_hw[:, k], label='uscita della rete (modello del chip)')
-        ax[k].set_ylabel(f'uscita {k + 1}')
-    ax[0].legend(ncol=2, fontsize=8); ax[-1].set_xlabel('passo')
+        ax[k].plot(y_test[:, k], label='signal to estimate')
+        ax[k].plot(v_hw[:, k], label='network output (chip model)')
+        ax[k].set_ylabel(f'output {k + 1}')
+    ax[0].legend(ncol=2, fontsize=8); ax[-1].set_xlabel('step')
     save_plot('3_uscite.png')
 
 #======================================================================================
@@ -339,12 +384,12 @@ if plt:
 # Without --no-install they are copied to their place, replacing those of the selected application.
 # To go back to the original files: git checkout sim firmware
 
-print('\nfile generati in', OUT_DIR + ':\n  ', ', '.join(sorted(os.listdir(OUT_DIR))))
+print('\nfiles generated in', OUT_DIR + ':\n  ', ', '.join(sorted(os.listdir(OUT_DIR))))
 if INSTALL:
     for f in hw_lib.install(APP, OUT_DIR):
-        print('copiato:', f)
+        print('copied:', f)
     core = ' IEEG' if APP == 'IEEG' else ''
-    print(f'\nPer simulare, dalla cartella principale del repo:  make simulate_dual_core{core}   oppure   make simulate_quad_core{core}')
-    print('Le inferenze stampate dal testbench devono coincidere con sim/target/' + cfg['sim'] + '/snn_inference.txt')
+    print(f'\nTo simulate, from the root folder of the repo:  make simulate_dual_core{core}   or   make simulate_quad_core{core}')
+    print('The inferences printed by the testbench must match sim/target/' + cfg['sim'] + '/snn_inference.txt')
 else:
-    print('\nfile non installati (--no-install): sim/ e firmware/ non sono stati toccati')
+    print('\nfiles not installed (--no-install): sim/ and firmware/ were not touched')

@@ -1,17 +1,17 @@
-"""Modelli bit-accurate dell'hardware SYNtzulA e scrittura dei file per la simulazione.
+"""Bit-accurate models of the SYNtzulA hardware and writers of the simulation files.
 
-Serve solo numpy. Il percorso e' lo stesso del chip:
+Only numpy is needed. The path is the same as in the chip:
 
-    campioni grezzi -> encoding (delta modulation o spike detection) -> rete a interi
+    raw samples -> encoding (delta modulation or spike detection) -> integer network
 
-e i file prodotti sono quelli letti dal testbench e dal firmware:
+and the files produced are those read by the testbench and by the firmware:
 
-    flash_dual_core.txt, flash_quad_core.txt   pesi + campioni, per i due core
-    delta.txt (sEMG) oppure thr.txt (iEEG)     contenuto iniziale della memoria dell'encoding
-    constants.h                                costanti del firmware
-    snn_inference.txt, encoded_input.txt       uscite attese
+    flash_dual_core.txt, flash_quad_core.txt   weights + samples, for the two cores
+    delta.txt (sEMG) or thr.txt (iEEG)         initial content of the encoding memory
+    constants.h                                firmware constants
+    snn_inference.txt, encoded_input.txt       expected outputs
 
-I modelli sono verificati contro i file di riferimento del repo da check_sim_files.py.
+The models are verified against the reference files of the repo by check_sim_files.py.
 """
 import os
 import re
@@ -32,7 +32,7 @@ APPS = {
 # Hardware parameters
 # ----------------------------------------------------------------------------------
 def hw_params(repo=REPO):
-    """Parametri di rtl/define.v piu' quelli fissi nell'RTL."""
+    """Parameters of rtl/define.v plus those fixed in the RTL."""
     p = {}
     for m in re.finditer(r'^`define\s+(\w+)\s+(\d+)\s*$', open(os.path.join(repo, 'rtl', 'define.v')).read(), re.M):
         p[m.group(1)] = int(m.group(2))
@@ -40,17 +40,26 @@ def hw_params(repo=REPO):
         MAX_INPUTS=p['INPUT_SPIKE_1'],    # inputs of the SNN and channels of the spike detection
         MAX_NEURONS=128,                  # neurons per layer (MAX_NEURONS in service_ihp.v)
         MAX_LAYERS=4,
-        WEIGHT_DEPTH=8192,                # byte per sezione della flash = 4096 parole da 16 bit
-        SD_DW=16, DM_DW=8,                # bit per campione (encoding_slot.sv)
-        SD_WINDOW=8192,                   # finestra della soglia (Syntzulu.sv)
-        SD_REF_PERIOD=10,                 # periodo refrattario in campioni (Syntzulu.sv)
-        SD_RATIO=10,                      # campioni per inferenza (FREQUENCY_RATIO in spike_binning.sv)
+        WEIGHT_DEPTH=8192,                # bytes per flash section = 4096 16-bit words
+        SD_DW=16, DM_DW=8,                # bits per sample (encoding_slot.sv)
+        SD_WINDOW=8192,                   # threshold window (Syntzulu.sv)
+        # spike detection settings: runtime registers written by the firmware (SD_THR_GAIN,
+        # SD_REF_PERIOD, SD_BIN_SIZE in accelerator_if.v). These are their reset values.
+        SD_THR_GAIN=4,                    # spike if e > SD_THR_GAIN * threshold (1..15)
+        SD_REF_PERIOD=10,                 # refractory period in samples (1..SD_REF_MAX)
+        SD_RATIO=10,                      # samples per bin = per inference (1..SD_BIN_MAX)
+        # hardware maxima of the two settings above (REF_PERIOD and MAX_BIN in Syntzulu.sv)
+        SD_REF_MAX=16,
+        # reset of the neuron after a spike, NEURON_RESET_ADDR register: 0 = to zero (reset value),
+        # 1 = subtraction of the threshold
+        NEURON_RESET=0,
+        SD_BIN_MAX=16,
     ))
     return p
 
 
 def clogb2(depth):
-    """Come la funzione omonima dell'RTL: numero di bit per rappresentare depth."""
+    """Like the function of the same name in the RTL: number of bits needed to represent depth."""
     n = 0
     while depth > 0:
         depth >>= 1
@@ -59,7 +68,7 @@ def clogb2(depth):
 
 
 def wrap_signed(v, bits):
-    """Tronca a 'bits' bit e interpreta in complemento a due."""
+    """Truncates to 'bits' bits and interprets as two's complement."""
     m = 1 << bits
     v = np.asarray(v, dtype=np.int64) & (m - 1)
     return np.where(v >= (m >> 1), v - m, v)
@@ -69,14 +78,14 @@ def wrap_signed(v, bits):
 # Encoding: delta modulation (delta_modulator_multichannel_ihp.v + encoding_slot_emg.sv)
 # ----------------------------------------------------------------------------------
 def delta_modulation(x, delta, dw=8):
-    """x: (campioni, canali) interi con segno a 'dw' bit.  delta: (canali,).
+    """x: (samples, channels) signed integers on 'dw' bits.  delta: (channels,).
 
-    Per ogni canale l'hardware tiene il valore ricostruito 'prev' (zero all'inizio):
-        x < prev - delta  -> spike negativo, prev = prev - delta
-        x > prev + delta  -> spike positivo, prev = prev + delta
-    Restituisce (campioni, 2*canali) con gli ingressi della rete nell'ordine
-    canale 0 positivo, canale 0 negativo, canale 1 positivo, canale 1 negativo, ...
-    Un'inferenza per campione.
+    For each channel the hardware keeps the reconstructed value 'prev' (zero at the start):
+        x < prev - delta  -> negative spike, prev = prev - delta
+        x > prev + delta  -> positive spike, prev = prev + delta
+    Returns (samples, 2*channels) with the network inputs in the order
+    channel 0 positive, channel 0 negative, channel 1 positive, channel 1 negative, ...
+    One inference per sample.
     """
     x = np.asarray(x, dtype=np.int64)
     n, ch = x.shape
@@ -97,22 +106,24 @@ def delta_modulation(x, delta, dw=8):
 # ----------------------------------------------------------------------------------
 # Encoding: spike detection (spike_detector_ihp.sv + spike_binning.sv)
 # ----------------------------------------------------------------------------------
-def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10):
-    """x: (campioni, canali) interi con segno a 'dw' bit.  thr_init: (canali,) soglie iniziali.
+def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10, gain=4, ref_max=16):
+    """x: (samples, channels) signed integers on 'dw' bits.  thr_init: (channels,) initial thresholds.
 
-    Per ogni campione e canale:
-        filtro    : e = |x[n] - (x[n-1] + x[n-2]) / 2|
-        soglia    : media di e su 'window' campioni; durante la finestra vale quella precedente
-        detection : spike se e > 4 * soglia e il canale non e' nel periodo refrattario
-    Gli spike di 'ratio' campioni consecutivi vengono messi in OR: un'inferenza ogni
-    'ratio' campioni.
-    Restituisce (frames, spikes): (campioni // ratio, canali) e (campioni, canali).
+    For each sample and channel:
+        filter    : e = |x[n] - (x[n-1] + x[n-2]) / 2|
+        threshold : mean of e over 'window' samples; during the window the previous one applies
+        detection : spike if e > gain * threshold and the channel is not in the refractory period
+                    (at most one spike every 'ref_period' samples)
+    The spikes of 'ratio' consecutive samples are ORed together: one inference every
+    'ratio' samples.
+    Returns (frames, spikes): (samples // ratio, channels) and (samples, channels).
     """
     x = np.asarray(x, dtype=np.int64)
     n_samples, ch = x.shape
     L = clogb2(window - 1)
     nex_mask = (1 << (dw + L)) - 1
-    ref_mask = (1 << clogb2(ref_period - 1)) - 1
+    assert 1 <= gain <= 15 and 1 <= ref_period <= ref_max and ratio >= 1
+    ref_mask = (1 << clogb2(ref_max - 1)) - 1   # the counter is sized on the maximum
     dw_mask = (1 << dw) - 1
 
     d1 = np.zeros(ch, dtype=np.int64)          # x[n-2]
@@ -139,8 +150,8 @@ def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10):
         msb = (upd >> (dw + L - 1)) & 1
         shifted = np.where(msb == 1, ((~upd + 1) & nex_mask) >> L, upd >> L) & dw_mask
         thr_new = np.where(ct == window - 1, shifted, thr)
-        # detection: usa la soglia letta, non quella appena calcolata
-        over = enh > 4 * thr
+        # detection: uses the threshold that was read, not the one just computed
+        over = enh > gain * thr
         spikes[n] = (ref == 0) & over
         ref_upd = np.where(ref == ref_period - 1, 0, (ref + 1) & ref_mask)
         ref = np.where(over | (ref != 0), ref_upd, 0)
@@ -156,22 +167,23 @@ def spike_detection(x, thr_init, dw=16, window=8192, ref_period=10, ratio=10):
 # Integer network (integrator.sv, snn_lp.sv)
 # ----------------------------------------------------------------------------------
 def right_shift(x, bits):
-    """Scorrimento a destra del modulo, come l'hardware (arrotonda verso zero)."""
+    """Right shift of the magnitude, like the hardware (rounds towards zero)."""
     return np.where(x < 0, -((-x) >> bits), x >> bits)
 
 
-def snn_int(spikes_in, weights, decay, threshold, width=32):
-    """Rete a interi come nell'hardware.
+def snn_int(spikes_in, weights, decay, threshold, width=32, reset_sub=0):
+    """Integer network as in the hardware.
 
-    spikes_in : (passi, ingressi) 0/1
-    weights   : lista di matrici intere (neuroni, ingressi), una per layer, pesi a 8 bit
-    decay     : lista di interi d; l'hardware calcola V = (V * (4096 - d)) >> 12 + stimolo
-    threshold : lista di soglie intere; spike se V >= soglia, poi V torna a zero.
-                L'ultimo layer non deve generare spike: soglia = massimo positivo.
-    width     : bit del potenziale (POTENTIAL_WIDTH)
-    Tra un layer e il successivo c'e' un passo di ritardo.
-    Restituisce (potenziali, spike, overflow): due liste di matrici (passi, neuroni) e
-    True se un potenziale e' uscito dai 'width' bit (l'hardware lo troncherebbe).
+    spikes_in : (steps, inputs) 0/1
+    weights   : list of integer matrices (neurons, inputs), one per layer, 8-bit weights
+    decay     : list of integers d; the hardware computes V = (V * (4096 - d)) >> 12 + stimulus
+    threshold : list of integer thresholds; spike if V >= threshold, then V goes back to zero
+                (reset_sub = 0) or the threshold is subtracted from it (reset_sub = 1).
+                The last layer must not generate spikes: threshold = maximum positive value.
+    width     : bits of the potential (POTENTIAL_WIDTH)
+    Between a layer and the next one there is one step of delay.
+    Returns (potentials, spikes, overflow): two lists of matrices (steps, neurons) and
+    True if a potential went outside the 'width' bits (the hardware would truncate it).
     """
     steps = spikes_in.shape[0]
     cur = np.asarray(spikes_in, dtype=np.int64)
@@ -188,7 +200,8 @@ def snn_int(spikes_in, weights, decay, threshold, width=32):
             v[t] = wrap_signed(full, width)
             overflow |= bool((v[t] != full).any())
             s[t] = v[t] >= int(threshold[k])
-            v_old = np.where(s[t] == 1, 0, v[t])
+            after = wrap_signed(v[t] - int(threshold[k]), width) if reset_sub else 0
+            v_old = np.where(s[t] == 1, after, v[t])
         volt.append(v)
         spk.append(s)
         nxt = np.zeros_like(s)
@@ -198,7 +211,7 @@ def snn_int(spikes_in, weights, decay, threshold, width=32):
 
 
 def spikes_to_groups(spikes):
-    """(passi, ingressi) -> (passi, ingressi/4): gruppi da 4, primo ingresso nel bit 3."""
+    """(steps, inputs) -> (steps, inputs/4): groups of 4, first input in bit 3."""
     f = np.asarray(spikes, dtype=np.int64)
     n, ch = f.shape
     g = f.reshape(n, ch // 4, 4)
@@ -209,21 +222,21 @@ def spikes_to_groups(spikes):
 # Check of the topology against the hardware limits
 # ----------------------------------------------------------------------------------
 def check_topology(topology, hw=None):
-    """topology: [ingressi, neuroni L1, ..., neuroni Ln]. Restituisce la lista degli avvisi."""
+    """topology: [inputs, neurons L1, ..., neurons Ln]. Returns the list of warnings."""
     hw = hw or hw_params()
     n_in, neurons = topology[0], topology[1:]
-    assert len(neurons) <= hw['MAX_LAYERS'], f"al massimo {hw['MAX_LAYERS']} layer"
-    assert n_in % 4 == 0 and n_in <= hw['MAX_INPUTS'], f"ingressi multipli di 4 e <= {hw['MAX_INPUTS']}: {n_in}"
+    assert len(neurons) <= hw['MAX_LAYERS'], f"at most {hw['MAX_LAYERS']} layers"
+    assert n_in % 4 == 0 and n_in <= hw['MAX_INPUTS'], f"inputs multiple of 4 and <= {hw['MAX_INPUTS']}: {n_in}"
     assert all(n % 4 == 0 and n <= hw['MAX_NEURONS'] for n in neurons), \
-        f"neuroni per layer multipli di 4 e <= {hw['MAX_NEURONS']}: {neurons}"
+        f"neurons per layer multiple of 4 and <= {hw['MAX_NEURONS']}: {neurons}"
     words = sum((topology[l] // 4) * (topology[l + 1] // 2) for l in range(len(neurons)))
-    assert words <= hw['WEIGHT_DEPTH'] // 2, f"la rete non sta nella memoria dei pesi: {words} parole su {hw['WEIGHT_DEPTH'] // 2}"
+    assert words <= hw['WEIGHT_DEPTH'] // 2, f"the network does not fit in the weight memory: {words} words out of {hw['WEIGHT_DEPTH'] // 2}"
     warn = []
-    # la memoria di stato salva i neuroni a gruppi: il totale deve essere multiplo di 8
-    # sul dual core e di 16 sul quad core, altrimenti gli ultimi neuroni perdono lo stato
-    assert sum(neurons) % 8 == 0, f"il totale dei neuroni deve essere multiplo di 8: {sum(neurons)}"
+    # the state memory stores the neurons in groups: the total must be a multiple of 8
+    # on the dual core and of 16 on the quad core, otherwise the last neurons lose their state
+    assert sum(neurons) % 8 == 0, f"the total number of neurons must be a multiple of 8: {sum(neurons)}"
     if sum(neurons) % 16:
-        warn.append(f"totale neuroni {sum(neurons)} non multiplo di 16: la rete funziona solo sul dual core")
+        warn.append(f"total neurons {sum(neurons)} not a multiple of 16: the network works only on the dual core")
     return warn
 
 
@@ -231,13 +244,13 @@ def check_topology(topology, hw=None):
 # Flash: weights in the compact format + samples
 # ----------------------------------------------------------------------------------
 def weights_to_flash(weights, hw=None):
-    """Pesi interi -> byte delle 4 sezioni della flash del dual core.
+    """Integer weights -> bytes of the 4 flash sections of the dual core.
 
-    Parola di memoria (64 bit) = 2 neuroni x 4 ingressi, divisa in 4 fette da 16 bit:
-        sezione A, B = neurone pari  (ingressi 0-1, ingressi 2-3)
-        sezione C, D = neurone dispari
-    Indirizzo della parola = base del layer + coppia di neuroni * (ingressi/4) + gruppo di 4 ingressi.
-    I layer sono uno di seguito all'altro, senza riempimenti.
+    Memory word (64 bits) = 2 neurons x 4 inputs, split into 4 slices of 16 bits:
+        section A, B = even neuron  (inputs 0-1, inputs 2-3)
+        section C, D = odd neuron
+    Word address = layer base + neuron pair * (inputs/4) + group of 4 inputs.
+    The layers follow one another, with no padding.
     """
     hw = hw or hw_params()
     depth = hw['WEIGHT_DEPTH']
@@ -245,7 +258,7 @@ def weights_to_flash(weights, hw=None):
     for w in weights:
         w = np.asarray(w, dtype=np.int64)
         assert w.shape[0] % 2 == 0 and w.shape[1] % 4 == 0
-        assert w.min() >= -128 and w.max() <= 127, "pesi fuori dagli 8 bit"
+        assert w.min() >= -128 and w.max() <= 127, "weights outside the 8 bits"
         for j in range(w.shape[0]):
             a, b = (sec[2], sec[3]) if j % 2 else (sec[0], sec[1])
             for i in range(0, w.shape[1], 4):
@@ -253,13 +266,13 @@ def weights_to_flash(weights, hw=None):
                 b += [int(w[j, i + 2]) & 0xFF, int(w[j, i + 3]) & 0xFF]
     out = []
     for s in sec:
-        assert len(s) <= depth, "la rete non sta nella memoria dei pesi"
+        assert len(s) <= depth, "the network does not fit in the weight memory"
         out += s + [0] * (depth - len(s))
     return out
 
 
 def flash_to_weights(data, topology, hw=None):
-    """Inverso di weights_to_flash: byte della flash del dual core -> lista di matrici di pesi."""
+    """Inverse of weights_to_flash: bytes of the dual core flash -> list of weight matrices."""
     hw = hw or hw_params()
     depth = hw['WEIGHT_DEPTH']
     sec = [data[s * depth:(s + 1) * depth] for s in range(4)]
@@ -281,16 +294,16 @@ def flash_to_weights(data, topology, hw=None):
 
 
 def samples_to_flash(raw, encoding):
-    """Campioni grezzi (campioni, canali) -> byte della flash, canale 0 per primo.
+    """Raw samples (samples, channels) -> bytes of the flash, channel 0 first.
 
-    delta modulation : 1 byte per canale (8 bit)
-    spike detection  : 2 byte per canale (16 bit), il piu' significativo per primo
+    delta modulation : 1 byte per channel (8 bits)
+    spike detection  : 2 bytes per channel (16 bits), most significant first
     """
     raw = np.asarray(raw, dtype=np.int64)
     if encoding == 'delta_modulation':
-        assert raw.min() >= -128 and raw.max() <= 127, "campioni fuori dagli 8 bit"
+        assert raw.min() >= -128 and raw.max() <= 127, "samples outside the 8 bits"
         return [int(v) & 0xFF for v in raw.reshape(-1)]
-    assert raw.min() >= -32768 and raw.max() <= 32767, "campioni fuori dai 16 bit"
+    assert raw.min() >= -32768 and raw.max() <= 32767, "samples outside the 16 bits"
     out = []
     for v in raw.reshape(-1):
         out += [(int(v) >> 8) & 0xFF, int(v) & 0xFF]
@@ -298,7 +311,7 @@ def samples_to_flash(raw, encoding):
 
 
 def flash_to_samples(data, channels, encoding, hw=None):
-    """Inverso di samples_to_flash, a partire dai byte dell'intera flash."""
+    """Inverse of samples_to_flash, starting from the bytes of the whole flash."""
     hw = hw or hw_params()
     b = np.array(data[4 * hw['WEIGHT_DEPTH']:], dtype=np.int64)
     if encoding == 'delta_modulation':
@@ -318,7 +331,7 @@ def write_flash(path, data):
 
 
 def dual_to_quad(data, topology):
-    """Stessa flash per il quad core: stessi pesi, raggruppati a 4 neuroni per parola."""
+    """Same flash for the quad core: same weights, grouped 4 neurons per word."""
     sys.path.insert(0, os.path.join(REPO, 'tools'))
     from flash_dual_to_quad import dual_to_quad as d2q
     return d2q(data, topology)
@@ -327,14 +340,17 @@ def dual_to_quad(data, topology):
 # ----------------------------------------------------------------------------------
 # firmware constants.h
 # ----------------------------------------------------------------------------------
-def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=10):
-    """Testo di firmware/applications/<app>/constants.h.
+def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=10, gain=4, ref_period=10,
+                reset_sub=0):
+    """Text of firmware/applications/<app>/constants.h.
 
-    topology  : [ingressi, neuroni L1, ..., L4]
-    decay     : decay interi d (il firmware scrive 4096 - d)
-    threshold : soglie intere dei layer nascosti (l'ultimo layer ha la soglia irraggiungibile)
-    outputs   : sEMG, uscite vere mandate sulla UART (default: tutti i neuroni dell'ultimo layer)
-    time      : periodo del timer in colpi del clock lento meno 2 (10 kHz): default sEMG 50, iEEG 8
+    topology  : [inputs, neurons L1, ..., L4]
+    decay     : integer decays d (the firmware writes 4096 - d)
+    threshold : integer thresholds of the hidden layers (the last layer has the unreachable threshold)
+    outputs   : sEMG, real outputs sent on the UART (default: all the neurons of the last layer)
+    time      : timer period in cycles of the timer clock, minus 2: default sEMG 50 (10 kHz clock), iEEG 6 (100 kHz clock)
+    ratio, gain, ref_period : iEEG, spike detection settings written by the firmware
+                (samples per bin, threshold gain, refractory period in samples)
     """
     n_in, neurons = topology[0], topology[1:]
     L = len(neurons)
@@ -347,43 +363,49 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
             s += f'#define NEURON_{i + 1} {n}\n'
         out = neurons[-1] if outputs is None else outputs
         if out != neurons[-1]:
-            s += (f'#define NEURON_{L} {neurons[-1]}      // {out} uscite reali, portate a {neurons[-1]} '
-                  '(multiplo di 4) con pesi a zero\n')
+            s += (f'#define NEURON_{L} {neurons[-1]}      // {out} real outputs, padded to {neurons[-1]} '
+                  '(multiple of 4) with zero weights\n')
         else:
             s += f'#define NEURON_{L} {neurons[-1]}\n'
-        s += ('// uscite vere della rete: solo queste vanno sulla UART (i neuroni di riempimento '
-              'valgono sempre 0)\n')
+        s += ('// true outputs of the network: only these go on the UART (the padding neurons '
+              'are always 0)\n')
         s += f'#define OUTPUTS {out}\n'
         s += f'#define LAYERS {L}\n'
     else:
         s += f'#define CHANNELS {n_in}\n'
-        s += ("// campioni a 16 bit in spike detection: 2 byte per canale nella flash, il piu' "
-              "significativo per primo\n")
+        s += ("// 16-bit samples in spike detection: 2 bytes per channel in the flash, the most "
+              "significant one first\n")
         s += '#define SAMPLE_BYTES (2*CHANNELS)\n'
+        s += ('// spike detection settings (SD_BIN_SIZE_ADDR, SD_THR_GAIN_ADDR, SD_REF_PERIOD_ADDR registers):\n'
+              '// samples per bin = per inference, threshold gain, refractory period in samples\n')
         s += f'#define SAMPLES_PER_STEP {ratio}\n'
+        s += f'#define SD_THR_GAIN {gain}\n'
+        s += f'#define SD_REF_PERIOD {ref_period}\n'
         s += '#define ENCODING_TYPE 1\n'
-        t = 8 if time is None else time
-        s += '// un interrupt del timer per campione: i campioni arrivano a 1 kHz, quindi la rete fa\n'
-        s += f"// un'inferenza ogni SAMPLES_PER_STEP periodi ({ratio} ms).\n"
-        s += f'// periodo = (TIME+2) colpi del clock lento (10 kHz): TIME {t} -> {t + 2} colpi -> 1 ms\n'
+        t = 6 if time is None else time
+        s += '// one timer interrupt per sample; the network runs one inference every SAMPLES_PER_STEP periods.\n'
+        s += (f'// period = (TIME+2) clock cycles of the timer clock: with TIME {t} and a 100 kHz timer clock, '
+              f'{t + 2} clock cycles = {(t + 2) * 10} us ({100 / (t + 2):.1f} kHz sampling)\n')
         s += f'#define TIME {t}\n'
         s += f'#define LAYERS {L}\n'
         s += f'#define INPUT_CHANNELS {n_in}\n'
         for i, n in enumerate(neurons):
             s += f'#define NEURON_{i + 1} {n}\n'
-    s += '\n// decay (moltiplicatore, 4096 = nessun decadimento) e soglia di ogni layer\n'
+    s += '\n// decay (multiplier, 4096 = no decay) and threshold of each layer\n'
     for i in range(L):
         s += f'#define VOLTAGE_DECAY_{i + 1} (4096-{int(decay[i])})\n'
     for i in range(L - 1):
         s += f'#define THRESHOLD_{i + 1} {int(threshold[i])}\n'
-    s += ("// layer di uscita: soglia irraggiungibile (l'hardware la satura alla precisione del "
-          "potenziale)\n")
+    s += ("// output layer: unreachable threshold (the hardware saturates it to the precision of the "
+          "potential)\n")
     s += f'#define THRESHOLD_{L} 0x7FFFFFFF\n'
+    s += '// reset after a spike (NEURON_RESET_ADDR register): 0 = to zero, 1 = subtraction of the threshold\n'
+    s += f'#define NEURON_RESET {int(reset_sub)}\n'
     s += '\n#define WEIGHT_1_ADDR 1048576\n#define WEIGHT_2_ADDR WEIGHT_1_ADDR+WEIGHT_DEPTH\n'
     s += '#define WEIGHT_3_ADDR WEIGHT_2_ADDR+WEIGHT_DEPTH\n#define WEIGHT_4_ADDR WEIGHT_3_ADDR+WEIGHT_DEPTH\n'
     s += '#define SAMPLE_ADDR   WEIGHT_4_ADDR+WEIGHT_DEPTH\n'
     if app == 'sEMG':
-        s += '\n// 0 = delta modulation, 1 = spike detection (vedi peripherals.h)\n#define ENCODING_TYPE 0\n'
+        s += '\n// 0 = delta modulation, 1 = spike detection (see peripherals.h)\n#define ENCODING_TYPE 0\n'
     return s
 
 
@@ -391,21 +413,21 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
 # Complete export
 # ----------------------------------------------------------------------------------
 def export(app, weights, decay, threshold, raw, enc_init, out_dir, outputs=None, hw=None):
-    """Genera tutti i file per la simulazione e restituisce un riepilogo.
+    """Generates all the files for the simulation and returns a summary.
 
-    app       : 'sEMG' (delta modulation) oppure 'IEEG' (spike detection)
-    weights   : lista di matrici di pesi interi a 8 bit (neuroni, ingressi), una per layer
-    decay     : decay interi per layer (4096 - moltiplicatore)
-    threshold : soglie intere dei layer nascosti (una in meno dei layer)
-    raw       : campioni grezzi (campioni, canali), 8 bit per sEMG e 16 bit per iEEG
-    enc_init  : (canali,) delta per sEMG, soglie iniziali per iEEG
-    out_dir   : cartella in cui scrivere i file
-    outputs   : uscite vere della rete (default: tutti i neuroni dell'ultimo layer)
+    app       : 'sEMG' (delta modulation) or 'IEEG' (spike detection)
+    weights   : list of matrices of 8-bit integer weights (neurons, inputs), one per layer
+    decay     : integer decays per layer (4096 - multiplier)
+    threshold : integer thresholds of the hidden layers (one fewer than the layers)
+    raw       : raw samples (samples, channels), 8 bits for sEMG and 16 bits for iEEG
+    enc_init  : (channels,) delta for sEMG, initial thresholds for iEEG
+    out_dir   : folder in which to write the files
+    outputs   : real outputs of the network (default: all the neurons of the last layer)
     """
     hw = hw or hw_params()
     cfg = APPS[app]
     layers = len(weights)
-    assert layers == hw['MAX_LAYERS'], "il firmware attuale carica 4 layer"
+    assert layers == hw['MAX_LAYERS'], "the current firmware loads 4 layers"
     topology = [weights[0].shape[1]] + [w.shape[0] for w in weights]
     warnings = check_topology(topology, hw)
     width = hw['POTENTIAL_WIDTH']
@@ -413,16 +435,17 @@ def export(app, weights, decay, threshold, raw, enc_init, out_dir, outputs=None,
 
     raw = np.asarray(raw, dtype=np.int64)
     if cfg['encoding'] == 'delta_modulation':
-        assert 2 * raw.shape[1] == topology[0], "ingressi della rete = 2 * canali"
+        assert 2 * raw.shape[1] == topology[0], "network inputs = 2 * channels"
         spikes_in = delta_modulation(raw, enc_init, dw=hw['DM_DW'])
     else:
-        assert raw.shape[1] == topology[0], "ingressi della rete = canali"
+        assert raw.shape[1] == topology[0], "network inputs = channels"
         spikes_in, _ = spike_detection(raw, enc_init, dw=hw['SD_DW'], window=hw['SD_WINDOW'],
-                                       ref_period=hw['SD_REF_PERIOD'], ratio=hw['SD_RATIO'])
-    volt, spk, overflow = snn_int(spikes_in, weights, decay, thr_all, width)
+                                       ref_period=hw['SD_REF_PERIOD'], ratio=hw['SD_RATIO'],
+                                       gain=hw['SD_THR_GAIN'], ref_max=hw['SD_REF_MAX'])
+    volt, spk, overflow = snn_int(spikes_in, weights, decay, thr_all, width, reset_sub=hw['NEURON_RESET'])
     v_out = volt[-1]
     if overflow:
-        warnings.append(f"un potenziale esce dai {width} bit: l'hardware puo' differire")
+        warnings.append(f"a potential goes outside the {width} bits: the hardware may differ")
 
     os.makedirs(out_dir, exist_ok=True)
     flash = weights_to_flash(weights, hw) + samples_to_flash(raw, cfg['encoding'])
@@ -431,12 +454,14 @@ def export(app, weights, decay, threshold, raw, enc_init, out_dir, outputs=None,
         write_flash(os.path.join(out_dir, 'flash_quad_core.txt'), dual_to_quad(flash, topology))
     init_bits = hw['DM_DW'] if cfg['encoding'] == 'delta_modulation' else hw['SD_DW']
     assert min(enc_init) >= 0 and max(enc_init) < (1 << (init_bits - 1)), \
-        f"valori iniziali dell'encoding fuori dai {init_bits} bit"
+        f"initial values of the encoding outside the {init_bits} bits"
     with open(os.path.join(out_dir, cfg['init_file']), 'w') as f:
         f.write('\n'.join('%02x' % int(v) for v in enc_init) + '\n')
     with open(os.path.join(out_dir, 'constants.h'), 'w') as f:
-        f.write(constants_h(app, topology, decay, threshold, outputs=outputs, ratio=hw['SD_RATIO']))
-    # come nel generatore originale: le prime (layer - 1) uscite sono il transitorio della pipeline
+        f.write(constants_h(app, topology, decay, threshold, outputs=outputs, ratio=hw['SD_RATIO'],
+                                gain=hw['SD_THR_GAIN'], ref_period=hw['SD_REF_PERIOD'],
+                                reset_sub=hw['NEURON_RESET']))
+    # as in the original generator: the first (layers - 1) outputs are the transient of the pipeline
     with open(os.path.join(out_dir, 'snn_inference.txt'), 'w') as f:
         f.write('\n'.join(str(int(v)) for v in v_out[layers - 1:, 0]))
     with open(os.path.join(out_dir, 'snn_inference_xy.txt'), 'w') as f:
@@ -451,7 +476,7 @@ def export(app, weights, decay, threshold, raw, enc_init, out_dir, outputs=None,
 
 
 def install(app, out_dir, repo=REPO):
-    """Copia i file generati dove li leggono la simulazione e il firmware."""
+    """Copies the generated files to where the simulation and the firmware read them."""
     import shutil
     cfg = APPS[app]
     mem = os.path.join(repo, 'sim', 'mem', cfg['sim'])
