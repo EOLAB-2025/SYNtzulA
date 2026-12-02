@@ -92,7 +92,14 @@ module serv_csr
 
        These conditions are all mutually exclusibe
        */
-      if ((i_trap & i_cnt_done) | i_mstatus_en & i_cnt3 | i_mret)
+      /*
+       SYNtzulA: an interrupt can be taken right after an mret (interrupt still
+       pending when mret restores the bit). i_mret then stays high for the
+       first cycles of the trap: without "& !i_trap" the bit would be cleared
+       there, before the end of the trap, and mpie would save a 0, leaving the
+       interrupts disabled after the next mret.
+       */
+      if ((i_trap & i_cnt_done) | i_mstatus_en & i_cnt3 | (i_mret & !i_trap))
 	mstatus_mie <= !i_trap & (i_mret ?  mstatus_mpie : csr_in);
 
       /*
