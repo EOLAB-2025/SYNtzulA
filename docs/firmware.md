@@ -75,8 +75,8 @@ cycles, and the interrupt line stays high for two of them.
 
 | Application | `TIME` | Period |
 |---|---|---|
-| sEMG | 50 | 5.2 ms |
-| iEEG | 8 | 1 ms |
+| sEMG | 48 | 5 ms |
+| iEEG | 6 | 80 us |
 
 The interrupt routine `irq_entry()` is entered directly from `mtvec`. It ends with a normal
 return, not `mret`: it returns into `main()`, right after the call that set the timer, where an

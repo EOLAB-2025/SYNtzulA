@@ -172,7 +172,7 @@ endif
 #   The SPI clock is always twice that (45 MHz by default) and synchronous with it.
 # TIMER_KHZ: frequency of the timer clock. The firmware timer period is (TIME+2) cycles of it.
 #   ieeg: default 100 kHz -> with TIME = 6 one sample every 80 us (12.5 kHz sampling)
-#   emg : default 10 kHz  -> with TIME = 50 one sample every 5.2 ms
+#   emg : default 10 kHz  -> with TIME = 48 one sample every 5 ms
 # Both work for the RTL and for the netlist simulations.
 CLK_MHZ   ?= 22.5
 ifeq ($(SIM_APP),ieeg)

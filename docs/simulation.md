@@ -46,7 +46,7 @@ The application selects:
 | `FAST_UART` | 1 | RTL | 1: UART at about 2 Mbaud in simulation; 0: chip speed |
 | `SKIP_BOOT` | 0 | all | 1: write the firmware straight into the RAM, skip the UART upload |
 | `CLK_MHZ` | 22.5 | all | Frequency of the system clock of the testbench. The UART timings of the testbench follow it. The SPI clock is twice this frequency. |
-| `TIMER_KHZ` | 100 (iEEG), 10 (sEMG) | all | Frequency of the timer clock. Timer period = (`TIME`+2) cycles: iEEG, `TIME` = 6 at 100 kHz, one sample every 80 us (12.5 kHz); sEMG, `TIME` = 50 at 10 kHz, one sample every 5.2 ms. |
+| `TIMER_KHZ` | 100 (iEEG), 10 (sEMG) | all | Frequency of the timer clock. Timer period = (`TIME`+2) cycles: iEEG, `TIME` = 6 at 100 kHz, one sample every 80 us (12.5 kHz); sEMG, `TIME` = 48 at 10 kHz, one sample every 5 ms. |
 | `VCD` | 0 | netlist | 1: write the waveform file. RTL targets always write it. |
 | `POWER` | 0 | netlist | 1: record the power windows, see below |
 | `WINDOW` | 2 | netlist | Which inference to use for the power windows |
