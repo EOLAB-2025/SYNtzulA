@@ -12,9 +12,22 @@ module servant_tb;
    wire q;
    reg [2:0] buttons = 15;
 
-   //always  #31 wb_clk <= !wb_clk;
-   //always  #12.5 wb_clk <= !wb_clk;	// 40 MHz
-   always  #22.5 wb_clk <= !wb_clk;	// 22 MHz   
+   // System clock. CLK_HALF_NS is the half period in ns: the Makefile passes it from CLK_MHZ
+   // (default 22.5 MHz -> 22.222 ns). The UART timings below follow it.
+`ifndef CLK_HALF_NS
+  `define CLK_HALF_NS 22.222
+`endif
+   localparam real CLK_NS = 2.0 * `CLK_HALF_NS;
+
+   // SPI clock: twice the frequency of wb_clk and synchronous with it. Both clocks come from the
+   // same quarter period and change in the same simulation step, so every rising edge of wb_clk
+   // falls on a rising edge of spi_clk and the two never drift apart.
+   localparam real CLK_QUARTER_NS = `CLK_HALF_NS / 2.0;
+   reg spi_clk = 1'b1;
+   always begin
+      #(CLK_QUARTER_NS) spi_clk <= 1'b0;
+      #(CLK_QUARTER_NS) spi_clk <= 1'b1; wb_clk <= !wb_clk;
+   end
    
    initial #62 wb_rst <= 1'b0;
 
@@ -125,16 +138,20 @@ module servant_tb;
 
 	end
  
-        // tempo di un bit verso il chip (cicli per bit del ricevitore * periodo del clock in ns)
-        // e baud del decoder dei byte trasmessi dal chip: devono corrispondere ai valori
-        // di accelerator_top.v, che cambiano con FAST_UART
+        // time of one bit towards the chip (receiver cycles per bit * clock period in ns)
+        // and baud of the decoder of the bytes transmitted by the chip: they must match the values
+        // of accelerator_top.v, which change with FAST_UART.
+        // The chip counts clock cycles (its dividers are computed for 22.2 MHz), so the real baud
+        // scales with the clock: TX_BAUD is the one seen on the pin with the clock of this testbench.
 `ifdef FAST_UART
-        parameter BIT_TIME = 11 * 45;
-        parameter TX_BAUD  = 2020202;      // 22.2 MHz / 11 cicli per bit
+        localparam integer RX_TICKS = 11;
+        localparam integer TX_TICKS = 11;
 `else
-        parameter BIT_TIME = 87 * 45;
-        parameter TX_BAUD  = `UART_TX_BAUD;   // baud di trasmissione del chip (rtl/define.v)
+        localparam integer RX_TICKS = 87;
+        localparam integer TX_TICKS = 22222222 / `UART_TX_BAUD;   // pTicksPerBit of SerialTransmitter
 `endif
+        parameter real    BIT_TIME = RX_TICKS * CLK_NS;
+        parameter integer TX_BAUD  = 1.0e9 / (TX_TICKS * CLK_NS);
  
 	// UART 8N1 - start(0), 8 data bit (LSB first), stop(1)
 	task send_uart_byte(input [7:0] data);
@@ -172,6 +189,7 @@ module servant_tb;
    
      (
       .wb_clk (wb_clk),
+      .spi_clk(spi_clk),
       .wb_rst (wb_rst),
       .pc_adr (),
       .pc_vld (),

@@ -1,5 +1,11 @@
 `default_nettype none
 
+// Control of the SPI master and of its handshake with accelerator_if.
+//
+// DOUBLE_CLOCK = 1: this block and the SPI master run on a clock at twice the frequency of the
+// clock of accelerator_if. The two clocks must be synchronous (same source, rising edges
+// aligned). The pulses towards accelerator_if are stretched to two cycles of the fast clock,
+// that is one period of the slow one, so that it samples each of them exactly once.
 module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
     input  wire wb_clk,
     input  wire wb_rst,
@@ -38,7 +44,8 @@ module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
         WAIT_DATA2 = 3,
         WRITE_DATA = 4,
         END_SET0 = 5,
-        DUMMY = 6;
+        DUMMY = 6,
+        END_WAIT = 7;
     
     reg [2:0] state, state_next;
 
@@ -111,7 +118,14 @@ module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
             end
             END_SET0: begin
                 out = 5'b0xx01;
-                state_next = IDLE;  
+                // With the double clock the start request is cleared one slow clock cycle after
+                // set0, up to two cycles of this clock: wait before looking at it again in IDLE,
+                // otherwise the transaction would start a second time.
+                state_next = DOUBLE_CLOCK ? END_WAIT : IDLE;
+            end
+            END_WAIT: begin
+                out = 5'b0xx00;
+                state_next = IDLE;
             end
             default: begin
                 out = 5'b0xx0x;

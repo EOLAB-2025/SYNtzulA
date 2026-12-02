@@ -34,6 +34,7 @@ place_pad -row IO_SOUTH  -location [expr $chipH - 70 - 180 - 80*2  - 50]     "pa
 
 
 
+place_pad -row IO_EAST  -location [expr $offset  + 15*($width + $space_between_pad)]                 "pad_spi_clk" ;
 place_pad -row IO_EAST  -location [expr $offset  + 14*($width + $space_between_pad)]                 "pad_buttons_2" ; 
 place_pad -row IO_EAST  -location [expr $offset  + 13*($width + $space_between_pad)]                 "pad_buttons_1" ; 
 place_pad -row IO_EAST  -location [expr $offset  + 12*($width + $space_between_pad)]                 "pad_buttons_0" ; 

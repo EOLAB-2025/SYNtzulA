@@ -16,6 +16,7 @@ module service_ihp_chip
 	
 	//inputs of servant_clk_gen
 	input wire wb_clk,              
+	input wire spi_clk,   // clock of the SPI: twice the frequency of wb_clk, synchronous with it
 	input wire wb_rst,              
 	
 	//output wire gate_general,
@@ -35,7 +36,7 @@ module service_ihp_chip
        wire [3:0] led_i;
        wire signed [15:0] p1_i, p2_i;
        
-       wire wb_clk_i, wb_rst_i, enb_debug_i, timer_clk_i, i_flash_miso_i;
+       wire wb_clk_i, spi_clk_i, wb_rst_i, enb_debug_i, timer_clk_i, i_flash_miso_i;
        wire o_flash_ss_i, o_flash_sck_i, o_flash_mosi_i;
        wire gate_general_i, gate_snn_i, gate_serv_i;
        wire output_buffer_wr_en_debug_i;
@@ -44,6 +45,7 @@ module service_ihp_chip
        wire i_uart_rx;
     
        sg13g2_IOPadIn        pad_wb_clk          (.pad(wb_clk),       .p2c(wb_clk_i));
+       sg13g2_IOPadIn        pad_spi_clk         (.pad(spi_clk),      .p2c(spi_clk_i));
        
        sg13g2_IOPadIn        pad_uart_rx         (.pad(i_rxd),       .p2c(i_uart_rx));
        
@@ -85,6 +87,7 @@ module service_ihp_chip
 		.i_uart_rx(i_uart_rx),
 
 		.wb_clk    (wb_clk_i  ),
+		.spi_clk   (spi_clk_i ),
 		.wb_rst    (wb_rst_i  ),
 		.timer_clk (timer_clk_i),
 

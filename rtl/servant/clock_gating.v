@@ -4,7 +4,8 @@
 //   clk_gen --> gating_serv    --> clk_serv  processor
 //   clk_gen --> gating_snn     --> clk_snn   network (and write of the potential memories)
 //   clk_gen --> gating_enc     --> clk_enc   encoding
-//   clk_gen --> gating_pmem    --> clk_pmem  lettura delle memorie dei potenziali
+//   clk_gen --> gating_pmem    --> clk_pmem  read of the potential memories
+//   spi_clk --> gating_spi     --> clk_spi   SPI master and its control (clock at twice the frequency)
 //
 //   gate      si accende                                si spegne
 //   general   fronte di salita del timer                firmware (GATE_SERV, poi GATE_GENERAL)
@@ -23,7 +24,8 @@
 // The encoding and the network may instead still be working at the next timer: the general clock
 // simply stays on, and a turn-off request still pending at the timer edge is dropped.
 module clock_gating (
-	input  wire clk,              // clock dal pad, mai fermato
+	input  wire clk,              // clock from the pad, never stopped
+	input  wire spi_clk,          // clock of the SPI from the pad: twice the frequency of clk, synchronous with it
 	input  wire rst,
 	input  wire timer_irq,        // asincrono: viene dal clock lento del timer
 
@@ -46,6 +48,7 @@ module clock_gating (
 	output wire clk_snn,
 	output wire clk_enc,
 	output wire clk_pmem,
+	output wire clk_spi,
 
 	output wire general_on,       // 1 = general clock on
 	output reg  general_woke,     // wake-up happened: accelerator_if clears the request
@@ -89,9 +92,17 @@ module clock_gating (
 	OPENROAD_CLKGATE gating_general (clk, general_on | rst, clk_gen);
 
 	///////////////////////////////////////////////////////////////////////
-	// Clock del processore
-	// Risveglio a livello su inference_ready: se l'inferenza e' gia' pronta il clock non
-	// si ferma, quindi il risveglio non puo' essere perso.
+	// SPI clock
+	// It follows the general clock: same enable, generated on clk. clk and spi_clk are synchronous,
+	// so the enable reaches the gate within one period of spi_clk. Both clocks see their last
+	// edge on the same edge of clk; at wake-up spi_clk restarts half a period of clk earlier.
+	///////////////////////////////////////////////////////////////////////
+	OPENROAD_CLKGATE gating_spi (spi_clk, general_on | rst, clk_spi);
+
+	///////////////////////////////////////////////////////////////////////
+	// Processor clock
+	// Level-sensitive wake-up on inference_ready: if the inference is already ready the clock does not
+	// stop, so the wake-up cannot be lost.
 	///////////////////////////////////////////////////////////////////////
 	always @(posedge clk_gen)
 		if (rst || inference_ready)

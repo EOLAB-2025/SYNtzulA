@@ -27,6 +27,7 @@ module service_ihp #(
 	
 	//inputs of servant_clk_gen
 	input wire wb_clk,   
+	input wire spi_clk,  // clock of the SPI: twice the frequency of wb_clk, synchronous with it
 	input wire wb_rst,
 	
 	output wire gate_general, gate_snn, gate_serv,	
@@ -118,20 +119,20 @@ module service_ihp #(
 	
 	
 	
-	wire clk_gen, wb_clk_serv, clk_snn, clk_enc, clk_pmem;
+	wire clk_gen, wb_clk_serv, clk_snn, clk_enc, clk_pmem, clk_spi;
 	wire general_off_req, general_woke, cpu_sleep_req, enc_on_req, inference_ready;
 	wire snn_start, snn_done, enc_ready, enc_active;
 	wire cpu_sleep;
 
 	clock_gating clock_gating_i (
-		.clk(wb_clk), .rst(wb_rst), .timer_irq(timer_irq),
+		.clk(wb_clk), .spi_clk(spi_clk), .rst(wb_rst), .timer_irq(timer_irq),
 		.general_off_req(general_off_req), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req),
 		.inference_ready(inference_ready),
 		.snn_start(snn_start), .snn_done(snn_done),
 		.enc_ready(enc_ready), .enc_active(enc_active),
 		.pmem_rd(output_buffer_ren),
 		.sample_mem_access(i_sample_mem_rd_en | i_sample_mem_wr_en),
-		.clk_gen(clk_gen), .clk_serv(wb_clk_serv), .clk_snn(clk_snn), .clk_enc(clk_enc), .clk_pmem(clk_pmem),
+		.clk_gen(clk_gen), .clk_serv(wb_clk_serv), .clk_snn(clk_snn), .clk_enc(clk_enc), .clk_pmem(clk_pmem), .clk_spi(clk_spi),
 		.general_on(gate_general), .general_woke(general_woke), .cpu_sleep(cpu_sleep)
 	);
 
@@ -184,11 +185,11 @@ module service_ihp #(
 // 																								  //
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	accelerator_top #(.POTENTIAL_WIDTH(WIDTH))
+	accelerator_top #(.POTENTIAL_WIDTH(WIDTH), .DOUBLE_CLOCK(1))
 	acc_top(
 	
 	.wb_clk(clk_gen),
-	.spi_clk(clk_gen),
+	.spi_clk(clk_spi),
 	.wb_rst(wb_rst),
 
 	.i_cpu_adr(wb_acc_adr),

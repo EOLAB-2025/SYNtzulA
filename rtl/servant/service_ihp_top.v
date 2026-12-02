@@ -16,6 +16,7 @@ module service_ihp_top #(
 )
 (
 	input wire  i_clk, i_rst,
+	input wire  i_spi_clk, // clock of the SPI: twice the frequency of i_clk, synchronous with it
 	output wire [3:0] led,
 	input  wire [2:0] buttons,
 	output wire o_flash_ss,
@@ -106,6 +107,7 @@ module service_ihp_top #(
 				.i_flash_miso(i_flash_miso),
 				
 				.wb_clk    (i_clk  ),
+				.spi_clk   (i_spi_clk),
 				.wb_rst    (wb_rst ),
 				.timer_clk (timer_clk),
 				.enb_debug(1'b1),

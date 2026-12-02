@@ -32,6 +32,7 @@ place_pad -row IO_SOUTH  -location [expr $chipH - 70 - 180 - 80    - 50]     "pa
 place_pad -row IO_SOUTH  -location [expr $chipH - 70 - 180 - 80*2  - 50]     "pad_vdd1"    -master sg13g2_IOPadVdd 
 
 
+place_pad -row IO_EAST  -location [expr $offset  + 13*($width + $space_between_pad)]                 "pad_spi_clk" ;
 place_pad -row IO_EAST  -location [expr $offset  + 12*($width + $space_between_pad)]                 "pad_buttons_2" ; 
 place_pad -row IO_EAST  -location [expr $offset  + 11*($width + $space_between_pad)]                 "pad_buttons_1" ;
 place_pad -row IO_EAST  -location [expr $offset  + 10*($width + $space_between_pad)]                 "pad_buttons_0" ; 

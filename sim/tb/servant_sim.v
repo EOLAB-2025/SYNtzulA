@@ -1,6 +1,7 @@
 `default_nettype none
 module servant_sim
   (input wire	      wb_clk,
+   input wire	      spi_clk,
    input wire	      wb_rst,
    output wire [31:0] pc_adr,
    output wire	      pc_vld,
@@ -32,6 +33,7 @@ module servant_sim
 		   #(.SIM(1))
 	`endif
    service_ihp_top (	        .i_clk(wb_clk),
+				.i_spi_clk(spi_clk),
 				.i_rst(wb_rst),
 				.led(),
 				.buttons(buttons),
