@@ -1,5 +1,5 @@
 #define WEIGHT_DEPTH 8192
-#define CHANNELS 96
+#define CHANNELS 24
 // 16-bit samples in spike detection: 2 bytes per channel in the flash, the most significant one first
 #define SAMPLE_BYTES (2*CHANNELS)
 // spike detection settings (SD_BIN_SIZE_ADDR, SD_THR_GAIN_ADDR, SD_REF_PERIOD_ADDR registers):
@@ -12,7 +12,7 @@
 // period = (TIME+2) clock cycles of the timer clock: with TIME 6 and a 100 kHz timer clock, 8 clock cycles = 80 us (12.5 kHz sampling)
 #define TIME 6
 #define LAYERS 4
-#define INPUT_CHANNELS 96
+#define INPUT_CHANNELS 24
 #define NEURON_1 64
 #define NEURON_2 128
 #define NEURON_3 64
