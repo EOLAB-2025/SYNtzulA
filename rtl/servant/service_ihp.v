@@ -111,11 +111,16 @@ module service_ihp #(
 	wire boot_ram_wren;
 	wire rst_processor;
 
-	// Clock del solo processore (serv, i suoi registri, RAM, ROM, GPIO, registro del timer).
-	// Si ferma quando il firmware lo chiede con GATE_CPU e riparte a inferenza pronta:
-	// vedi "CPU SLEEP" in accelerator_if.v. Acceleratore, SPI e UART restano su wb_clk.
-	// Clock gating: tutti i gate e le loro regole sono in clock_gating.v.
-	// wb_clk e' il clock dal pad, mai fermato: lo usa solo quel blocco.
+	// Clock of the processor only (serv, its registers, RAM, ROM, GPIO, timer register).
+	// It stops when the firmware requests it with GATE_CPU and restarts when the inference is ready:
+	// see "CPU SLEEP" in accelerator_if.v. It also stops as soon as the firmware asks for the
+	// general turn-off (GATE_GENERAL), while the general clock stays on until the
+	// sample has been encoded, and restarts on the rising edge of the timer.
+	// Accelerator, SPI and UART stay on wb_clk.
+	// Clock gating: all the gates and their rules are in clock_gating.v.
+	// wb_clk is the clock from the pad, never stopped: only that block uses it.
+	// spi_clk is the second clock from the pad, at twice the frequency of wb_clk: after its gate
+	// (clk_spi) it drives only the SPI master and its control, see spi_acc_control.v.
 	
 	
 	
@@ -126,7 +131,7 @@ module service_ihp #(
 
 	clock_gating clock_gating_i (
 		.clk(wb_clk), .spi_clk(spi_clk), .rst(wb_rst), .timer_irq(timer_irq),
-		.general_off_req(general_off_req), .cpu_sleep_req(cpu_sleep_req), .enc_on_req(enc_on_req),
+		.general_off_req(general_off_req), .cpu_sleep_req(cpu_sleep_req), .bus_free(~wb_acc_cyc), .enc_on_req(enc_on_req),
 		.inference_ready(inference_ready),
 		.snn_start(snn_start), .snn_done(snn_done),
 		.enc_ready(enc_ready), .enc_active(enc_active),

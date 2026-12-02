@@ -7,12 +7,18 @@
 //   clk_gen --> gating_pmem    --> clk_pmem  read of the potential memories
 //   spi_clk --> gating_spi     --> clk_spi   SPI master and its control (clock at twice the frequency)
 //
-//   gate      si accende                                si spegne
-//   general   fronte di salita del timer                firmware (GATE_SERV, poi GATE_GENERAL)
-//   serv      inferenza pronta                          firmware (GATE_CPU)
-//   snn       l'input buffer comincia a consegnare      uscite pronte
-//   enc       firmware (GATE_ENC)                       campione elaborato
-//   pmem      rete accesa, o il processore legge        negli altri cicli
+//   gate      turns on                                  turns off
+//   general   rising edge of the timer                  firmware (GATE_GENERAL), but only
+//                                                       once the encoding has finished the sample
+//                                                       and the network has finished the inference
+//   serv      inference ready                           firmware (GATE_CPU)
+//             rising edge of the timer                  firmware asks for the general turn-off
+//                                                       (GATE_GENERAL): the processor
+//                                                       stops at once, without waiting for the encoding
+//   snn       the input buffer starts delivering        outputs ready
+//   enc       firmware (GATE_ENC)                       sample processed
+//   pmem      network on, or the processor reads        in the other cycles
+//   spi       same as general                           same as general
 //
 // All the gates are open during reset: the resets are synchronous and without a clock they have no effect.
 // After the reset the network and the encoding stay on until the first inference (loading of the
@@ -27,21 +33,22 @@ module clock_gating (
 	input  wire clk,              // clock from the pad, never stopped
 	input  wire spi_clk,          // clock of the SPI from the pad: twice the frequency of clk, synchronous with it
 	input  wire rst,
-	input  wire timer_irq,        // asincrono: viene dal clock lento del timer
+	input  wire timer_irq,        // asynchronous: it comes from the slow clock of the timer
 
-	// richieste del firmware (registro CLOCK_GATING, in accelerator_if)
-	input  wire general_off_req,  // livello: spegni tutto
-	input  wire cpu_sleep_req,    // livello: ferma il processore
-	input  wire enc_on_req,       // impulso: accendi l'encoding
+	// requests of the firmware (CLOCK_GATING register, in accelerator_if)
+	input  wire general_off_req,  // level: turn everything off
+	input  wire cpu_sleep_req,    // level: stop the processor
+	input  wire bus_free,         // the processor has no access to the accelerator in progress
+	input  wire enc_on_req,       // pulse: turn on the encoding
 
-	// stato del sistema
-	input  wire inference_ready,  // livello: uscite della rete pronte e non ancora lette
-	input  wire snn_start,        // l'input buffer comincia a consegnare
-	input  wire snn_done,         // uscite pronte
-	input  wire enc_ready,        // l'input buffer sta consegnando il campione all'encoding
-	input  wire enc_active,       // c'e' un dato in consegna o uno spike in uscita
-	input  wire pmem_rd,          // il processore legge un potenziale di uscita
-	input  wire sample_mem_access,// il processore accede alla memoria dell'input buffer
+	// state of the system
+	input  wire inference_ready,  // level: outputs of the network ready and not yet read
+	input  wire snn_start,        // the input buffer starts delivering
+	input  wire snn_done,         // outputs ready
+	input  wire enc_ready,        // the input buffer is delivering the sample to the encoding
+	input  wire enc_active,       // there is a data item being delivered or a spike at the output
+	input  wire pmem_rd,          // the processor reads an output potential
+	input  wire sample_mem_access,// the processor accesses the memory of the input buffer
 
 	output wire clk_gen,
 	output wire clk_serv,
@@ -70,8 +77,26 @@ module clock_gating (
 	wire timer_rise;
 	assign timer_rise = timer_sync[1] & ~timer_sync[2];
 
-	// general_woke resta alto finche' accelerator_if non ha azzerato la richiesta (lo fa al
-	// primo colpo di clk_gen): senza, la richiesta ancora alta rispegnerebbe subito.
+	// general_woke stays high until accelerator_if has cleared the request (it does so at the
+	// first clock cycle of clk_gen): without it, the request still high would turn it off again at once.
+	//
+	// The turn-off waits for the encoding: enc_on is high from the GATE_ENC of the firmware until
+	// the sample has been read from the flash, delivered to the encoding and the pipeline has
+	// drained (see "Encoding clock" below). The firmware can therefore ask for the turn-off right
+	// after starting the read of a sample, without waiting for the encoding: the clock stops as
+	// soon as the sample has been processed. A turn-off asked with enc_on high and no sample on
+	// its way would never happen.
+	//
+	// The turn-off also waits for the network (snn_on): an inference started by the sample runs
+	// to its end before the clock stops. The network turns on while the encoding is still
+	// delivering the sample, so enc_on and snn_on overlap and the clock cannot stop in between.
+	//
+	// A request still pending at the timer edge (the encoding or the network took longer than
+	// the period, so the clock never stopped) is dropped like one that has been served:
+	// general_woke makes accelerator_if clear it. Otherwise the clock could stop right after
+	// the edge, as soon as the work ends, and stay off for a whole period.
+	reg  enc_on;
+	wire snn_on;
 	reg general_off;
 	always @(posedge clk)
 		if (rst) begin
@@ -82,9 +107,9 @@ module clock_gating (
 				general_woke <= 1'b0;
 			if (timer_rise) begin
 				general_off <= 1'b0;
-				if (general_off)
+				if (general_off || general_off_req)
 					general_woke <= 1'b1;
-			end else if (general_off_req && !general_woke)
+			end else if (general_off_req && !general_woke && !enc_on && !snn_on)
 				general_off <= 1'b1;
 		end
 
@@ -110,12 +135,37 @@ module clock_gating (
 		else if (cpu_sleep_req)
 			cpu_sleep <= 1'b1;
 
-	OPENROAD_CLKGATE gating_serv (clk_gen, ~cpu_sleep | rst, clk_serv);
+	// Second reason to stop the processor: the firmware has asked for the general turn-off.
+	// The general clock (and the SPI one) must stay on until the sample has been read from the
+	// flash and encoded (enc_on), but the processor has nothing left to do: its clock stops as
+	// soon as the write of the request is over (bus_free), like cpu_sleep_req in accelerator_if.
+	//
+	// Wake-up, two cases:
+	//   - the general clock was off: general_woke is high at the first edge of clk_gen and stays
+	//     high until accelerator_if has cleared the request, so serv_off is cleared before the
+	//     request and cannot be set again by it;
+	//   - the general clock never stopped (the sample or the inference took longer than the
+	//     period): timer_rise is seen here directly, because clk_gen is running. The request is
+	//     still high for a few cycles: serv_woke keeps the processor on until accelerator_if has
+	//     cleared it (general_woke is raised in this case too).
+	// In both cases the processor resumes from where it stopped (the mret of the interrupt
+	// routine) and, the timer interrupt being still high, enters the routine again.
+	reg serv_off, serv_woke;
+	always @(posedge clk_gen)
+		if (rst || !general_off_req) begin
+			serv_off  <= 1'b0;
+			serv_woke <= 1'b0;
+		end else if (general_woke || timer_rise) begin
+			serv_off  <= 1'b0;
+			serv_woke <= 1'b1;
+		end else if (!serv_woke && bus_free)
+			serv_off  <= 1'b1;
+
+	OPENROAD_CLKGATE gating_serv (clk_gen, ~(cpu_sleep | serv_off) | rst, clk_serv);
 
 	///////////////////////////////////////////////////////////////////////
 	// Clock of the network and of the read of the potential memories
 	///////////////////////////////////////////////////////////////////////
-	wire snn_on;
 	fsm_on_off       gating_snn_fsm (clk_gen, rst, snn_start, snn_done, snn_on);
 	OPENROAD_CLKGATE gating_snn     (clk_gen, snn_on | rst, clk_snn);
 	OPENROAD_CLKGATE gating_pmem    (clk_gen, snn_on | pmem_rd | rst, clk_pmem);
@@ -127,7 +177,7 @@ module clock_gating (
 	// writes into the memories). It applies to every sample, even those without inference.
 	///////////////////////////////////////////////////////////////////////
 	localparam ENC_DRAIN = 31;
-	reg        enc_on, enc_ready_d, enc_delivered;
+	reg        enc_ready_d, enc_delivered;
 	reg  [4:0] enc_idle_cnt;
 	always @(posedge clk_gen)
 		if (rst) begin
