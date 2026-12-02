@@ -8,10 +8,9 @@
 #define SD_THR_GAIN 5
 #define SD_REF_PERIOD 12
 #define ENCODING_TYPE 1
-// un interrupt del timer per campione: i campioni arrivano a 1 kHz, quindi la rete fa
-// un'inferenza ogni SAMPLES_PER_STEP periodi (10 ms).
-// periodo = (TIME+2) colpi del clock lento (10 kHz): TIME 8 -> 10 colpi -> 1 ms
-#define TIME 8
+// one timer interrupt per sample; the network runs one inference every SAMPLES_PER_STEP periods.
+// period = (TIME+2) clock cycles of the timer clock: with TIME 6 and a 100 kHz timer clock, 8 clock cycles = 80 us (12.5 kHz sampling)
+#define TIME 6
 #define LAYERS 4
 #define INPUT_CHANNELS 96
 #define NEURON_1 32

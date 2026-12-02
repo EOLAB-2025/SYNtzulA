@@ -44,7 +44,13 @@ module servant_clock_gen
 				end
 
 			reg slow_clk_reg = 0;
-			always #50000 slow_clk_reg <= !slow_clk_reg;
+			// Timer clock (simulation only; on the chip it comes from the timer_clk pad).
+			// TIMER_HALF_NS is the half period in ns: the Makefile passes it from TIMER_KHZ.
+			// Without the define: 10 kHz. The timer period is (TIME+2) cycles of this clock.
+			`ifndef TIMER_HALF_NS
+				`define TIMER_HALF_NS 50000
+			`endif
+			always #(`TIMER_HALF_NS) slow_clk_reg <= !slow_clk_reg;
 			assign o_slow_clk = slow_clk_reg;
 
 		 end
@@ -114,7 +120,7 @@ module servant_clock_gen
 						SB_HFOSC 
 						hfosc 
 							( 
-							.CLKHFEN(low_power_mode), // andrebbe a zero per 100 us ma se a 6 MHz funziona lo stesso
+							.CLKHFEN(low_power_mode), // it should go to zero for 100 us but if at 6 MHz it works anyway
 							.CLKHFPU(1'b1), 
 							.CLKHF(o_clk) 
 							); 
