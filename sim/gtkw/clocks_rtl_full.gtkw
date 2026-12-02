@@ -1,0 +1,63 @@
+[*]
+[*] Clock, SPI, UART, encoding and inference in RTL simulation (quad core): every signal
+[*] Usage: gtkwave tb_quad_core_rtl.vcd sim/gtkw/clocks_rtl_full.gtkw
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_rtl.vcd"
+[savefile] "/home/luca/SYNtzulA/sim/gtkw/clocks_rtl_full.gtkw"
+[timestart] 0
+[size] 2756 1100
+[pos] -1 -1
+*-31.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 362
+[signals_width] 430
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-CLOCK
+@28
++{input clk (22 MHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.wb_clk
++{general clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_gen
++{SPI clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_spi
++{processor clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_clk_serv
++{encoding clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.clk_enc
++{clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.clk_snn
++{potential read clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_pmem
++{clk timer (10 kHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.timer_clk
+@200
+-WAKE-UP
+@28
++{timer interrupt} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.timer_irq
++{timer edge (timer_rise)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.timer_rise
++{processor stopped (cpu_sleep)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.cpu_sleep
++{processor stopped (serv_off)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.serv_off
++{general turn-off request} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.general_off_req
+@200
+-SPI
+@28
++{SPI started by the firmware (spi_start)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.acc_top.aif.spi_start
++{flash ss} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.o_flash_ss
++{flash sck} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.o_flash_sck
++{flash mosi} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.o_flash_mosi
++{flash miso} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.i_flash_miso
++{data to the encoding (en)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.en
+@200
+-ENCODING
+@28
++{encoding START: enc_on rises / END: it falls} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.enc_on
++{buffer full, being delivered (enc_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.enc_ready
++{encoding active (enc_active)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.enc_active
++{sample delivered (enc_delivered)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.enc_delivered
++{spikes towards the network (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.valid_bin
+@200
+-SNN INFERENCE
+@28
++{inference START: snn_on rises / END: it falls} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.snn_on
++{outputs ready (valid_potential)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.valid_potential
++{output buffer write} servant_tb.valid_snn
++{inference ready for the processor (snn_valid)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.acc_top.aif.snn_valid
+@200
+-UART
+@28
++{UART tx} servant_tb.q
+[pattern_trace] 1
+[pattern_trace] 0

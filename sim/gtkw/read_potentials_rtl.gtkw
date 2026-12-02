@@ -1,0 +1,68 @@
+[*]
+[*] Reading of the potentials from the processor (RTL quad core)
+[*] Usage: gtkwave tb_quad_core_rtl.vcd sim/gtkw/read_potentials_rtl.gtkw
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_rtl.vcd"
+[savefile] "/home/luca/SYNtzulA/sim/gtkw/read_potentials_rtl.gtkw"
+[timestart] 29217000000
+[size] 2756 1000
+[pos] -1 -1
+*-14.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 362
+[signals_width] 420
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-CLOCK
+@28
++{general clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_gen
+@28
++{potential read clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_pmem
+@200
+-PROCESSOR BUS
+@28
++{request (cyc)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_acc_cyc
+@28
++{write (we)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_acc_we
+@22
++{address} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_acc_adr[31:0]
+@28
++{response (ack)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_acc_ack
+@420
++{data read} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_acc_rdt[31:0]
+@200
+-POTENTIAL READ REQUEST
+@28
++{potential read (output_buffer_ren)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.output_buffer_ren
+@420
++{index of neuron k} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.output_buffer_addr[7:0]
+@420
++{word k/4 (pot_addr)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.pot_addr[7:0]
+@200
+-MEMORY OF CORE 1
+@420
++{start of last layer (rd_base)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.fifo_i.rd_base[7:0]
+@420
++{port B address (rd_addr)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.fifo_i.rd_addr[7:0]
+@28
++{network read (rden)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.fifo_i.rden
+@28
++{processor read (ext_ren)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.layer_lp_l1_i.neuron_lp_i.Voltage_i.fifo_i.ext_ren
+@200
+-OUTPUTS OF THE FOUR MEMORIES
+@420
++{core 1} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.pot_out_1[31:0]
+@420
++{core 2} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.pot_out_2[31:0]
+@420
++{core 3} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.pot_out_3[31:0]
+@420
++{core 4} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.pot_out_4[31:0]
+@420
++{selected potential, towards the bus} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.output_buffer_out[31:0]
+@200
+-UART
+@28
++{UART tx} servant_tb.q
+[pattern_trace] 1
+[pattern_trace] 0

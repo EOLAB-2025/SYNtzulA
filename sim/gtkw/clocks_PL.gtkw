@@ -1,0 +1,80 @@
+[*]
+[*] Post-layout quad core (iEEG): clock, gating, SPI, encoding, inference, UART, idle
+[*] Usage: gtkwave tb_quad_core_PL.vcd sim/gtkw/clocks_PL.gtkw
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_PL.vcd"
+[savefile] "/home/luca/SYNtzulA/sim/gtkw/clocks_PL.gtkw"
+[timestart] 42950137500
+[size] 2756 1000
+[pos] -1 -1
+*-21.000000 42987127500 42987127500 43129282500 43159747500 43167622500 43216627500 43679475278 43726162500 43950172500 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] Aspi_start
+[markername] Bspi_end
+[markername] Cinference_start
+[markername] Dinference_end
+[markername] Euart_start
+[markername] Fuart_end
+[markername] Gidle_start
+[markername] Hidle_end
+[sst_width] 362
+[signals_width] 420
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-CLOCK
+@28
++{input clk (22 MHz)} servant_tb.wb_clk
++{general clk (clk_gen)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.i_wb_clk
++{processor clk (clk_serv)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.clk_serv
++{clk encoding (clk_enc)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_enc
++{clk SNN (clk_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_snn
++{potential read clk (clk_pmem)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_pmem
++{clk timer (10 kHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.timer_clk
+@200
+-GATE ENABLES
+@28
++{gating_general} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_general.E
++{gating_serv} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_serv.E
++{gating_enc} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_enc.E
++{gating_snn} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_snn.E
++{gating_pmem} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_pmem.E
+@200
+-GATING COMMANDS
+@28
++{general clk off (general_off)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.general_off
++{synchronized timer (timer_sync[1])} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.timer_sync[1]
++{firmware: turn off general (gate_general_int)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_general_int
++{firmware: stop processor (gate_cpu_req)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_cpu_req
++{processor stopped (cpu_sleep)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.cpu_sleep
+@200
+-SPI
+@28
++{flash ss (SPI window = low)} servant_tb.servant_sim_i.SPI_SS
++{flash sck} servant_tb.servant_sim_i.SPI_CLK
++{flash mosi} servant_tb.servant_sim_i.SPI_MOSI
++{flash miso} servant_tb.servant_sim_i.SPI_MISO
+@200
+-ENCODING
+@28
++{encoding on (enc_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_on
++{buffer being delivered (enc_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_ready
++{sample delivered (enc_delivered)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.enc_delivered
++{spikes towards the network (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin
+@200
+-SNN INFERENCE
+@28
++{testbench inference window (infer_open)} servant_tb.infer_open
++{SNN on (snn_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clock_gating_i.gating_snn_fsm.gated
++{outputs written (valid_snn)} servant_tb.valid_snn
++{inference ready for the processor (inference_ready)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.inference_ready
+@200
+-UART
+@28
++{UART tx} servant_tb.q
++{end of UART window (uart_done)} servant_tb.uart_done
+@200
+-IDLE
+@28
++{testbench idle window (idle_open)} servant_tb.idle_open
+[pattern_trace] 1
+[pattern_trace] 0

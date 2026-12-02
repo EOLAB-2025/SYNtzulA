@@ -1,0 +1,47 @@
+[*]
+[*] GTKWave Analyzer v3.3.103 (w)1999-2019 BSI
+[*] Wed Dec  2 15:23:01 2026
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_rtl.vcd"
+[dumpfile_mtime] "Wed Dec  2 14:37:38 2026"
+[dumpfile_size] 944210282
+[savefile] "/home/luca/SYNtzulA/sim/gtkw/clocks_rtl.gtkw"
+[timestart] 14034900000
+[size] 2756 1491
+[pos] -51 -51
+*-23.644976 14065748230 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 362
+[signals_width] 618
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-TIMER
+@28
++{timer interrupt} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.timer_irq
+@200
+-CLOCKS
+@28
++{general clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clk_gen
++{processor clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.wb_clk_serv
++{encoding clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.clk_enc
++{SNN clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.clk_snn
+@29
+[color] 1
++{SPI sck (toggles while the sample is read)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.o_flash_sck
+@200
+-FIRMWARE
+@28
++{general turn-off request (GATE_GENERAL)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.general_off_req
+@200
+-SAMPLE
+@28
++{SPI read of the sample (flash ss, low)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.o_flash_ss
++{encoding on (enc_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.enc_on
++{spikes towards the network (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.valid_bin
+@200
+-INFERENCE
+@28
++{network on (snn_on)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.clock_gating_i.snn_on
++{inference ready (snn_valid)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.acc_top.aif.snn_valid
+[pattern_trace] 1
+[pattern_trace] 0

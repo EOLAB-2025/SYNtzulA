@@ -1,0 +1,40 @@
+[*]
+[*] Clock and gating on the post-synthesis netlist (quad core): processor, encoding, SNN
+[*] Usage: gtkwave tb_quad_core_PS.vcd sim/gtkw/clocks_PS.gtkw
+[*]
+[dumpfile] "/home/luca/SYNtzulA/tb_quad_core_PS.vcd"
+[savefile] "/home/luca/SYNtzulA/sim/gtkw/clocks_PS.gtkw"
+[timestart] 32100000000
+[size] 2756 1000
+[pos] -1 -1
+*-27.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 362
+[signals_width] 420
+[sst_expanded] 1
+[sst_vpaned_height] 395
+@200
+-CLOCK
+@28
++{input clk (22 MHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.wb_clk
++{general clk = encoding clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\gating_cell.GCK
++{processor clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.gating_serv.GCK
++{clk SNN} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_snn
++{potential read clk} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.clk_pot_rd
+@200
+-GATING COMMANDS
+@28
++{turn off everything (gate_general)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.acc_top.aif.gate_general_int
++{SNN on (gate_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
++{SNN clk enable} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gating_snn.E
+@200
+-SNN INFERENCE
+@28
++{spikes from the encoding (valid_bin)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.valid_bin
++{START: gate_snn rises / END: it falls} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.gate_snn
++{output buffer write (outputs ready)} servant_tb.valid_snn
+@200
+-UART
+@28
++{UART tx} servant_tb.q
+[pattern_trace] 1
+[pattern_trace] 0
