@@ -42,6 +42,17 @@ and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` =
 `spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd`), image
 `reports/ihp-sg13g2/<DESIGN_NICKNAME>/<FLOW_VARIANT>/final_all.webp.png`.
 
+## Architecture
+
+<p align="center"><img src="images/architecture.svg" width="850"></p>
+
+The RISC-V processor drives the chip through the configuration registers. The SPI master reads
+the samples and the weights from the external flash; the selected encoding turns the samples
+into spikes for the 4-layer SNN accelerator, and the processor sends the output potentials on
+the UART. The clock gating block gives each block its own clock and stops it when the block is
+idle; the slow timer wakes the chip up at every sample. See [Architecture](docs/architecture.md)
+for the detailed block diagram.
+
 ## Deployment flow
 
 <p align="center"><img src="images/deployment_flow.svg" width="600"></p>
