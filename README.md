@@ -54,12 +54,7 @@ and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` = `spike_detection_final`),
 
 Post-layout estimates with a 22.5 MHz system clock and a 45 MHz SPI clock, at the typical corner
 (1.20 V, 25 °C), from the switching activity of the post-layout simulation of the iEEG
-application (spike detection, 24 → 64 → 128 → 64 → 16 network, one sample every 82 µs):
-
-- **Inference**: the SNN accelerator updating the network; it lasts 37.2 µs on the dual core and
-  19.8 µs on the quad core.
-- **SPI read**: one sample read from the flash (19 µs).
-- **Idle**: general clock stopped by the clock gating, only the timer running.
+application.
 
 The power is estimated with Cadence Genus: see [Simulation](docs/simulation.md#power-estimation-with-genus) for how the windows
 are measured.
