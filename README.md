@@ -45,10 +45,10 @@ and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` = `spike_detection_final`),
 
 <div align="center">
 
-| | Inference | SPI read | Idle |
-|:---:|:---:|:---:|:---:|
-| **Dual-core** | 7.60 mW | 4.54 mW | 0.195 mW |
-| **Quad-core** | 10.30 mW | 4.68 mW | 0.257 mW |
+| | Inference | SPI read | Idle | Leakage |
+|:---:|:---:|:---:|:---:|:---:|
+| **Dual-core** | 7.60 mW | 4.54 mW | 0.195 mW | 0.044 mW |
+| **Quad-core** | 10.30 mW | 4.68 mW | 0.257 mW | 0.097 mW |
 
 </div>
 
