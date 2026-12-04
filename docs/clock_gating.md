@@ -28,10 +28,10 @@ timer_clk (pad, never stopped) --> slow timer counter
 
 | Gate | Turns on | Turns off |
 |---|---|---|
-| general | Rising edge of the timer interrupt | Firmware: `GATE_GENERAL`; the clock stops once the encoding has finished the sample and the network has finished the inference |
+| general | Start of a timer period | Firmware: `GATE_GENERAL`; the clock stops once the encoding has finished the sample and the network has finished the inference |
 | spi | Same enable as general | Same enable as general |
 | serv | `VALID_INFERENCE` = 1 (level) | Firmware: `GATE_CPU` |
-| serv | Rising edge of the timer interrupt | Firmware: `GATE_GENERAL`; the processor stops as soon as the write is over, without waiting for the encoding |
+| serv | Start of a timer period | Firmware: `GATE_GENERAL`; the processor stops as soon as the write is over, without waiting for the encoding |
 | snn | The input buffer starts delivering a sample that leads to an inference | The last neuron of the last layer has been updated |
 | pmem | Network on, or the processor reads `V_INFERENCE` | In every other cycle |
 | enc | Firmware: `GATE_ENC`; or any processor access to `SAMPLE_MEM` | The input buffer has delivered the whole sample and the encoding has been idle for 31 cycles |
@@ -42,8 +42,10 @@ first sample).
 
 ### General clock
 
-- The timer interrupt comes from the slow clock domain. It goes through a two flip-flop
-  synchronizer and an edge detector on `wb_clk`, so the gate enable always changes
+- The timer drives `timer_tick`, a signal of the slow clock domain that toggles once per timer
+  period (at the edge where the interrupt line rises), also when the period is a single slow
+  clock cycle (`TIME` = 1). It goes through a two flip-flop synchronizer and a detector of both
+  edges on `wb_clk`, so the gate enable always changes
   synchronously with `wb_clk`.
 - The turn-off request is `GATE_GENERAL`. It is cleared by the hardware at the rising edge of
   the timer interrupt (`general_woke`), whether the clock had stopped or not. Without this, the
@@ -72,8 +74,8 @@ first sample).
 - It restarts on the rising edge of the timer interrupt, together with the general clock or,
   if the general clock never stopped, on its own. The processor resumes from the instruction
   where it stopped (the `mret` of the interrupt routine); the interrupt line is still high, so
-  it enters the routine again. The `mret` must therefore complete within the two slow clock
-  cycles in which the line is high.
+  it enters the routine again. The `mret` must therefore complete within the slow clock
+  cycle in which the line is high (with `TIME` = 1 the line is always high).
 
 ### Network clock
 
@@ -105,7 +107,7 @@ first sample).
 - The inference may last longer than a timer period, but it must end before the next sample
   that sends spikes to the network is delivered (every sample in delta modulation, the last
   sample of the next window in spike detection). The outputs must be read with the network idle.
-- The interrupt line stays high for two cycles of the slow clock. An `mret` executed while it
+- The interrupt line stays high for one cycle of the slow clock (always, with `TIME` = 1). An `mret` executed while it
   is high re-enters the interrupt routine. A routine that ends with `GATE_GENERAL` needs no
   wait: the processor clock stops before the `mret`, which runs at the next timer interrupt.
 - The turn-off is asked by a single write of `GATE_GENERAL`. The processor clock stops after

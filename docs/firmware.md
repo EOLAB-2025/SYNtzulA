@@ -69,14 +69,15 @@ The outputs are sent on the UART most significant byte first, one value per outp
 
 ## Timer
 
-The timer counts cycles of the slow clock `timer_clk` (100 kHz for iEEG, 10 kHz for sEMG). Writing the timer address sets
-the compare value `TIME` and restarts the counter. The interrupt period is `TIME + 2` slow-clock
-cycles, and the interrupt line stays high for two of them.
+The timer counts cycles of the slow clock `timer_clk` (12.2 kHz for iEEG, 10 kHz for sEMG). Writing the timer address sets
+the compare value `TIME` and restarts the counter. The interrupt period is `TIME` slow-clock
+cycles, and the interrupt line stays high for one of them. With `TIME` = 1 there is one period
+per slow-clock cycle and the line stays high.
 
 | Application | `TIME` | Period |
 |---|---|---|
-| sEMG | 48 | 5 ms |
-| iEEG | 6 | 80 us |
+| sEMG | 50 | 5 ms |
+| iEEG | 1 | 82 us |
 
 The interrupt routine `irq_entry()` is entered directly from `mtvec`. It ends with a normal
 return, not `mret`: it returns into `main()`, right after the call that set the timer, where an
@@ -120,7 +121,7 @@ Every timer period (`irq_entry`):
   interrupt runs the same instructions. With `SEND_UART` = 1 every interrupt first reads
   `VALID_INFERENCE`; if it is 1, the routine sends the outputs on the UART and clears it before
   starting the new sample, so the outputs are read with the network idle. The transmission
-  lasts longer than a 12.5 kHz sampling period, so it is not compatible with real-time
+  lasts longer than a 12.2 kHz sampling period, so it is not compatible with real-time
   operation. The outputs stay readable in `V_INFERENCE` until the next inference.
 - **Real time:** the work of the processor for a sample must end before the next timer interrupt,
   and the inference must end before the last sample of the next step is delivered. The testbench

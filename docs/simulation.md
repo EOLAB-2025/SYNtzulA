@@ -9,7 +9,7 @@ testbench contains:
 - a UART decoder for the bytes sent by the chip (`sim/tb/uart_decoder.v`);
 - the check of the inferences against `sim/target/<app>/snn_inference.txt`.
 
-The testbench clock is 22.5 MHz by default (`CLK_MHZ`); the SPI clock is twice that (45 MHz) and synchronous with it. The timer clock is 100 kHz for iEEG and 10 kHz for sEMG by default (`TIMER_KHZ`). The simulation stops
+The testbench clock is 22.5 MHz by default (`CLK_MHZ`); the SPI clock is twice that (45 MHz) and synchronous with it. The timer clock is 12.2 kHz for iEEG and 10 kHz for sEMG by default (`TIMER_KHZ`). The simulation stops
 after 700 ms of simulated time, or earlier with `POWER=1`.
 
 ## Targets
@@ -46,7 +46,7 @@ The application selects:
 | `FAST_UART` | 1 | RTL | 1: UART at about 2 Mbaud in simulation; 0: chip speed |
 | `SKIP_BOOT` | 0 | all | 1: write the firmware straight into the RAM, skip the UART upload |
 | `CLK_MHZ` | 22.5 | all | Frequency of the system clock of the testbench. The UART timings of the testbench follow it. The SPI clock is twice this frequency. |
-| `TIMER_KHZ` | 100 (iEEG), 10 (sEMG) | all | Frequency of the timer clock. Timer period = (`TIME`+2) cycles: iEEG, `TIME` = 6 at 100 kHz, one sample every 80 us (12.5 kHz); sEMG, `TIME` = 48 at 10 kHz, one sample every 5 ms. |
+| `TIMER_KHZ` | 12.2 (iEEG), 10 (sEMG) | all | Frequency of the timer clock. Timer period = `TIME` cycles: iEEG, `TIME` = 1 at 12.2 kHz, one sample per timer clock cycle (82 us); sEMG, `TIME` = 50 at 10 kHz, one sample every 5 ms. |
 | `VCD` | 0 | netlist | 1: write the waveform file. RTL targets always write it. |
 | `POWER` | 0 | netlist | 1: record the power windows, see below |
 | `WINDOW` | 2 | netlist | Which inference to use for the power windows |
@@ -70,14 +70,22 @@ The reference files in `sim/target/<app>/` come from the bit-accurate Python mod
 
 ## Gate-level simulation
 
-The netlist targets first copy the netlist out of the OpenROAD Flow Scripts results, so the
-back-end flow must have been run for that variant (see [Physical design](physical_design.md)):
+The post-layout netlists are in the repository (`ORFS_netlists/final_layout/<Dual|Quad>Core.v`,
+as written by OpenROAD), so the post-layout simulation works without running the back-end flow.
+The post-synthesis netlists are not: they are copied out of the OpenROAD Flow Scripts results,
+so the flow must have been run for that variant (see [Physical design](physical_design.md)).
 
 ```
 $(OPENROAD_PATH)/flow/results/ihp-sg13g2/SYNtzulA_<Dual|Quad>Core/<variant>/1_synth.v  -> ORFS_netlists/post_synthesis/<Dual|Quad>Core.v
 $(OPENROAD_PATH)/flow/results/ihp-sg13g2/SYNtzulA_<Dual|Quad>Core/<variant>/6_final.v  -> ORFS_netlists/final_layout/<Dual|Quad>Core.v
 ```
 
+- Post-layout: if the ORFS results hold a `6_final.v` for the variant, it replaces the netlist in
+  the repository; otherwise the netlist in the repository is used. If the ORFS run was started
+  but has not finished (no `6_final.v` yet), the target stops with an error, because the netlist
+  in the repository may belong to an older layout: `USE_REPO_NETLIST=1` forces it.
+- The netlists are compiled as OpenROAD wrote them. The memory of the encoding (deltas or
+  initial thresholds of the selected application) is preloaded by the testbench.
 - `<variant>` is the `FLOW_VARIANT` of the configuration installed in ORFS by the last
   `make setup_orfs`. Pass `ORFS_VARIANT=<name>` to use another run.
 - After the copy, a `sed` command adds the preload file to encoding memory 2 (instance
@@ -132,7 +140,7 @@ The power estimation uses the post-layout netlist and the activity of a post-lay
    make genus_power CORE=quad              # add IEEG for the iEEG application, CORNER=slow|fast for other corners
    ```
 
-   `tools/gen_genus_power.py` creates `tmp/SYNtzulA_<Dual|Quad>Core_<variant>/` and a zip file
+   `tools/gen_genus_power.py` creates `genus_scripts/SYNtzulA_<Dual|Quad>Core_<variant>/` and a zip file
    with one Genus script per window (`power_inference.tcl`, `power_idle.tcl`, `power_spi.tcl`,
    `power_uart.tcl`), the liberty files of the corner, the final netlist, SDC and SPEF, the VCD
    and the window file. It warns when these files do not belong to the same run.

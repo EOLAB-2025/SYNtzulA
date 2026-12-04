@@ -23,9 +23,7 @@ module service_ihp_chip
 	// output wire gate_snn, gate_serv,	  
 	input  wire timer_clk,   
 	
-	output wire output_buffer_wr_en_debug,
 	//output wire signed [15:0] p1, p2,
-	input  wire enb_debug,
 	
 	output wire o_txd,
 	input  wire i_rxd
@@ -36,10 +34,9 @@ module service_ihp_chip
        wire [3:0] led_i;
        wire signed [15:0] p1_i, p2_i;
        
-       wire wb_clk_i, spi_clk_i, wb_rst_i, enb_debug_i, timer_clk_i, i_flash_miso_i;
+       wire wb_clk_i, spi_clk_i, wb_rst_i, timer_clk_i, i_flash_miso_i;
        wire o_flash_ss_i, o_flash_sck_i, o_flash_mosi_i;
        wire gate_general_i, gate_snn_i, gate_serv_i;
-       wire output_buffer_wr_en_debug_i;
     
        wire o_txd_i;
        wire i_uart_rx;
@@ -51,7 +48,6 @@ module service_ihp_chip
        
        
        sg13g2_IOPadIn        pad_wb_rst          (.pad(wb_rst),       .p2c(wb_rst_i));
-       sg13g2_IOPadIn        pad_enb_debug       (.pad(enb_debug),    .p2c(enb_debug_i));    
        sg13g2_IOPadIn        pad_timer_clk       (.pad(timer_clk),    .p2c(timer_clk_i));
        
        sg13g2_IOPadIn        pad_i_flash_miso    (.pad(i_flash_miso), .p2c(i_flash_miso_i));       
@@ -63,7 +59,6 @@ module service_ihp_chip
        sg13g2_IOPadIn        pad_buttons_1    (.pad(buttons[1]),    .p2c(buttons_i[1]));
        sg13g2_IOPadIn        pad_buttons_2    (.pad(buttons[2]),    .p2c(buttons_i[2]));
        
-       sg13g2_IOPadOut16mA   pad_output_buffer_wr_en_debug (.pad(output_buffer_wr_en_debug), .c2p(output_buffer_wr_en_debug_i));
        sg13g2_IOPadOut16mA   pad_o_txd  (.pad(o_txd),   .c2p(o_txd_i));   
 
 
@@ -95,10 +90,9 @@ module service_ihp_chip
 		//.gate_snn       (gate_snn_i),
 		//.gate_serv      (gate_serv_i),
 
-		.enb_debug(enb_debug_i),
-		
-		
-		.output_buffer_wr_en_debug(output_buffer_wr_en_debug_i)
+		// enable of the boot ROM, of the processor RAM and of the input buffer read: always on
+		// (it was a debug pad)
+		.enb_debug(1'b1)
 		//.p1(p1_i), .p2(p2_i)
 
 	);	

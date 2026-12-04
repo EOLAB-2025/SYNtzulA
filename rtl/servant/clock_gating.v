@@ -8,11 +8,11 @@
 //   spi_clk --> gating_spi     --> clk_spi   SPI master and its control (clock at twice the frequency)
 //
 //   gate      turns on                                  turns off
-//   general   rising edge of the timer                  firmware (GATE_GENERAL), but only
+//   general   timer period (timer_tick)                 firmware (GATE_GENERAL), but only
 //                                                       once the encoding has finished the sample
 //                                                       and the network has finished the inference
 //   serv      inference ready                           firmware (GATE_CPU)
-//             rising edge of the timer                  firmware asks for the general turn-off
+//             timer period (timer_tick)                 firmware asks for the general turn-off
 //                                                       (GATE_GENERAL): the processor
 //                                                       stops at once, without waiting for the encoding
 //   snn       the input buffer starts delivering        outputs ready
@@ -25,15 +25,15 @@
 // weights and of the first sample).
 //
 // Constraint for the firmware: the work of the processor in one period must finish before the
-// next timer. The timer interrupt is a pulse (two clock cycles of the slow clock) and the general
-// clock turns back on only on its edge: a turn-off requested after that edge lasts a whole period.
+// next timer. The timer toggles timer_tick once per period and the general
+// clock turns back on only on that toggle: a turn-off requested after that edge lasts a whole period.
 // The encoding and the network may instead still be working at the next timer: the general clock
 // simply stays on, and a turn-off request still pending at the timer edge is dropped.
 module clock_gating (
 	input  wire clk,              // clock from the pad, never stopped
 	input  wire spi_clk,          // clock of the SPI from the pad: twice the frequency of clk, synchronous with it
 	input  wire rst,
-	input  wire timer_irq,        // asynchronous: it comes from the slow clock of the timer
+	input  wire timer_tick,       // asynchronous: it toggles once per timer period, on the slow clock of the timer
 
 	// requests of the firmware (CLOCK_GATING register, in accelerator_if)
 	input  wire general_off_req,  // level: turn everything off
@@ -64,18 +64,19 @@ module clock_gating (
 
 	///////////////////////////////////////////////////////////////////////
 	// General clock
-	// timer_irq goes through a two flip-flop synchronizer on the never stopped clock, then through an
-	// edge detector: the enable of the gate always changes synchronously with clk.
+	// timer_tick toggles once per timer period, also when the period is a single cycle of the slow
+	// clock. It goes through a two flip-flop synchronizer on the never stopped clock, then through a
+	// detector of both edges (timer_rise = start of a timer period): the enable of the gate always changes synchronously with clk.
 	///////////////////////////////////////////////////////////////////////
 	reg [2:0] timer_sync;
 	always @(posedge clk)
 		if (rst)
 			timer_sync <= 3'b000;
 		else
-			timer_sync <= {timer_sync[1:0], timer_irq};
+			timer_sync <= {timer_sync[1:0], timer_tick};
 
 	wire timer_rise;
-	assign timer_rise = timer_sync[1] & ~timer_sync[2];
+	assign timer_rise = timer_sync[1] ^ timer_sync[2];
 
 	// general_woke stays high until accelerator_if has cleared the request (it does so at the
 	// first clock cycle of clk_gen): without it, the request still high would turn it off again at once.

@@ -75,8 +75,8 @@ See [SNN core](snn_core.md#limits).
   `o_flash_sck` runs at half of `spi_clk`, that is at the frequency of `wb_clk`, while the data
   are read. The pulses from the SPI control to the accelerator interface last two `spi_clk`
   cycles, so the `wb_clk` side samples each of them once (`DOUBLE_CLOCK` in `spi_acc_control.v`).
-- `timer_clk` is the slow clock of the timer: 100 kHz for the iEEG application (one sample every
-  80 µs with `TIME` = 6) and 10 kHz for sEMG; the constraints still use 122 kHz (8197 ns period). It never stops: it is what wakes the chip up.
+- `timer_clk` is the slow clock of the timer: 12.2 kHz for the iEEG application (one sample per
+  clock cycle, every 82 µs, with `TIME` = 1) and 10 kHz for sEMG; the constraints use 20 kHz (50000 ns period). It never stops: it is what wakes the chip up.
 - All the other clocks are gated copies of `wb_clk` and `spi_clk`. See [Clock gating](clock_gating.md).
 - The resets are synchronous. All the clock gates are forced open during reset.
 
@@ -149,8 +149,6 @@ Defined in `rtl/servant/service_ihp_chip.v`:
 | `o_flash_sck`, `o_flash_mosi`, `o_flash_ss` | out | SPI flash |
 | `i_flash_miso` | in | SPI flash |
 | `buttons[2:0]` | in | Read by the firmware through the GPIO register. Both applications wait at start-up until the GPIO bits [31:28] are 0, so the buttons must be low. |
-| `enb_debug` | in | Enable of the boot ROM, of the processor RAM and of the input buffer read. **Must be tied high** for the chip to work. |
-| `output_buffer_wr_en_debug` | out | Debug: pulses each time a group of output-layer neurons is updated (`NEURON_4/2` pulses per inference on the dual core, `NEURON_4/4` on the quad core). The testbench uses it to sample the outputs. |
 
 Supply pads: two sets of core and I/O supply pads on the north and south sides. See
 [Physical design](physical_design.md#pad-ring).

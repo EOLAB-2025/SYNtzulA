@@ -243,7 +243,7 @@ WINDOWS (from sim/results/{app}/power_windows.txt)
     In the scripts they are in ps, the units of the VCD ($timescale 1ps): x1000.
 
     Inference: from the first enable that reaches the SNN (valid_bin, first group of spikes
-    delivered by the encoding) to the last pulse of output_buffer_wr_en_debug (outputs
+    delivered by the encoding) to the last pulse of output_buffer_wr_en (outputs
     written). It is the work of the network alone: it does not include reading of the sample,
     encoding and sending of the result on the UART.
     Idle: gate_general = 0, i.e. clock stopped by the general clock gating.
@@ -276,7 +276,7 @@ def main():
                     help=f"scope of the DUT inside the VCD (default {VCD_SCOPE}); "
                          f"if the annotation stays at 0%% try the full path "
                          f"'servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip'")
-    ap.add_argument("--outdir", default=None, help="where to build the tree (default tmp/, ignored by git)")
+    ap.add_argument("--outdir", default=None, help="where to build the tree (default genus_scripts/, contents ignored by git)")
     ap.add_argument("--no-zip", action="store_true", help="do not create the zip")
     ap.add_argument("--zip-level", default="1", help="zip compression 1..9 (default 1: the VCDs are huge)")
     args = ap.parse_args()
@@ -300,7 +300,7 @@ def main():
 
     warns = check_freshness(netlist, vcd, win_file)
 
-    outdir = args.outdir or os.path.join(REPO, "tmp")
+    outdir = args.outdir or os.path.join(REPO, "genus_scripts")
     os.makedirs(outdir, exist_ok=True)
     stage = os.path.join(outdir, f"{CORE_DIR[args.core]}_{args.variant}")
     if os.path.exists(stage):

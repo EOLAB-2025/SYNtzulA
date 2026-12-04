@@ -110,7 +110,6 @@ module service_ihp_top #(
 				.spi_clk   (i_spi_clk),
 				.wb_rst    (wb_rst ),
 				.timer_clk (timer_clk),
-				.enb_debug(1'b1),
 				
 				.o_txd(o_txd),
 				.i_rxd(i_rxd)

@@ -6,6 +6,7 @@ module servant(
 	output wire [3:0]   led,
 	input  wire [2:0]   buttons,
 	output wire 	    timer_irq,	
+	output wire 	    timer_tick,	// toggles once per timer period (wake-up event)
 
 	output wire [31:0]  o_wb_acc_adr,
 	output wire [31:0]  o_wb_acc_dat,
@@ -211,6 +212,7 @@ wire wb_timer_rdt_debug;
 			.slow_clk (timer_clk),
 			.i_rst    (wb_rst),
 			.o_irq    (timer_irq),
+			.o_tick   (timer_tick),
 			.i_wb_cyc (wb_timer_cyc),
 			.i_wb_we  (wb_timer_we) ,
 			.i_wb_dat (wb_timer_dat),

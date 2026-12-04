@@ -1,6 +1,6 @@
 #define WEIGHT_DEPTH 8192
 #define CHANNELS 16
-#define TIME 48
+#define TIME 50
 #define INPUT_CHANNELS 32
 #define NEURON_1 32
 #define NEURON_2 32

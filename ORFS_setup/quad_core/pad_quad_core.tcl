@@ -46,8 +46,6 @@ place_pad -row IO_EAST  -location [expr $offset  + 3*($width + $space_between_pa
 place_pad -row IO_EAST  -location [expr $offset  + 2*($width + $space_between_pad)]                  "pad_o_flash_sck" ; 
 place_pad -row IO_EAST  -location [expr $offset  + 1*($width + $space_between_pad)]                  "pad_o_flash_mosi" ;
 
-place_pad -row IO_WEST  -location [expr $offset  + 4*($width + $space_between_pad)]                  "pad_output_buffer_wr_en_debug" ;
-place_pad -row IO_WEST  -location [expr $offset  + 5*($width + $space_between_pad)]                 "pad_enb_debug" ;
 
 
 

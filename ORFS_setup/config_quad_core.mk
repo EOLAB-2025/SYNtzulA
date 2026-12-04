@@ -1,7 +1,7 @@
 export DESIGN_NAME     = service_ihp_chip
 export PLATFORM        = ihp-sg13g2
 export DESIGN_NICKNAME = SYNtzulA_QuadCore
-export FLOW_VARIANT    = spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd
+export FLOW_VARIANT    = spike_detection_final
 
 export DIE_AREA   =   0   0 2735 2485
 export CORE_AREA  = 285 285 2450 2200
@@ -55,7 +55,9 @@ export REMOVE_ABC_BUFFERS = 1
 # Needs the SYNTH_ABC_SCRIPT hook in ORFS scripts/synth_preamble.tcl.
 export SYNTH_ABC_SCRIPT = ./designs/$(PLATFORM)/SYNtzulA/common/abc_speed_no_wireload.script
 
-export  HOLD_SLACK_MARGIN = 0.2 
+# 0.2 ns was not enough: the quad core closed with one hold violation of -0.04 ns after the
+# final extraction (clock_gating timer_sync -> serv_woke, ungated to gated branch of wb_clk).
+export  HOLD_SLACK_MARGIN = 0.3
 # 3 ns was not reachable on an 8 ns clock (global route failed with GRT-0232 after the
 # resizer reworked hundreds of cells); 0.3 ns left no reserve for the ~1 ns lost between
 # global route and the final extraction (final slack -0.98 ns).

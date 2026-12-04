@@ -89,3 +89,40 @@ estimate_parasitics -placement
 # count still explodes at 5_1_grt, then nothing has moved and the estimate is
 # still hiding the problem - do not read the final slack as an improvement.
 report_check_types -max_slew -max_capacitance -max_fanout -violators
+
+##############################################################################
+# Extra hold repair on the paths from spi_clk to wb_clk (SPI_TO_WB_HOLD_EXTRA, in ns).
+#
+# The registers of the SPI master (spi_clk tree) feed the registers of the accelerator
+# interface (wb_clk tree, after the general clock gate). The two trees start from two pads
+# and are not balanced with each other: on the dual core the capture clock arrives about
+# 1.1 ns after the launch clock. The hold repair compensates with delay buffers on the data,
+# but the latency of the gated wb_clk tree is underestimated before routing: with
+# HOLD_SLACK_MARGIN = 0.3 these paths had +0.30 ns after CTS and -0.15 ns after the final
+# extraction (6 violations, spi.rd_data -> aif.data1/data2).
+#
+# Raising HOLD_SLACK_MARGIN for the whole design is not an option: 0.7 inserted 5528 hold
+# buffers instead of 554, the wire length went from 2.1 to 7.3 million um and global route
+# failed with congestion (GRT-0116).
+#
+# So the extra margin is asked only where it is needed: a hold uncertainty between the two
+# clocks is set, the hold repair is run again, and the uncertainty is removed, so that the
+# SDC written by the flow and the final reports are not changed.
+##############################################################################
+if { [info exists ::env(SPI_TO_WB_HOLD_EXTRA)] && $::env(SPI_TO_WB_HOLD_EXTRA) ne "" } {
+    puts "Extra hold repair spi_clk -> wb_clk: $::env(SPI_TO_WB_HOLD_EXTRA) ns"
+    set_clock_uncertainty -hold $::env(SPI_TO_WB_HOLD_EXTRA) \
+        -from [get_clocks spi_clk] -to [get_clocks wb_clk]
+    # -setup_margin: without it the hold buffers may use up the setup slack down to zero
+    # (first try: the path to wmem0_2047/A_MEN went from 0.73 to 0.03 ns of setup slack).
+    repair_timing -hold -hold_margin $::env(HOLD_SLACK_MARGIN) \
+        -setup_margin $::env(SETUP_SLACK_MARGIN) -verbose
+    unset_clock_uncertainty -hold -from [get_clocks spi_clk] -to [get_clocks wb_clk]
+
+    set result [catch {detailed_placement} msg]
+    if {$result != 0} {
+        utl::error FLW 105 "detailed_placement failed after the spi_clk -> wb_clk hold repair: $msg"
+    }
+    check_placement -verbose
+    estimate_parasitics -placement
+}

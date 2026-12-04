@@ -17,11 +17,11 @@ set spi_clk_period [expr {$clk_period / 2.0}]
 create_clock -name spi_clk -period $spi_clk_period [get_ports spi_clk]
 
 #################################################################### Clock of the timer in charge of the gating
-# 122 kHz: with TIME = 8 the timer period is 10 cycles = 82 us, one sample at 12.2 kHz (iEEG).
-# It also covers the 10 kHz used by the sEMG application.
+# 20 kHz: upper bound. The applications use 12.2 kHz (iEEG, one sample per timer clock cycle)
+# and 10 kHz (sEMG).
 set clk_name  timer_clk
 set clk_port_name timer_clk
-set clk_period 8197
+set clk_period 50000
 set clk_port [get_ports $clk_port_name]
 create_clock -name $clk_name -period $clk_period $clk_port
 

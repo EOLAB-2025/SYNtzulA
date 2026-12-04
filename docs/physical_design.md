@@ -46,21 +46,23 @@ To compare the settings of two runs, diff their files in `ORFS_setup/runs/`.
 ## Configurations
 
 The two configurations use the same flow settings. They differ only in the floorplan
-(die and core area, macro placement, pad ring, number of PDN stripes) and in the placement density.
+(die and core area, macro placement, pad ring, number of PDN stripes) and in one extra hold
+repair step, used only by the dual core.
 
 | | Dual core | Quad core |
 |---|---|---|
 | `DESIGN_NICKNAME` | `SYNtzulA_DualCore` | `SYNtzulA_QuadCore` |
-| Current `FLOW_VARIANT` | `spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd` | same |
+| Current `FLOW_VARIANT` | `spike_detection_final` | same |
 | Die area (µm) | 2230 × 2285 | 2735 × 2485 |
 | Core area (µm) | (285, 285) – (1945, 2000) | (285, 285) – (2450, 2200) |
-| `PLACE_DENSITY` | 0.75 | 0.7 |
+| `PLACE_DENSITY` | 0.7 | 0.7 |
+| `SPI_TO_WB_HOLD_EXTRA` | 0.4 ns | not set |
 
 Shared settings:
 
 | Setting | Value |
 |---|---|
-| `SETUP_SLACK_MARGIN` / `HOLD_SLACK_MARGIN` | 1 ns / 0.2 ns |
+| `SETUP_SLACK_MARGIN` / `HOLD_SLACK_MARGIN` | 1 ns / 0.3 ns |
 | `REMOVE_ABC_BUFFERS` | 1 |
 | `SYNTH_ABC_SCRIPT` | `common/abc_speed_no_wireload.script` |
 | Pad nets do-not-touch (`POST_FLOORPLAN_TCL`) | yes |
@@ -74,9 +76,30 @@ memory wrappers, SERV and the SoC. Both configurations add the SRAM macros
 `RM_IHPSG13_1P_256x48`, `1P_256x64`, `2P_256x32`, `1P_2048x64` and `1P_1024x64` (typical corner,
 1.20 V, 25 °C).
 
-The quad core closed timing with these settings, with no setup, hold or routing violations.
-The dual core completed the flow with the same settings with no routing violations and no
-setup violations, but with 4 hold violations (worst hold slack -0.10 ns).
+Both layouts close with no routing violations and no setup or hold violations (typical corner):
+
+| | Dual core | Quad core |
+|---|---|---|
+| Worst setup slack | 0.38 ns | 0.09 ns |
+| Worst hold slack | 0.21 ns | 0.14 ns |
+| Detailed route | 14 iterations, 44 min | 19 iterations, 60 min |
+
+How the hold margins were found:
+
+- `HOLD_SLACK_MARGIN` 0.2 ns left one hold violation on the quad core (-0.04 ns, in the clock
+  gating, from the ungated to the gated branch of `wb_clk`); 0.3 ns closed it.
+- On the dual core 0.3 ns left 6 hold violations (worst -0.15 ns), all from the registers of the
+  SPI master (`spi_clk` tree) to the registers of the accelerator interface (`wb_clk` tree after
+  the general clock gate). The two trees start from two pads and are not balanced with each
+  other, and the latency of the gated tree is underestimated before routing.
+- Raising `HOLD_SLACK_MARGIN` for the whole design does not work: with 0.7 ns the flow inserted
+  5528 hold buffers instead of 554, the wire length went from 2.1 to 7.3 million µm and global
+  route failed with congestion.
+- `SPI_TO_WB_HOLD_EXTRA` asks for the extra margin only on those paths: at the end of CTS,
+  `post_cts_repair.tcl` sets a hold uncertainty between `spi_clk` and `wb_clk`, runs the hold
+  repair again (keeping the setup margin) and removes the uncertainty, so the SDC written by the
+  flow and the final reports are unchanged. It added 414 hold buffers; the paths between the two
+  clocks close with at least 0.45 ns of hold slack.
 
 ## Constraints
 
@@ -86,10 +109,11 @@ Both variants (`*/constraint_*_core.sdc`):
   large margin.
 - `spi_clk`: half the period of `wb_clk` (4 ns), synchronous with `wb_clk`: the paths between
   the two domains are timed on one `spi_clk` period.
-- `timer_clk`: 100 µs period (10 kHz).
+- `timer_clk`: 50 µs period (20 kHz), asynchronous to `wb_clk` and `spi_clk`
+  (`set_clock_groups -asynchronous`).
 - `set_max_fanout 8`.
 - No constraints for the gated clocks (they are derived by the tool through the clock gates),
-  no I/O delays, no clock groups.
+  no I/O delays.
 
 - A 2-cycle multicycle path (setup 2, hold 1) from the `snn_address` register of the
   accelerator interface to the input pins of the weight memories (`weight_mem.mem*` on the quad
@@ -114,8 +138,7 @@ Both variants (`*/constraint_*_core.sdc`):
 - I/O sites `sg13g2_ioSite`, corner cells, I/O fillers, bond pads `bondpad_70x70`.
 - Supply: core (`sg13g2_IOPadVdd`, `IOPadVss`) and I/O (`IOPadIOVdd`, `IOPadIOVss`) pads, two
   sets on the north side and two on the south side.
-- Signal pads: on the east side, except the two debug pads, which are on the west side in the
-  quad core.
+- Signal pads: all on the east side.
 
 ## Power distribution
 
@@ -133,7 +156,7 @@ Both variants (`*/constraint_*_core.sdc`):
 | `abc_speed_no_wireload.script` | `SYNTH_ABC_SCRIPT` | ABC script for synthesis without the liberty wire-load model. The model is chosen by design area in steps; the quad core sits on a step boundary, which made the number of ABC buffers jump between 13k and 40k from one run to the next. |
 | `pad_nets_dont_touch.tcl` | `POST_FLOORPLAN_TCL` | Marks the nets between pads and core as do-not-touch, so hold repair cannot insert cells on them. Done in the database, because `write_sdc` drops `set_dont_touch`. |
 | `repair_helpers.tcl` | `REPAIR_HELPERS_TCL` | Adds `-max_wire_length` to the `repair_design` calls of ORFS, which never passes it. Without it long nets are never split. |
-| `post_cts_repair.tcl` | `POST_CTS_TCL` | `repair_design` with wire splitting and slew/cap margins after CTS, then legalization. |
+| `post_cts_repair.tcl` | `POST_CTS_TCL` | `repair_design` with wire splitting and slew/cap margins after CTS, then legalization. With `SPI_TO_WB_HOLD_EXTRA` set, also the extra hold repair on the paths from `spi_clk` to `wb_clk`. |
 | `pre_global_route.tcl` | `PRE_GLOBAL_ROUTE` | Looser wire length limit (1000 µm) before global route. |
 | `check_pdn.tcl` | `POST_PDN_TCL` | Power grid check after PDN generation. Not used by the current configurations. |
 
@@ -188,6 +211,7 @@ named by the variant; the second is what changed in the configuration file.
 | `..._all_gated_flow_mod` | Same | Pad nets do-not-touch, wire splitting, post-CTS and pre-route repair, setup margin 1 ns |
 | `..._flow_mod_margins` | Same | Slew and cap margin 20 %, Metal3 signal RC |
 | `..._flow_mod_margins_pot_rd` | Outputs read from the state memories (no output buffer) | `SYNTH_ABC_SCRIPT` |
+| `spike_detection_final` | Separate SPI clock pad (`spi_clk`); timer period of `TIME` cycles with a wake-up toggle (`timer_tick`) | Timer clock constraint 20 kHz, asynchronous to the other clocks; the two debug pads (`enb_debug`, `output_buffer_wr_en_debug`) removed; quad core: 180 µm instead of 80 µm between the two weight memories of each column; dual core: `PLACE_DENSITY` 0.7 instead of 0.75; `HOLD_SLACK_MARGIN` 0.3 ns instead of 0.2 ns; dual core: `SPI_TO_WB_HOLD_EXTRA` 0.4 ns |
 
 The last one is the current `config_quad_core.mk`, and the current `config_dual_core.mk` uses the
 same variant name (its run is saved as well). The older dual-core run is saved as

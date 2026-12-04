@@ -1,7 +1,7 @@
 export DESIGN_NAME     = service_ihp_chip
 export PLATFORM        = ihp-sg13g2
 export DESIGN_NICKNAME = SYNtzulA_DualCore
-export FLOW_VARIANT    = spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd
+export FLOW_VARIANT    = spike_detection_final
 
 export DIE_AREA   =   0   0 2230 2285
 export CORE_AREA  = 285 285 1945 2000
@@ -44,7 +44,7 @@ export FOOTPRINT_TCL = $(DESIGN_HOME)/$(PLATFORM)/SYNtzulA/dual_core/pad_dual_co
 export PDN_TCL = $(DESIGN_HOME)/$(PLATFORM)/SYNtzulA/dual_core/pdn_dual_core.tcl
 
 
-export PLACE_DENSITY = 0.75
+export PLACE_DENSITY = 0.7
 
 # Same flow settings as the quad core (see config_quad_core.mk for the measurements
 # behind each one). Floorplan, macro placement, density and PDN stay those of the dual core.
@@ -58,7 +58,10 @@ export REMOVE_ABC_BUFFERS = 1
 # Needs the SYNTH_ABC_SCRIPT hook in ORFS scripts/synth_preamble.tcl.
 export SYNTH_ABC_SCRIPT = ./designs/$(PLATFORM)/SYNtzulA/common/abc_speed_no_wireload.script
 
-export  HOLD_SLACK_MARGIN = 0.2
+export  HOLD_SLACK_MARGIN = 0.3
+# Extra hold margin, in ns, only on the paths from spi_clk to wb_clk: with 0.3 ns alone they
+# closed at -0.15 ns (6 violations). See common/post_cts_repair.tcl.
+export SPI_TO_WB_HOLD_EXTRA = 0.4
 # Quad core: 3 ns was not reachable on an 8 ns clock (global route failed with GRT-0232);
 # 0.3 ns left no reserve for the ~1 ns lost between global route and the final extraction.
 export SETUP_SLACK_MARGIN = 1

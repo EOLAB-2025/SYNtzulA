@@ -348,7 +348,7 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
     decay     : integer decays d (the firmware writes 4096 - d)
     threshold : integer thresholds of the hidden layers (the last layer has the unreachable threshold)
     outputs   : sEMG, real outputs sent on the UART (default: all the neurons of the last layer)
-    time      : timer period in cycles of the timer clock, minus 2: default sEMG 48 (10 kHz clock), iEEG 6 (100 kHz clock)
+    time      : timer period in cycles of the timer clock: default sEMG 50 (10 kHz clock), iEEG 1 (12.2 kHz clock)
     ratio, gain, ref_period : iEEG, spike detection settings written by the firmware
                 (samples per bin, threshold gain, refractory period in samples)
     """
@@ -357,7 +357,7 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
     s = '#define WEIGHT_DEPTH 8192\n'
     if app == 'sEMG':
         s += f'#define CHANNELS {n_in // 2}\n'
-        s += f'#define TIME {48 if time is None else time}\n'
+        s += f'#define TIME {50 if time is None else time}\n'
         s += f'#define INPUT_CHANNELS {n_in}\n'
         for i, n in enumerate(neurons[:-1]):
             s += f'#define NEURON_{i + 1} {n}\n'
@@ -382,10 +382,10 @@ def constants_h(app, topology, decay, threshold, outputs=None, time=None, ratio=
         s += f'#define SD_THR_GAIN {gain}\n'
         s += f'#define SD_REF_PERIOD {ref_period}\n'
         s += '#define ENCODING_TYPE 1\n'
-        t = 6 if time is None else time
+        t = 1 if time is None else time
         s += '// one timer interrupt per sample; the network runs one inference every SAMPLES_PER_STEP periods.\n'
-        s += (f'// period = (TIME+2) clock cycles of the timer clock: with TIME {t} and a 100 kHz timer clock, '
-              f'{t + 2} clock cycles = {(t + 2) * 10} us ({100 / (t + 2):.1f} kHz sampling)\n')
+        s += (f'// period = TIME clock cycles of the timer clock: with TIME {t} and a 12.2 kHz timer clock, '
+              f'one sample every {t * 1000 / 12.2:.0f} us ({12.2 / t:.1f} kHz sampling)\n')
         s += f'#define TIME {t}\n'
         s += f'#define LAYERS {L}\n'
         s += f'#define INPUT_CHANNELS {n_in}\n'

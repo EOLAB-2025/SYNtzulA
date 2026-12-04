@@ -142,7 +142,6 @@ module Syntzulu
 	input [7:0] output_buffer_addr,
 	output [31:0] output_buffer_out,
 
-	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
 
 	input enb_debug
@@ -329,7 +328,6 @@ wire valid_spike;
 	.output_buffer_addr(output_buffer_addr),
 	.output_buffer_out(output_buffer_out),
 	
-	.output_buffer_wr_en_debug(output_buffer_wr_en_debug),
 	.p1(p1),
 	.p2(p2),
 	

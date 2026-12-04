@@ -8,12 +8,9 @@ behaviour comes from.
 - **Encoding memory 2 cannot be written on the chip.** The deltas (delta modulation) and the
   initial thresholds (spike detection) are in encoding memory 2. Neither the processor nor the
   SPI can write it: its contents come only from the preload file in simulation
-  (`MEM2_INIT_FILE` in `rtl/syntzulu_common/encoding_slot.sv`; the netlist targets inject it with
-  `sed`). On silicon the deltas are undefined. The spike detection thresholds are undefined until
+  (`MEM2_INIT_FILE` in `rtl/syntzulu_common/encoding_slot.sv`; in the netlist simulations the
+  testbench loads it into the memory model). On silicon the deltas are undefined. The spike detection thresholds are undefined until
   the first update, 8192 samples after the start.
-- **`enb_debug` must be tied high.** This pad enables the boot ROM and the processor RAM
-  (`rtl/memorie_ihp/ihp_ram_boot.v`) and the reads of the input buffer (`input_buffer.sv`). With
-  the pad low the processor cannot fetch instructions.
 - **`ENCODING_BYPASS` has no effect.** The bypass input of the network is tied to 0 in
   `rtl/servant/service_ihp.v`.
 - **The spike detection settings have small maxima**: refractory period and bin size up to 16
@@ -32,9 +29,9 @@ behaviour comes from.
 
 ## Flow and verification
 
-- **The dual-core layout has 4 hold violations** (worst hold slack -0.10 ns) in the current
-  run. The quad core closed timing with no violations. See
-  [Physical design](physical_design.md#configurations).
+- **Timing is closed at the typical corner only**, with small hold margins (worst hold slack
+  0.21 ns on the dual core, 0.14 ns on the quad core). The slow and fast corners were not
+  analysed. See [Physical design](physical_design.md#configurations).
 - **ORFS needs local changes** for both configurations. See
   [Physical design](physical_design.md#required-changes-to-openroad-flow-scripts).
 - **`tools/gen_genus_power.py` has default paths for the author's machine.** Set `ORFS_RESULTS` and

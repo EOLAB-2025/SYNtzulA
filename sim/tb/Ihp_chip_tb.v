@@ -58,6 +58,29 @@ module servant_tb;
   `define TB_FINISH_BOOT servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.acc_top.aif.finish_boot
 `endif
 
+  // ==========================================================================
+  //  MEMORY 2 PRELOAD (netlist simulations only)
+  //
+  //  Memory 2 of the encoding holds the deltas (delta modulation) or the initial thresholds
+  //  (spike detection). In the RTL simulation the file is a parameter of the encoding slot
+  //  (MEM2_INIT_FILE). The netlists have no parameters, so here the file is loaded straight
+  //  into the memory model: the netlist is compiled exactly as OpenROAD wrote it.
+  //  MEM2_INIT is the file name, passed by the Makefile for the selected application.
+  //  #1: after the memory model has cleared itself at time 0, with the reset still active.
+  //  The words not present in the file stay at 0.
+  // ==========================================================================
+`ifdef PS
+  `ifdef MEM2_INIT
+  initial begin
+    #1;
+    $readmemh(`MEM2_INIT, servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.encoding_slot_i.mem64.single_port .i_SRAM_1P_behavioral_bm_bist.memory);
+    $display("Memory 2 of the encoding preloaded from %s", `MEM2_INIT);
+  end
+  `else
+  initial $display("WARNING: MEM2_INIT not defined, Memory 2 of the encoding starts at 0");
+  `endif
+`endif
+
 //    ______ _____ _____  __  ____          __     _____  ______   _    _ _____  _      ____          _____  
 //   |  ____|_   _|  __ \|  \/  \ \        / /\   |  __ \|  ____| | |  | |  __ \| |    / __ \   /\   |  __ \ 
 //   | |__    | | | |__) | \  / |\ \  /\  / /  \  | |__) | |__    | |  | | |__) | |   | |  | | /  \  | |  | |
@@ -297,7 +320,13 @@ end
 	assign N4        = servant_sim_i.service_ihp_top.NEURON_4/4;
 `endif
 
-	assign valid_snn = servant_sim_i.service_ihp_top.service_ihp_chip.output_buffer_wr_en_debug;
+	// One pulse per updated group of neurons of the last layer. It is an internal signal of the
+	// network, kept in the netlists by a keep attribute (snn_lp.sv): the chip has no pad for it.
+`ifdef PS
+	assign valid_snn = servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.mosquito.snn_lp_i.output_buffer_wr_en ;
+`else
+	assign valid_snn = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.mosquito.snn_lp_i.output_buffer_wr_en;
+`endif
 
 `ifndef PS	
 	assign p1        = servant_sim_i.service_ihp_top.service_ihp_chip.service_ihp.p1;
@@ -453,13 +482,14 @@ end
 	//               that the encoding delivers to it (valid_bin, registered output of the
 	//               encoding connected to the en input of the network), to when the last group
 	//               of neurons of the output layer has been written (N4-th pulse of
-	//               output_buffer_wr_en_debug).
+	//               output_buffer_wr_en of the network).
 	//               It is the work of the network alone: it does NOT include the reading of the sample
 	//               from the flash, the encoding of the sample (in iEEG: of the samples of the step,
 	//               the spikes come out after the last one) nor the sending of the result on the UART.
 	//    IDLE       clock stopped: gate_general = 0, i.e. the general clock gating is active
 	//               (the sEMG firmware activates it after every inference, the timer removes it).
-	//               The iEEG firmware does not use the gating: there the idle does not exist.
+	//               The iEEG firmware asks for it at every sample; the general clock stops only
+	//               when no inference is running.
 	//    SPI        reading of the sample from the flash: chip select low, the last read
 	//               before the selected inference.
 	//    UART       sending of the result of the selected inference: from the first start bit
@@ -600,8 +630,11 @@ end
 			if (idle_open) begin
 				idle_open = 1'b0;
 				idle_n    = idle_n + 1;
-				$display("#[IDLE      #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", idle_n, t_idle_open, $realtime, $realtime - t_idle_open);
-				if (idle_sel) begin start_idle = t_idle_open; end_idle = $realtime; end
+				// The window ends one clock cycle before this sample: the gate is seen open one
+				// cycle after it opens, and the first edge of the general clock falls exactly on
+				// this instant. Ending here would put that edge inside the idle window.
+				$display("#[IDLE      #%0d  start=%0.3f ns  end=%0.3f ns  dur=%0.3f ns]", idle_n, t_idle_open, $realtime - CLK_NS, $realtime - CLK_NS - t_idle_open);
+				if (idle_sel) begin start_idle = t_idle_open; end_idle = $realtime - CLK_NS; end
 			end
 		end
 

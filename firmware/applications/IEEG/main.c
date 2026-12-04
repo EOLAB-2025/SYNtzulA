@@ -21,7 +21,7 @@
    and then only loops, so nothing else uses the registers. See irq_entry().
 
    REAL TIME. The work of the processor for a sample must end before the next timer
-   interrupt (80 us at 12.5 kHz). For this reason the outputs are not sent on the UART by default
+   interrupt (82 us at 12.2 kHz). For this reason the outputs are not sent on the UART by default
    (SEND_UART = 0): 8 bytes take 96 clock cycles per bit, about 110 us at 70 MHz, longer
    than the sampling period. The outputs stay readable in V_INFERENCE until the next inference.
 
@@ -129,7 +129,7 @@ int main(void) {
 	DEV_WRITE(SNN_ADDR, 5);
 	DEV_WRITE(SPI_READ_SIZE_ADDR, SAMPLE_BYTES);
 
-	// One timer interrupt per sample: period = (TIME+2) clock cycles of the slow clock.
+	// One timer interrupt per sample: period = TIME clock cycles of the slow clock.
 	mtimer_set_raw_time_cmp(TIME);
 
 	// WARNING: this block must remain the last thing main() does.
@@ -207,8 +207,8 @@ int main(void) {
 //
 // CONSTRAINTS
 //   - an mret executed while the timer interrupt is still high makes execution re-enter here
-//     for the same interrupt, loading one extra sample. The interrupt stays high for two clock
-//     cycles of the slow clock (counter at TIME+1 and at 0). No wait is needed: the hardware
+//     for the same interrupt, loading one extra sample. The interrupt stays high for one clock
+//     cycle of the slow clock, so with TIME 1 it is always high. No wait is needed: the hardware
 //     stops the processor clock right after the turn-off request, before the mret, which runs
 //     at the next timer.
 //   - the turn-off is asked by the write of GATE_GENERAL, and the processor stops after that write.

@@ -4,10 +4,10 @@
 [*]
 [dumpfile] "/home/luca/SYNtzulA/tb_quad_core_PL.vcd"
 [savefile] "/home/luca/SYNtzulA/sim/gtkw/clocks_PL.gtkw"
-[timestart] 42950137500
+[timestart] 13970000000
 [size] 2756 1000
 [pos] -1 -1
-*-21.000000 42987127500 42987127500 43129282500 43159747500 43167622500 43216627500 43679475278 43726162500 43950172500 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-17.000000 13989793434 13989793434 14008815466 14016459834 14036237414 -1 -1 14036370746 14057481646 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [markername] Aspi_start
 [markername] Bspi_end
 [markername] Cinference_start
@@ -29,7 +29,7 @@
 +{clk encoding (clk_enc)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_enc
 +{clk SNN (clk_snn)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_snn
 +{potential read clk (clk_pmem)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.\service_ihp.clk_pmem
-+{clk timer (10 kHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.timer_clk
++{clk timer (12.2 kHz)} servant_tb.servant_sim_i.service_ihp_top.service_ihp_chip.timer_clk
 @200
 -GATE ENABLES
 @28

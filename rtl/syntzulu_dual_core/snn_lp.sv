@@ -113,14 +113,11 @@ module snn_lp
 
 
 
-	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
 
 	input enb_debug
     );
     
-    // a single clk cycle per written group of neurons (the second of the two)
-    assign output_buffer_wr_en_debug = output_buffer_wr_en;
     assign p1 = voltage_1;
     assign p2 = voltage_2;
 
@@ -698,7 +695,10 @@ assign weight_rd_addr = group_base + spike_rd_addr;
 //                                       //
 ///////////////////////////////////////////
 
-wire output_buffer_wr_en;
+// One clock cycle per updated group of neurons of the last layer. Nothing in the chip uses it:
+// it is kept in the netlist (keep) only as an observation point for the testbench, which samples
+// the output potentials on it.
+(* keep *) wire output_buffer_wr_en;
 assign output_buffer_wr_en = integrated_neuron && last_layer;
 
 ///////////////////////////////////////////////////////////////////////

@@ -33,7 +33,6 @@ module service_ihp #(
 	output wire gate_general, gate_snn,	
 	input  wire timer_clk,
 	
-	output output_buffer_wr_en_debug,
 	output signed [WIDTH-1:0] p1, p2,
 	input enb_debug,
 	
@@ -101,7 +100,7 @@ module service_ihp #(
 	wire [clogb2(MAX_SYNAPSES)-1:0] encoding_channels;
 	// wire gate_spi, gate_snn, gate_enc, gate_general;
 	wire gate_spi, gate_enc;
-	wire timer_irq;
+	wire timer_irq, timer_tick;
 	
 	
 	//BOOT
@@ -130,7 +129,7 @@ module service_ihp #(
 	wire cpu_sleep;
 
 	clock_gating clock_gating_i (
-		.clk(wb_clk), .spi_clk(spi_clk), .rst(wb_rst), .timer_irq(timer_irq),
+		.clk(wb_clk), .spi_clk(spi_clk), .rst(wb_rst), .timer_tick(timer_tick),
 		.general_off_req(general_off_req), .cpu_sleep_req(cpu_sleep_req), .bus_free(~wb_acc_cyc), .enc_on_req(enc_on_req),
 		.inference_ready(inference_ready),
 		.snn_start(snn_start), .snn_done(snn_done),
@@ -154,6 +153,7 @@ module service_ihp #(
 		.led      (led),
 		.buttons(buttons),
 		.timer_irq(timer_irq),
+		.timer_tick(timer_tick),
 
 		.o_wb_acc_adr   (wb_acc_adr),
 		.o_wb_acc_dat   (wb_acc_dat),
@@ -351,7 +351,6 @@ module service_ihp #(
 	.output_buffer_addr(output_buffer_addr),
 	.output_buffer_out(output_buffer_out),
 	
-	.output_buffer_wr_en_debug(output_buffer_wr_en_debug),
 	.p1(p1), 
 	.p2(p2),
 	
