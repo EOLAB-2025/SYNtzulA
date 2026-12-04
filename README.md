@@ -43,10 +43,14 @@ and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` = `spike_detection_final`),
 
 ## Power consumption
 
+<div align="center">
+
 | | Inference | SPI read | Idle |
-|---|---|---|---|
+|:---:|:---:|:---:|:---:|
 | **Dual-core** | 7.60 mW | 4.54 mW | 0.195 mW |
 | **Quad-core** | 10.30 mW | 4.68 mW | 0.257 mW |
+
+</div>
 
 Post-layout estimates with a 22.5 MHz system clock and a 45 MHz SPI clock, at the typical corner
 (1.20 V, 25 °C), from the switching activity of the post-layout simulation of the iEEG
