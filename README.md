@@ -38,9 +38,27 @@ neurons in parallel and share everything else.
 </table>
 
 The two layouts are drawn at the same scale. They come from the OpenROAD Flow Scripts run set in `ORFS_setup/config_dual_core.mk`
-and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` =
-`spike_detection_addr_acc_potential_32_all_gated_flow_mod_margins_pot_rd`), image
+and `ORFS_setup/config_quad_core.mk` (`FLOW_VARIANT` = `spike_detection_final`), image
 `reports/ihp-sg13g2/<DESIGN_NICKNAME>/<FLOW_VARIANT>/final_all.webp.png`.
+
+## Power consumption
+
+| | Inference | SPI read | Idle |
+|---|---|---|---|
+| **Dual-core** | 7.60 mW | 4.54 mW | 0.195 mW |
+| **Quad-core** | 10.30 mW | 4.68 mW | 0.257 mW |
+
+Post-layout estimates with a 22.5 MHz system clock and a 45 MHz SPI clock, at the typical corner
+(1.20 V, 25 °C), from the switching activity of the post-layout simulation of the iEEG
+application (spike detection, 24 → 64 → 128 → 64 → 16 network, one sample every 82 µs):
+
+- **Inference**: the SNN accelerator updating the network; it lasts 37.2 µs on the dual core and
+  19.8 µs on the quad core.
+- **SPI read**: one sample read from the flash (19 µs).
+- **Idle**: general clock stopped by the clock gating, only the timer running.
+
+The power is estimated with Cadence Genus: see [Simulation](docs/simulation.md#power-estimation-with-genus) for how the windows
+are measured.
 
 ## Architecture
 
