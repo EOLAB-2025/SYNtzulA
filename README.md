@@ -4,6 +4,8 @@
 spiking neural network (SNN) processor for near-sensor inference, originally developed on FPGA.
 It targets the IHP SG13G2 130 nm open PDK and is implemented with open-source tools
 (Icarus Verilog, Yosys, OpenROAD).
+[![Collaboration Network](https://img.shields.io/badge/Collaboration_Network-Open_Neuromorphic-blue)](https://open-neuromorphic.org/neuromorphic-computing/)
+
 
 The chip has three main parts:
 
