@@ -105,7 +105,7 @@ How the hold margins were found:
 
 Both variants (`*/constraint_*_core.sdc`):
 
-- `wb_clk`: 8 ns period (125 MHz). The chip is meant to run at 22.2 MHz, so this leaves a
+- `wb_clk`: 8 ns period (125 MHz). The chip is meant to run at 22.5 MHz, so this leaves a
   large margin.
 - `spi_clk`: half the period of `wb_clk` (4 ns), synchronous with `wb_clk`: the paths between
   the two domains are timed on one `spi_clk` period.

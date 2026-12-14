@@ -49,7 +49,7 @@ and writes it into the RAM:
 4. At the end the boot program writes `FINISH_BOOT`. The memory map switches from the ROM to the
    RAM and the processor restarts from address 0, running the application.
 
-The chip receives at 87 clock cycles per bit, about 255 kbaud with a 22.2 MHz clock. In
+The chip receives at 87 clock cycles per bit, about 259 kbaud with the 22.5 MHz clock. In
 simulation with `FAST_UART=1` it uses 11 cycles per bit. With `SKIP_BOOT=1` the testbench writes
 the RAM directly and skips the upload.
 

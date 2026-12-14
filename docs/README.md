@@ -19,7 +19,7 @@ the next.
 | | [Register map](register_map.md) | Every accelerator register: address, fields, reset value, access |
 | 8 | [Simulation](simulation.md) | RTL and gate-level simulation, Makefile options, result files, power windows and Genus package |
 | 9 | [Physical design](physical_design.md) | OpenROAD Flow Scripts setup, configurations, constraints, required ORFS changes, saved runs |
-| | [Known limitations](known_limitations.md) | Hardware and flow limitations to be aware of |
+| | [Known limitations](known_limitations.md) | Future possible improvements; hardware and flow limitations to be aware of |
 
 ## Conventions
 
