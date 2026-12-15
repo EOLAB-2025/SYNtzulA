@@ -55,7 +55,7 @@
 // ---------------------------------------------------------------------------------
 `define TB_OUTPUT_NEURONS 16
 `ifdef IEEG
-	`define PATH "ieeg"
+    `define PATH "ieeg"
 `else
-	`define PATH "emg"
+    `define PATH "emg"
 `endif

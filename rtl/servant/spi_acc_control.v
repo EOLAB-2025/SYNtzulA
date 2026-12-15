@@ -7,20 +7,20 @@
 // aligned). The pulses towards accelerator_if are stretched to two cycles of the fast clock,
 // that is one period of the slow one, so that it samples each of them exactly once.
 module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
-    input  wire wb_clk,
-    input  wire wb_rst,
+        input  wire wb_clk,
+        input  wire wb_rst,
 
-    input  wire i_if_start,
-    output wire o_if_load1,
-    output wire o_if_load2,
-    output wire o_if_snn_we,
-    output wire o_if_set0,
-    output wire o_if_clr,
+        input  wire i_if_start,
+        output wire o_if_load1,
+        output wire o_if_load2,
+        output wire o_if_snn_we,
+        output wire o_if_set0,
+        output wire o_if_clr,
 
-    input  wire i_spi_valid,
-    input  wire i_spi_end,
-    output wire o_spi_en,
-    output wire o_spi_read_ack
+        input  wire i_spi_valid,
+        input  wire i_spi_end,
+        output wire o_spi_en,
+        output wire o_spi_read_ack
     );
 
     reg [4:0] out;
@@ -36,17 +36,17 @@ module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
     assign o_if_snn_we  = DOUBLE_CLOCK? (if_snn_we | if_snn_we_ff) : if_snn_we;
     assign o_if_set0    = DOUBLE_CLOCK? (if_set0   | if_set0_ff)   : if_set0;
     assign o_if_clr     = DOUBLE_CLOCK? (if_clr    | if_clr_ff)    : if_clr;
-    
+
     parameter [2:0]
-        IDLE = 0,
-        ENABLE = 1,
-        WAIT_DATA1 = 2,
-        WAIT_DATA2 = 3,
-        WRITE_DATA = 4,
-        END_SET0 = 5,
-        DUMMY = 6,
-        END_WAIT = 7;
-    
+    IDLE = 0,
+    ENABLE = 1,
+    WAIT_DATA1 = 2,
+    WAIT_DATA2 = 3,
+    WRITE_DATA = 4,
+    END_SET0 = 5,
+    DUMMY = 6,
+    END_WAIT = 7;
+
     reg [2:0] state, state_next;
 
     // state transition
@@ -88,8 +88,8 @@ module spi_acc_control #(parameter DOUBLE_CLOCK = 0) (
             WAIT_DATA1: begin
                 out = 5'b01x00;
                 if (i_spi_valid) begin
-					state_next = WAIT_DATA2;                
-				end
+                    state_next = WAIT_DATA2;
+                end
                 else begin
                     state_next = WAIT_DATA1;
                 end

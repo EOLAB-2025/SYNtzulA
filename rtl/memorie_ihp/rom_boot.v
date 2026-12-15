@@ -1,9 +1,9 @@
 module rom_boot (
-    input         A_CLK,
-    input         A_REN,
-    input  [7:0]  A_ADDR,
-    output reg [31:0] A_DOUT
-);
+        input         A_CLK,
+        input         A_REN,
+        input  [7:0]  A_ADDR,
+        output reg [31:0] A_DOUT
+    );
 
     always @(posedge A_CLK) begin
         if (A_REN) begin
