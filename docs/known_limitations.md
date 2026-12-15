@@ -1,6 +1,107 @@
 # Known limitations
 
-## Future Possible Improvements
+The page has four parts, from the most to the least serious:
+
+1. [Tapeout blockers](#1-tapeout-blockers): problems that prevent the fabrication of a working chip.
+2. [Flow and verification](#2-flow-and-verification): checks that are missing or incomplete.
+3. [Future possible improvements](#3-future-possible-improvements): changes that are planned or worth trying.
+4. [Usage limits](#4-usage-limits): limits of the hardware as it is, to know when using or extending it.
+
+Each point gives the file where the behaviour comes from.
+
+## 1. Tapeout blockers
+
+The layouts close without routing or timing violations, but the design is **not ready for
+tapeout**. The points below must be solved first.
+
+### Memories that are not initialised
+
+On silicon the contents of an SRAM at power-up are undefined. The behavioural models used in
+the simulations clear every memory at time 0 (`rtl/behavioural_ihp/RM_IHPSG13_1P_core_behavioral_bm_bist.v`
+and `RM_IHPSG13_2P_core_behavioral_bm_bist.v`), so neither the RTL nor the post-layout
+simulations show the effects described here.
+
+- **Encoding memory 2 cannot be written on the chip.** It holds the deltas (delta modulation)
+  and the thresholds (spike detection). Neither the processor nor the SPI can write it: its
+  contents come only from the preload file in simulation (`MEM2_INIT_FILE` in
+  `rtl/syntzulu_common/encoding_slot.sv`; in the netlist simulations the testbench loads it
+  into the memory model).
+  - *Delta modulation*: the deltas are undefined and never change, so the encoding does not
+    work. This needs an RTL change: a write port for the processor, or the deltas in registers.
+  - *Spike detection*: the thresholds are undefined until the first update, 8192 samples after
+    the start (about 0.7 s at 12.2 kHz), then the hardware computes them. In that interval the
+    spikes are meaningless and cannot be masked, because the `detect` input is tied to 1 in
+    `rtl/servant/service_ihp.v`. The refractory counters and the threshold accumulators in the
+    same word recover by themselves.
+- **The neuron state memories are never cleared.** The membrane potentials are in the
+  `RM_IHPSG13_2P_256x32` macros (`rtl/syntzulu_common/bram_fifo.sv`) and no reset or clear
+  reaches them: on silicon every neuron starts from a random 32-bit potential. The initial
+  value fades with the decay: with the decays of the two applications (about 0.90 and 0.95 per
+  inference) it takes a few hundred inferences, and with decay 4096 (no decay) it never fades.
+  The first outputs are therefore wrong. A possible fix without RTL changes is a first
+  inference with decay 0 on all the layers, which rewrites every word in use; it has not been
+  verified.
+- **Encoding memory 1** (previous sample or filter values) also starts undefined, but it is
+  rewritten within two samples. Only the spikes of the first samples are affected.
+
+The processor RAM (loaded by the bootloader through the UART; the boot ROM is logic, in
+`rtl/memorie_ihp/rom_boot.v`), the weight memories (loaded from the flash), the input buffer
+and the spike memories are written before they are read, so they are not affected.
+
+### Other hardware problems
+
+- **Byte and halfword stores overwrite the whole word.** After the boot the write mask of the
+  processor RAM is always all ones (`bm_ram` in `rtl/memorie_ihp/ihp_ram_boot.v`), so `sb` and
+  `sh` write the 32 bits of the word. The firmware must use only word stores on the RAM; the
+  `memset` and `memcpy` of the C library use `sb`.
+- **`spi_clk` and `wb_clk` come from two pads and are assumed synchronous**, with aligned
+  edges. Any skew between them on the board is taken from the hold margin of the paths
+  between the two domains (0.45 ns on the dual core), and the constraints have no I/O delays.
+- **The reset pad has no synchroniser.** `wb_rst` goes from the pad to the synchronous resets
+  directly (`rtl/servant/service_ihp_chip.v`).
+- **The timer signals cross to the processor clock without a synchroniser.** The timer runs
+  on `timer_clk`, asynchronous to `wb_clk`. Only the wake-up toggle (`timer_tick`) goes through
+  a synchroniser, in `rtl/servant/clock_gating.v`. The interrupt level (`timer_irq`) is sampled
+  by the processor directly (`i_mtip` in `rtl/serv/serv_csr.v`), and so are the reads of the
+  counter (`mtime`). The `buttons` inputs are also read without a synchroniser
+  (`rtl/servant/servant_gpio.v`).
+- **Asynchronous resets driven by combinational logic** in `rtl/servant/servant_slow_timer_new.v`.
+  The counter of the timer is cleared asynchronously by the decode of the bus write (`wr_en`),
+  and the wake-up toggle by `wb_rst || rst_processor`, where `rst_processor` is another bus
+  decode (`rtl/servant/accelerator_if.v`). In the final netlist these are the asynchronous
+  reset pins of the `mtime` flip-flops. A glitch of the decode clears the counter or the
+  toggle, which shifts a sampling period or gives a spurious wake-up.
+- **The SPI outputs have no reset value.** In `rtl/servant/spi_master.v` the reset acts on the
+  state only: `o_flash_ss`, `o_flash_sck` and `o_flash_mosi` are undefined while the reset is
+  held and take their idle values at the first clock cycle after it.
+
+## 2. Flow and verification
+
+- **Timing is closed at the typical corner only**, with small hold margins (worst hold slack
+  0.21 ns on the dual core, 0.14 ns on the quad core). The slow and fast corners were not
+  analysed. See [Physical design](physical_design.md#configurations).
+- **Library files.** The `RM_IHPSG13_2P_256x32` macro has the typical-corner liberty only, and
+  the liberty files of the `RM_IHPSG13_1P_*` macros were corrected by hand. See
+  [Physical design](physical_design.md#required-changes-to-openroad-flow-scripts).
+- **No physical sign-off.** The repository has no DRC, LVS, antenna, metal fill or seal ring
+  step and no result of them. The PDN check is disabled (`POST_PDN_TCL`) and there is no IR
+  drop analysis.
+- **The post-layout simulations are functional only.** The testbench does not annotate the
+  SDF delays.
+- **The simulations start from cleared memories** (see
+  [Memories that are not initialised](#memories-that-are-not-initialised)). The memory models
+  should start from X or from random values, at least as an option.
+- **No test structures.** There is no scan chain and the BIST ports of the SRAM macros are
+  tied to 0.
+- **ORFS needs local changes** for both configurations. See
+  [Physical design](physical_design.md#required-changes-to-openroad-flow-scripts).
+- **`tools/gen_genus_power.py` has default paths for the author's machine.** Set `ORFS_RESULTS` and
+  `PLATFORM_LIB`, or pass the options.
+- **The flash images in the repository come from the synthetic example**
+  (`training_scripts/synthetic_demo.py`), not from the sEMG and iEEG trainings. The real training
+  scripts do not export SYNtzulA files; see [Training](training.md#from-your-own-trained-network).
+
+## 3. Future possible improvements
 
 Changes that are planned or worth trying. None of them is implemented.
 
@@ -14,7 +115,9 @@ Changes that are planned or worth trying. None of them is implemented.
 3. **Smaller processor RAM.** The RAM is an 8 KB macro (`RM_IHPSG13_1P_1024x64`), while the
    linker script reserves about 3 KB of it (code up to `0x8FE`, data and stack up to `0xC2F`)
    and the applications fill less: about 1.6 KB of code for sEMG and 1.3 KB for iEEG, a few
-   bytes of data and a 768-byte stack. A smaller macro would save area and power.
+   bytes of data and a 768-byte stack. Only 32 of the 64 bits of each word are connected
+   (`rtl/memorie_ihp/ihp_ram_boot.v`), so the usable size is 4 KB. A smaller macro would save
+   area and power.
 4. **More parallelism and a scalable architecture.** The number of cores is fixed by the
    variant (2 or 4), and each variant has its own weight memory and its own files. The number
    of cores should become a parameter, so that the same RTL gives larger configurations.
@@ -58,19 +161,13 @@ Changes that are planned or worth trying. None of them is implemented.
    - **Parameter search.** Use the ORFS AutoTuner to explore place density, CTS and routing
      settings automatically, with power and worst slack as the metrics.
 
-## Limitations
+## 4. Usage limits
 
-Points to be aware of when using or extending the design. Each one gives the file where the
-behaviour comes from.
+These do not prevent the fabrication: they are limits of the hardware as it is.
 
-### Hardware
-
-- **Encoding memory 2 cannot be written on the chip.** The deltas (delta modulation) and the
-  initial thresholds (spike detection) are in encoding memory 2. Neither the processor nor the
-  SPI can write it: its contents come only from the preload file in simulation
-  (`MEM2_INIT_FILE` in `rtl/syntzulu_common/encoding_slot.sv`; in the netlist simulations the
-  testbench loads it into the memory model). On silicon the deltas are undefined. The spike detection thresholds are undefined until
-  the first update, 8192 samples after the start.
+- **The firmware must be uploaded after every reset.** The processor RAM is volatile and the
+  reset brings the chip back to the bootloader, which waits for the firmware on the UART
+  (see [Firmware](firmware.md)). The chip cannot start without a host.
 - **`ENCODING_BYPASS` has no effect.** The bypass input of the network is tied to 0 in
   `rtl/servant/service_ihp.v`.
 - **The spike detection settings have small maxima**: refractory period and bin size up to 16
@@ -86,19 +183,6 @@ behaviour comes from.
   with `GATE_CPU`, which wakes it up when the inference is ready.
 - **The quad core uses half of each neuron state memory** (128 of 256 words).
 - `NEURON_5_ADDR` … `NEURON_8_ADDR` exist in `peripherals.h` but not in the hardware.
-
-### Flow and verification
-
-- **Timing is closed at the typical corner only**, with small hold margins (worst hold slack
-  0.21 ns on the dual core, 0.14 ns on the quad core). The slow and fast corners were not
-  analysed. See [Physical design](physical_design.md#configurations).
-- **ORFS needs local changes** for both configurations. See
-  [Physical design](physical_design.md#required-changes-to-openroad-flow-scripts).
-- **`tools/gen_genus_power.py` has default paths for the author's machine.** Set `ORFS_RESULTS` and
-  `PLATFORM_LIB`, or pass the options.
-- **The flash images in the repository come from the synthetic example**
-  (`training_scripts/synthetic_demo.py`), not from the sEMG and iEEG trainings. The real training
-  scripts do not export SYNtzulA files; see [Training](training.md#from-your-own-trained-network).
 
 ---
 Previous: [Physical design](physical_design.md) · [Index](README.md)
