@@ -437,7 +437,7 @@ module accelerator_if #(
 			///////////////////////////////////////////////////////////////////////
 			
 			//////// SNN SETTINGS ///////
-			// Network topology. Reset values: the network defined in rtl/define.v.
+			// Network topology. Reset values: the hardware maxima of rtl/define.v.
 			// Maximums: MAX_SYNAPSES inputs, MAX_NEURONS neurons per layer, 4 layers.
 			8'h07: begin			
 				case (i_wb_adr[19:16])

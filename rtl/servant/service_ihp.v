@@ -11,8 +11,8 @@ module service_ihp #(
 	parameter NEURON_4 = `NEURON_4,
 
 	parameter WIDTH = `POTENTIAL_WIDTH,   // bits of the membrane potential
-	parameter MAX_NEURONS = 128,
-	parameter MAX_SYNAPSES = 128,
+	parameter MAX_NEURONS = `MAX_NEURONS,     // largest layer
+	parameter MAX_SYNAPSES = `MAX_SYNAPSES,   // largest number of inputs of a layer
 
 	parameter memfile = "firmware/build/exe.hex"
 )
@@ -190,7 +190,7 @@ module service_ihp #(
 // 																								  //
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	accelerator_top #(.POTENTIAL_WIDTH(WIDTH), .DOUBLE_CLOCK(1))
+	accelerator_top #(.MAX_NEURONS(MAX_NEURONS), .MAX_SYNAPSES(MAX_SYNAPSES), .POTENTIAL_WIDTH(WIDTH), .DOUBLE_CLOCK(1))
 	acc_top(
 	
 	.wb_clk(clk_gen),
@@ -279,6 +279,8 @@ module service_ihp #(
     // decay and thresholds come only from the registers, written by the firmware
     Syntzulu #(
 	.WIDTH(WIDTH),
+	.MAX_SYNAPSES(MAX_SYNAPSES),
+	.MAX_NEURONS(MAX_NEURONS),
 	.INPUT_SPIKE_1(INPUT_SPIKE_1),
 	.NEURON_1(NEURON_1), .NEURON_2(NEURON_2), .NEURON_3(NEURON_3), .NEURON_4(NEURON_4)
     )

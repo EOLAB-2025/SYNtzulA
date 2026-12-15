@@ -124,11 +124,9 @@ module snn_lp
     
     
 localparam LAYERS_LOG2 = clogb2(LAYERS-1);
-`ifdef CONFIGURABILITY
-	localparam TOTAL_NEURONS = 4*MAX_NEURONS; 
-`else
-	localparam TOTAL_NEURONS = NEURON_1 + NEURON_2 + NEURON_3 + NEURON_4;
-`endif
+// NEURON_1..4 are the hardware maximum of each layer (rtl/define.v): their sum sizes the
+// neuron state memories, also when the topology comes from the registers.
+localparam TOTAL_NEURONS = NEURON_1 + NEURON_2 + NEURON_3 + NEURON_4;
 
 
 

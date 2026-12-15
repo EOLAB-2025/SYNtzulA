@@ -54,7 +54,7 @@ in simulation and in synthesis.
 | Macro | Value | Meaning |
 |---|---|---|
 | `INPUT_SPIKE_1` | 128 | Maximum number of SNN inputs and of encoding channels |
-| `NEURON_1` … `NEURON_4` | 64, 128, 64, 16 | Reset values of the topology registers. The firmware normally rewrites them. |
+| `NEURON_1` … `NEURON_4` | 128 each | Maximum number of neurons of each layer (multiple of 4, at most 128). They size the hardware and are the reset values of the topology registers, where the firmware writes the real topology. See [SNN core](snn_core.md#topology). |
 | `POTENTIAL_WIDTH` | 32 | Bits of the membrane potential, 16 to 32 |
 | `UART_TX_BAUD` | 230400 | Baud rate of the UART transmitter on the chip |
 | `CONFIGURABILITY` | defined | Topology from the registers |

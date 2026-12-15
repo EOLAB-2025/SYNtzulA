@@ -56,11 +56,22 @@ The bit-accurate model is `snn_int` in `training_scripts/common/syntzula_hw.py`.
 
 ## Topology
 
-| Register | Meaning | Hardware limit |
-|---|---|---|
-| `SNN_INPUT_CHANNELS` | Inputs of layer 1 | 128 |
-| `NEURON_1` … `NEURON_4` | Neurons of each layer | 128 |
-| `LAYERS_ADDR` | Number of layers | 4 |
+| Register | Meaning | Hardware limit | Set in `rtl/define.v` by |
+|---|---|---|---|
+| `SNN_INPUT_CHANNELS` | Inputs of layer 1 | 128 | `INPUT_SPIKE_1` |
+| `NEURON_1_ADDR` … `NEURON_4_ADDR` | Neurons of each layer | 128 each | `NEURON_1` … `NEURON_4` |
+| `LAYERS_ADDR` | Number of layers | 4 | fixed |
+
+The firmware writes the topology in these registers at run time (see
+[Register map](register_map.md)). The hardware limit of each layer is a macro of `rtl/define.v`:
+`NEURON_1` … `NEURON_4` are the maximum number of neurons of layers 1 to 4, and they are also
+the reset values of the registers. They size the hardware: the register and counter widths
+(largest layer), the spike memories (largest number of inputs of a layer) and the addressing of
+the neuron state memories (sum of the four). Changing them needs a new synthesis.
+
+Each macro must be a multiple of 4 and at most 128, the limit of the weight address. The sum
+of the four must not exceed 512 on the dual core and 1024 on the quad core, because each core
+has 256 words of neuron state.
 
 ### Limits
 

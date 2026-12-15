@@ -5,9 +5,6 @@
 module service_ihp_top #(
 	parameter SIM = 1,
 
-	// read by the testbench to count the outputs of the network
-	parameter NEURON_4 = `NEURON_4,
-
 	parameter DOUBLE_CLOCK = 0, // if DOUBLE_CLOCK = 0 clk is generated from HFOSC, allowed freq are 48,24,12,6
 	parameter DIVR = 4'b0000,
 	parameter DIVF = 7'b1010100,

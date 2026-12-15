@@ -315,9 +315,9 @@ end
 	wire [31:0] N4;
 	
 `ifndef QUAD_CORE	
-	assign N4        = servant_sim_i.service_ihp_top.NEURON_4/2;
+	assign N4        = `TB_OUTPUT_NEURONS/2;
 `else
-	assign N4        = servant_sim_i.service_ihp_top.NEURON_4/4;
+	assign N4        = `TB_OUTPUT_NEURONS/4;
 `endif
 
 	// One pulse per updated group of neurons of the last layer. It is an internal signal of the

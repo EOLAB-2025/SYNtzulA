@@ -31,7 +31,7 @@ Unused bits of a read value are 0. Writes to read-only registers are ignored.
 | `0x4064_0000` | `SD_REF_PERIOD_ADDR` | R/W | 10 | Spike detection: refractory period in samples (5 bits) |
 | `0x4065_0000` | `SD_BIN_SIZE_ADDR` | R/W | 10 | Spike detection: samples per bin, i.e. per inference (5 bits) |
 | `0x4070_0000` | `SNN_INPUT_CHANNELS` | R/W | 128 | Inputs of the first layer |
-| `0x4071_0000` … `0x4074_0000` | `NEURON_1_ADDR` … `NEURON_4_ADDR` | R/W | 64, 128, 64, 16 | Neurons of layers 1–4 |
+| `0x4071_0000` … `0x4074_0000` | `NEURON_1_ADDR` … `NEURON_4_ADDR` | R/W | 128 each | Neurons of layers 1–4. Reset value and maximum: `NEURON_1` … `NEURON_4` in `rtl/define.v` |
 | `0x4079_0000` | `LAYERS_ADDR` | R/W | 4 | Number of layers |
 | `0x407A_0000` | `POTENTIAL_WIDTH_ADDR` | R | 32 | Bits of the membrane potential (`POTENTIAL_WIDTH` in `rtl/define.v`) |
 | `0x407B_0000` | `NEURON_RESET_ADDR` | R/W | 0 | Reset after a spike: 0 = to zero, 1 = subtraction of the threshold |
