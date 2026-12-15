@@ -187,22 +187,7 @@ module servant(
 	
 	// EMG
 
-wire timer_irq_debug;
-wire wb_timer_rdt_debug;
 
-`ifdef PS_SLOW_TIMER		
-		 servant_slow_timer_ps
-
-		 timer_slow_ps
-		   (    .i_clk    (wb_clk), // serv stops gating stops with the interrupt
-			.slow_clk (timer_clk),
-			.i_rst    (wb_rst),
-			.o_irq    (timer_irq_debug),
-			.i_wb_cyc (wb_timer_cyc),
-			.i_wb_we  (wb_timer_we) ,
-			.i_wb_dat (wb_timer_dat),
-			.o_wb_rdt (wb_timer_rdt_debug));
-`else
 
 		 servant_slow_timer_new
 		   #(.RESET_STRATEGY (reset_strategy),
@@ -217,7 +202,6 @@ wire wb_timer_rdt_debug;
 			.i_wb_we  (wb_timer_we) ,
 			.i_wb_dat (wb_timer_dat),
 			.o_wb_rdt (wb_timer_rdt));
-`endif
 	
    servant_gpio gpio
      (.i_wb_clk (wb_clk),

@@ -235,67 +235,6 @@ wire valid_potential;
 wire [SPIKE-1:0] spike_out_snn;
 wire valid_spike;
 
-`ifdef SNN_PS
-
-	snn_lp_ps	snn_lp_ps
-	(
-	.clk(clk_snn),
-	.rst(rst),
-	.en(valid_bin),
-	.spike_in(spike_bin),
-	.active_group_in(active_group_out_bin),
-
-	.valid(valid_potential), 	
-	.valid_spike(valid_spike),
-	.spike_out(spike_out_snn),
-	.integrated_neuron(integrated_neuron),
-
-	.weight_mem_L1_wren(weight_mem_L1_wren),
-	.weight_mem_L1_wr_addr(weight_mem_L1_wr_addr),
-	.weight_mem_L1_data_in(weight_mem_L1_data_in),
-	.weight_mem_L1_data_out(weight_mem_L1_data_out),
-	.weight_mem_L1_ena(weight_mem_L1_ena),
-	
-	.weight_mem_L2_wren(weight_mem_L2_wren),
-	.weight_mem_L2_wr_addr(weight_mem_L2_wr_addr),
-	.weight_mem_L2_data_in(weight_mem_L2_data_in),
-	.weight_mem_L2_data_out(weight_mem_L2_data_out),
-	.weight_mem_L2_ena(weight_mem_L2_ena),
-	
-	.weight_mem_L3_wren(weight_mem_L3_wren),
-	.weight_mem_L3_wr_addr(weight_mem_L3_wr_addr),
-	.weight_mem_L3_data_in(weight_mem_L3_data_in),
-	.weight_mem_L3_data_out(weight_mem_L3_data_out),
-	.weight_mem_L3_ena(weight_mem_L3_ena),
-	
-	.weight_mem_L4_wren(weight_mem_L4_wren),
-	.weight_mem_L4_wr_addr(weight_mem_L4_wr_addr),
-	.weight_mem_L4_data_in(weight_mem_L4_data_in),
-	.weight_mem_L4_data_out(weight_mem_L4_data_out),
-	.weight_mem_L4_ena(weight_mem_L4_ena),
-	
-	.o_spike_mem_dat(o_spike_mem_dat),
-	.i_spike_mem_adr(i_spike_mem_adr),
-	.i_spike_mem_rd_en(i_spike_mem_rd_en),
-	.i_spike_mem_wr_en(i_spike_mem_wr_en),
-	.i_spike_mem_dat(i_spike_mem_dat),
-	
-	.snn_input_channels(snn_input_channels),
-	.neuron_1(neuron_1),
-	.neuron_2(neuron_2),
-	.neuron_3(neuron_3),
-	.neuron_4(neuron_4),
-	.layers(layers),
-	
-	.output_buffer_ren(output_buffer_ren),
-	.output_buffer_addr(output_buffer_addr),
-	.output_buffer_out(output_buffer_out),
-	
-	.p1(p1),
-	.p2(p2)
-	); 
-
-`else
 
 	snn_lp
 	#(
@@ -384,7 +323,6 @@ wire valid_spike;
 	.enb_debug(enb_debug)
 	); 
 
-`endif
 
     // The clock gating is in clock_gating.v (service_ihp): only the status signals come out of here.
     // The network turns on when the input buffer starts delivering a sample that will lead
